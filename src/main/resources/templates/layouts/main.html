@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="page(pageTitle,shell,pageContent)">
+<head th:replace="~{fragments/layout/head :: render(${pageTitle})}"></head>
+<body class="shell">
+  <aside th:replace="~{fragments/layout/sidebar :: render(${shell})}"></aside>
+  <div class="scrim" data-close-nav></div>
+  <div class="workspace">
+    <header th:replace="~{fragments/layout/navbar :: render(${shell})}"></header>
+    <main class="content stack">
+      <nav th:replace="~{fragments/layout/breadcrumb :: render(${shell.crumbs})}"></nav>
+      <th:block th:replace="${pageContent}"></th:block>
+    </main>
+  </div>
+  <script th:replace="~{fragments/layout/scripts :: render()}"></script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html th:replace="~{layouts/main :: page(${heading},${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render(${heading},'Học kỳ 2 · Năm học 2026–2027',~{})}"></th:block>
+  <th:block th:if="${example == 'list'}">
+    <div class="stats">
+      <th:block th:replace="~{fragments/ui/stat-card :: render('Chờ xét duyệt',1,'','information')}"></th:block>
+      <th:block th:replace="~{fragments/ui/stat-card :: render('Yêu cầu sửa',1,'','warning')}"></th:block>
+      <th:block th:replace="~{fragments/ui/stat-card :: render('Đã duyệt',2,'','success')}"></th:block>
+    </div>
+    <section class="card">
+      <th:block th:replace="~{fragments/ui/tabs :: render(${sections},'/queue')}"></th:block>
+      <th:block th:replace="~{fragments/ui/toolbar :: render(~{fragments/form/search :: render('q','Tìm theo nhóm hoặc đề tài','')},~{fragments/form/filter :: render('sort','Thứ tự',${order},'new')})}"></th:block>
+      <th:block th:replace="~{fragments/ui/table :: render('Hàng chờ',~{::#columns},~{::#rows},~{},~{fragments/ui/pagination :: render(${paging})})}"></th:block>
+    </section>
+    <th:block th:replace="~{fragments/ui/modal :: render('review','Nhóm 1 · Quản lý thư viện',~{::#version},~{})}"></th:block>
+  </th:block>
+  <div th:if="${example == 'detail'}" class="columns">
+    <section class="card">
+      <div role="tablist" class="tabs" aria-label="Đồ án">
+        <button type="button" th:each="name,s : ${tabs}" role="tab" th:id="|tab${s.index}|"
+                th:attr="aria-controls=|panel${s.index}|,aria-selected=${s.first}" th:tabindex="${s.first ? 0 : -1}" th:text="${name}"></button>
+      </div>
+      <div role="tabpanel" class="pad" id="panel0" aria-labelledby="tab0">Lịch phòng máy</div>
+      <div role="tabpanel" class="pad" id="panel1" aria-labelledby="tab1" hidden>Cuối kỳ · Phiên bản 2 và phiên bản 1</div>
+      <div role="tabpanel" class="pad" id="panel2" aria-labelledby="tab2" hidden>Chưa có phản hồi</div>
+    </section>
+    <aside class="card stack pad">
+      <h2>Nhóm 3</h2>
+      <th:block th:replace="~{fragments/ui/detail-list :: render(${details})}"></th:block>
+    </aside>
+  </div>
+  <th:block th:if="${example == 'review'}">
+    <div class="card pad">Nhóm 4 · Bài cuối kỳ đã khóa · Phiên bản 1</div>
+    <section class="card">
+      <div class="scroll" role="region" tabindex="0" aria-label="Bảng điểm">
+        <table class="matrix">
+          <thead><tr><th>Sinh viên</th><th th:each="criterion : ${criteria}" th:text="${criterion}"></th><th>Tổng</th></tr></thead>
+          <tbody><tr th:each="name : ${students}">
+            <th scope="row" th:text="${name}"></th>
+            <td th:each="criterion,s : ${criteria}"><input type="number" min="0" max="10" step="0.01"
+                  th:attr="aria-label=|${name} · ${criterion}|" th:value="${points[s.index]}"></td>
+            <td th:text="${total}"></td>
+          </tr></tbody>
+        </table>
+      </div>
+      <div class="between pad">
+        <th:block th:replace="~{fragments/ui/button :: render('Lưu nháp','button','secondary',false,null)}"></th:block>
+        <button type="button" class="btn primary" data-modal="final">Chốt bảng điểm</button>
+      </div>
+    </section>
+    <th:block th:replace="~{fragments/ui/confirm-dialog :: render('final','Chốt bảng điểm','L05 · Nhóm 4','Chuyển đến Giáo vụ kiểm tra','Chốt')}"></th:block>
+  </th:block>
+</article>
+<table>
+  <thead><tr id="columns"><th>Nhóm</th><th>Đề tài</th><th>Lần gửi</th><th>Thời điểm gửi</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+  <tbody><tr id="rows"><td>Nhóm 1</td><td>Quản lý thư viện</td><td>2</td><td>27/12/2026 · 09:30</td>
+    <td><th:block th:replace="~{fragments/ui/badge :: render(${badge})}"></th:block></td>
+    <td><button class="link" type="button" data-modal="review">Xem hồ sơ</button></td></tr></tbody>
+</table>
+<p id="version">Lần gửi 2 · Hạn xét duyệt 31/12/2026 · Định mức 2 / 4 nhóm</p>
+</html>

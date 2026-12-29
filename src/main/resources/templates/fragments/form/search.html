@@ -1,0 +1,4 @@
+<label class="search" th:fragment="render(name,label,value)">
+  <i class="icon" aria-hidden="true">&#xf002;</i>
+  <input type="search" th:name="${name}" th:placeholder="${label}" th:attr="aria-label=${label}" th:value="${value}">
+</label>

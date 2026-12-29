@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi"
+      th:replace="~{layouts/auth :: page(${loginState == 'temporary' ? 'Đổi mật khẩu tạm' : 'Đăng nhập'},~{::section})}">
+<section class="stack" th:with="temporary=${loginState == 'temporary'}">
+  <th:block th:if="${loginState == 'failed'}">
+    <th:block th:replace="~{fragments/ui/alert :: render('danger','Tên đăng nhập hoặc mật khẩu không đúng.',~{})}"></th:block>
+  </th:block>
+  <th:block th:if="${loginState == 'expired'}">
+    <th:block th:replace="~{fragments/ui/alert :: render('warning','Phiên đã hết hạn. Vui lòng đăng nhập lại.',~{})}"></th:block>
+  </th:block>
+  <p th:if="${temporary}">Bạn cần đổi mật khẩu tạm trước khi sử dụng hệ thống.</p>
+  <form class="stack" method="post" th:if="${submitPath != null}" th:action="@{${submitPath}}">
+    <th:block th:unless="${temporary}">
+      <th:block th:replace="~{fragments/form/input :: withAutocomplete('username','Tên đăng nhập','text',null,true,null,null,'username')}"></th:block>
+      <th:block th:replace="~{fragments/form/input :: withAutocomplete('password','Mật khẩu','password',null,true,null,null,'current-password')}"></th:block>
+    </th:block>
+    <th:block th:if="${temporary}">
+      <th:block th:replace="~{fragments/form/input :: withAutocomplete('currentPassword','Mật khẩu hiện tại','password',null,true,null,null,'current-password')}"></th:block>
+      <th:block th:replace="~{fragments/form/input :: withAutocomplete('newPassword','Mật khẩu mới','password',null,true,'Từ 10 đến 72 byte UTF-8.',null,'new-password')}"></th:block>
+      <th:block th:replace="~{fragments/form/input :: withAutocomplete('confirmPassword','Xác nhận mật khẩu mới','password',null,true,null,null,'new-password')}"></th:block>
+    </th:block>
+    <th:block th:replace="~{fragments/ui/button :: render(${temporary ? 'Đổi mật khẩu' : 'Đăng nhập'},'submit','primary',false,null)}"></th:block>
+  </form>
+</section>
+</html>

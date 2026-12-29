@@ -1,0 +1,3 @@
+<button th:fragment="render(label,type,style,disabled,icon)" class="btn" th:type="${type}" th:classappend="${style}" th:disabled="${disabled}">
+  <i class="icon" th:if="${icon}" aria-hidden="true" th:text="${icon}"></i><span th:text="${label}"></span>
+</button>

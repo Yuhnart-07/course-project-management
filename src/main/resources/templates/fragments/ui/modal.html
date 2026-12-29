@@ -1,0 +1,8 @@
+<dialog th:fragment="render(id,title,body,foot)" th:id="${id}" th:attr="aria-labelledby=|${id}-title|">
+  <div class="pad stack">
+    <header class="between"><h2 th:id="|${id}-title|" th:text="${title}"></h2>
+      <button type="button" aria-label="Đóng" data-close>✕</button></header>
+    <th:block th:replace="${body}"></th:block>
+    <th:block th:replace="${foot}"></th:block>
+  </div>
+</dialog>

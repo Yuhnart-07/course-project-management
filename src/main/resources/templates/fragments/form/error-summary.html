@@ -1,0 +1,4 @@
+<div class="alert danger" th:fragment="render(errors)" th:unless="${errors.empty}" role="alert" tabindex="-1" data-errors>
+  <strong>Vui lòng kiểm tra lại thông tin</strong>
+  <div th:each="error : ${errors}"><a th:href="${error.key.empty ? null : '#' + error.key}" th:text="${error.value}"></a></div>
+</div>

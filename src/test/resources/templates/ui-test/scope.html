@@ -1,0 +1,8 @@
+<!doctype html>
+<html th:replace="~{layouts/main :: page('Phạm vi',${shell},~{::article})}">
+<article>
+  <th:block th:replace="~{fragments/ui/page-header :: render('Phạm vi',null,~{})}"></th:block>
+  <th:block th:each="item : ${visible}">
+    <th:block th:replace="~{fragments/ui/badge :: render(${item})}"></th:block>
+  </th:block>
+</article></html>

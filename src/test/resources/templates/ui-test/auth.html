@@ -1,0 +1,5 @@
+<html th:replace="~{layouts/auth :: page('Đăng nhập', ~{::form})}">
+<form class="stack">
+  <th:block th:replace="~{fragments/form/input :: render('password','Mật khẩu','password','secret-password',true,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/ui/button :: render('Đăng nhập','submit','primary',false,'')}"></th:block>
+</form></html>

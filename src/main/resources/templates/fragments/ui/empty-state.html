@@ -1,0 +1,4 @@
+<div class="empty" th:fragment="render(title,description,actions)">
+  <h2 th:text="${title}"></h2><p class="muted" th:text="${description}"></p>
+  <th:block th:replace="${actions}"></th:block>
+</div>

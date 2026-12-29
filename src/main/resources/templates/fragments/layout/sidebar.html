@@ -1,0 +1,14 @@
+<aside class="sidebar" id="sidebar" th:fragment="render(shell)">
+  <div class="brand">
+    <img th:src="@{/images/brand/logo.svg}" alt="">Đồ án môn học
+    <button type="button" class="drawer-toggle" data-close-nav aria-label="Đóng menu">✕</button>
+  </div>
+  <nav aria-label="Điều hướng chính">
+    <section th:each="group : ${shell.groups}">
+      <h2 th:if="${group.title}" th:text="${group.title}"></h2>
+      <a th:each="item : ${group.links}" th:href="${item.url}" th:attr="aria-current=${shell.current == item.url ? 'page' : null}">
+        <i class="icon" aria-hidden="true" th:text="${item.icon}"></i><span th:text="${item.label}"></span>
+      </a>
+    </section>
+  </nav>
+</aside>

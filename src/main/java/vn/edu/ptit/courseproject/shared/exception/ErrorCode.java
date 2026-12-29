@@ -1,0 +1,13 @@
+package vn.edu.ptit.courseproject.shared.exception;
+
+public enum ErrorCode {
+    RESOURCE_NOT_FOUND,
+    ACCESS_DENIED,
+    VALIDATION_FAILED,
+    INVALID_STATE,
+    VERSION_CONFLICT,
+    DEADLINE_VIOLATION,
+    CAPACITY_EXCEEDED,
+    DUPLICATE_REQUEST_CONFLICT,
+    FILE_STORAGE_FAILED
+}

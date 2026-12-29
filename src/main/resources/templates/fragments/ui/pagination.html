@@ -1,0 +1,8 @@
+<nav class="between pad pagination" th:fragment="render(p)" aria-label="Phân trang">
+  <span class="muted" th:text="${p.range}"></span>
+  <div class="row">
+    <a class="btn" th:href="${p.previous}" th:attr="aria-disabled=${p.previous == null}">Trước</a>
+    <span class="btn" aria-current="page" th:text="${p.number}"></span>
+    <a class="btn" th:href="${p.next}" th:attr="aria-disabled=${p.next == null}">Sau</a>
+  </div>
+</nav>

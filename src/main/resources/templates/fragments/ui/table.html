@@ -1,0 +1,9 @@
+<div th:fragment="render(label,columns,rows,empty,foot)">
+  <div class="scroll" role="region" tabindex="0" th:attr="aria-label=${label}">
+    <table th:attr="aria-label=${label}">
+      <thead th:insert="${columns}"></thead><tbody th:insert="${rows}"></tbody>
+    </table>
+  </div>
+  <th:block th:replace="${empty}"></th:block>
+  <th:block th:replace="${foot}"></th:block>
+</div>

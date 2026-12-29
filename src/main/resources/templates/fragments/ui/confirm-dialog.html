@@ -1,0 +1,8 @@
+<dialog th:fragment="render(id,title,scope,effect,action)" th:id="${id}" th:attr="aria-labelledby=|${id}-title|">
+  <div class="pad stack">
+    <h2 th:id="|${id}-title|" th:text="${title}"></h2>
+    <strong th:text="${scope}"></strong><p th:text="${effect}"></p>
+    <div class="row"><button class="btn" type="button" data-close autofocus>Hủy</button>
+      <button class="btn primary" type="button" data-accept th:text="${action}"></button></div>
+  </div>
+</dialog>

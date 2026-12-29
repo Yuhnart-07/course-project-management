@@ -1,0 +1,3 @@
+<dl th:fragment="render(items)">
+  <th:block th:each="item : ${items}"><dt th:text="${item.key}"></dt><dd class="preserve" th:text="${item.value}"></dd></th:block>
+</dl>

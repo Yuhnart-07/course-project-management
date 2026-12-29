@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/${POSTGRES_DB:course_project_management}
+    username: ${POSTGRES_USER:course_project}
+    password: ${POSTGRES_PASSWORD}

@@ -1,0 +1,10 @@
+<fieldset class="field" th:fragment="render(id,label,options,selected,required,hint,error)" th:id="${id}" th:attr="aria-describedby=|${id}-hint ${id}-error|">
+  <legend><span th:text="${label}"></span><span th:if="${required}"> (bắt buộc)</span></legend>
+  <label th:each="option,s : ${options}">
+    <input type="radio" th:id="|${id}-${s.index}|" th:name="${id}" th:value="${option.key}"
+           th:checked="${selected.contains(option.key)}" th:required="${required}">
+    <span th:text="${option.value}"></span>
+  </label>
+  <small th:id="|${id}-hint|" th:text="${hint}"></small>
+  <th:block th:replace="~{fragments/form/field-error :: render(${id},${error})}"></th:block>
+</fieldset>

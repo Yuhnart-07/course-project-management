@@ -1,0 +1,12 @@
+:root {
+ --primary:#0088ff; --primary-hover:#0070e0; --primary-active:#005cbd; --primary-light:#ebf5ff;
+ --sidebar:#111827; --sidebar-brand:#0b1320; --background:#f4f6f8; --surface:#fff;
+ --text-main:#1e293b; --text-muted:#64748b; --border:#e2e8f0; --surface-hover:#f8fafc;
+ --shadow:0 1px 3px #0f172a0a;
+}
+.neutral {--accent:#64748b;--ink:#475569;--wash:#f1f5f9}
+.information {--accent:#2563eb;--ink:#1e40af;--wash:#eff6ff}
+.warning {--accent:#d97706;--ink:#92400e;--wash:#fffbeb}
+.danger {--accent:#dc2626;--ink:#991b1b;--wash:#fef2f2}
+.processing {--accent:#7c3aed;--ink:#5b21b6;--wash:#f5f3ff}
+.success {--accent:#16a34a;--ink:#166534;--wash:#f0fdf4}

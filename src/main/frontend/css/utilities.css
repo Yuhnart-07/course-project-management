@@ -1,0 +1,9 @@
+.stack {display:flex;flex-direction:column;gap:16px;min-width:0}
+.row,.between {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.between {justify-content:space-between}
+.pad {padding:16px 20px}
+.rule {border-top:1px solid var(--border)}
+.preserve {white-space:pre-wrap}
+.nowrap {white-space:nowrap}
+.centered {text-align:center}
+@media(max-width:767px){.pad {padding:16px}.tabs {gap:12px;padding:0 12px}.matrix th:first-child {min-width:100px}}

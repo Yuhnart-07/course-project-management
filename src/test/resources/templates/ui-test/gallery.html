@@ -1,0 +1,39 @@
+<html th:replace="~{layouts/main :: page('Mẫu',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Xét duyệt đăng ký','Học kỳ 1 · 2026–2027',~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/stat-card :: render('Chờ xét duyệt',0,'','information')}"></th:block>
+  <th:block th:replace="~{fragments/ui/card :: render(~{},~{::#body},~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/tabs :: render(${shell.account},null)}"></th:block>
+  <th:block th:replace="~{fragments/ui/toolbar :: render(~{::#filters},~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/table :: render('Hàng chờ',~{::#columns},~{::#rows},~{},~{fragments/ui/pagination :: render(${links})})}"></th:block>
+  <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có phản hồi','Thử lại sau',~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/detail-list :: render(${options})}"></th:block>
+  <button type="button" data-modal="review">Xem hồ sơ</button>
+  <th:block th:replace="~{fragments/ui/modal :: render('review','Hồ sơ',~{::#description},~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/confirm-dialog :: render('confirm','Xác nhận','Nhóm 1','Kiểm tra lại','Lưu')}"></th:block>
+  <th:block th:replace="~{fragments/ui/toast :: render('Đã cập nhật','success')}"></th:block>
+  <th:block th:replace="~{fragments/ui/alert :: render('danger','Dữ liệu đã thay đổi. Vui lòng tải lại.',~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/loading :: render('Đang tải')}"></th:block>
+  <th:block th:replace="~{fragments/layout/footer :: render('Mẫu thử')}"></th:block>
+</article>
+<div id="body" class="stack">
+  <th:block th:replace="~{fragments/ui/section-header :: render('Học kỳ',null,~{})}"></th:block>
+  <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>
+  <th:block th:replace="~{fragments/form/input :: render('name','Tên','text',${value},true,null,'Tên không hợp lệ')}"></th:block>
+  <th:block th:replace="~{fragments/form/input :: render('total','Số lượng','number',0,false,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/form/textarea :: render('reason','Lý do',${value},false,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/form/checkbox :: render('check','Chọn lớp',${options},${selected},false,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/form/radio :: render('radio','Chọn một',${options},${selected},true,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/form/select :: render('level','Lớp',${options},'a',true,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/form/date-time :: render('day','Ngày','date','2026-12-29',true,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/form/file-upload :: render('report','Bài nộp',true,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/form/form-actions :: render(~{fragments/ui/button :: render('Lưu','submit','primary',false,null)},~{})}"></th:block>
+</div>
+<div class="row" id="filters">
+  <th:block th:replace="~{fragments/form/search :: render('q','Tìm nhóm','')}"></th:block>
+  <th:block th:replace="~{fragments/form/filter :: render('sort','Thứ tự',${options},'a')}"></th:block>
+</div>
+<table><thead><tr id="columns"><th>Nhóm</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+<tbody><tr id="rows"><td>01</td><td><th:block th:replace="~{fragments/ui/badge :: render(${badge})}"></th:block></td><td><th:block th:replace="~{fragments/ui/action-dropdown :: render('Nhóm 1',${shell.account})}"></th:block></td></tr></tbody></table>
+<p id="description" th:text="${value}"></p>
+</html>

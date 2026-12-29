@@ -1,0 +1,3 @@
+<div th:fragment="render(tone,message,actions)" class="alert" th:classappend="${tone}" role="alert">
+  <span th:text="${message}"></span><th:block th:replace="${actions}"></th:block>
+</div>

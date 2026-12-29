@@ -1,0 +1,4 @@
+<section class="card stat" th:fragment="render(label,value,icon,tone)" th:if="${value != null}" th:classappend="${tone}">
+  <i class="icon" aria-hidden="true" th:text="${icon}"></i>
+  <div><span class="muted" th:text="${label}"></span><strong th:text="${value}"></strong></div>
+</section>

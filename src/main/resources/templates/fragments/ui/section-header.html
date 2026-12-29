@@ -1,0 +1,4 @@
+<header th:fragment="render(title,description,actions)" class="between section-heading">
+  <div><h2 th:text="${title}"></h2><p class="muted" th:if="${description}" th:text="${description}"></p></div>
+  <th:block th:replace="${actions}"></th:block>
+</header>

@@ -1,0 +1,7 @@
+spring:
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:course_project_management}
+    username: ${POSTGRES_USER:course_project}
+    password: ${POSTGRES_PASSWORD}

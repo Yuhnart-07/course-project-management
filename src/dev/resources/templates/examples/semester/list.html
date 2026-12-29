@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Học kỳ',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Học kỳ',null,~{::#add})}"></th:block>
+  <section class="card">
+    <th:block th:if="${semesters.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có học kỳ','Tạo học kỳ để bắt đầu cấu hình lớp.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${semesters.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh sách học kỳ',~{::#head-row},~{::#semester-row},~{},~{})}"></th:block>
+    </th:block>
+  </section>
+</article>
+<a id="add" class="btn primary" th:href="@{${listPath + '/new'}}">Thêm học kỳ</a>
+<table hidden>
+  <thead><tr id="head-row"><th scope="col">Mã học kỳ</th><th scope="col">Tên học kỳ</th><th scope="col">Bắt đầu</th><th scope="col">Kết thúc</th><th scope="col">Thao tác</th></tr></thead>
+  <tbody><tr id="semester-row" th:each="semester : ${semesters}" th:attr="id=null">
+    <td th:text="${semester.code}"></td><td th:text="${semester.name}"></td>
+    <td th:text="${#temporals.format(semester.startsOn,'dd/MM/yyyy')}"></td>
+    <td th:text="${#temporals.format(semester.endsOn,'dd/MM/yyyy')}"></td>
+    <td><a th:href="@{${listPath + '/' + semester.id + '/edit'}}"
+           th:attr="aria-label=|Sửa học kỳ ${semester.code}|">Sửa</a></td>
+  </tr></tbody>
+</table>
+</html>

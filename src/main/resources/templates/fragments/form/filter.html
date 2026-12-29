@@ -1,0 +1,3 @@
+<select th:fragment="render(name,label,options,value)" th:name="${name}" th:attr="aria-label=${label}">
+  <option th:each="item : ${options}" th:value="${item.key}" th:selected="${value == item.key}" th:text="${item.value}"></option>
+</select>

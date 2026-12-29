@@ -1,0 +1,22 @@
+{
+  "name": "course-project-management",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/main/frontend/css/app.css -o ./target/generated-resources/static/css/app.css --minify",
+    "watch:css": "tailwindcss -i ./src/main/frontend/css/app.css -o ./target/generated-resources/static/css/app.css --watch",
+    "preview:ui": "node design-system/serve.mjs",
+    "test:ui": "node design-system/check.mjs"
+  },
+  "engines": {
+    "node": "24.21.0",
+    "npm": "11.19.0"
+  },
+  "packageManager": "npm@11.19.0",
+  "devDependencies": {
+    "@fontsource-variable/inter": "6.0.1",
+    "@fortawesome/fontawesome-free": "7.3.1",
+    "@tailwindcss/cli": "4.3.5",
+    "playwright-core": "1.66.1",
+    "tailwindcss": "4.3.5"
+  }
+}

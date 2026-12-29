@@ -1,0 +1,5 @@
+<section class="card stack pad" th:fragment="render(top,body,bottom)">
+  <th:block th:replace="${top}"></th:block>
+  <th:block th:replace="${body}"></th:block>
+  <th:block th:replace="${bottom}"></th:block>
+</section>

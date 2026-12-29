@@ -1,0 +1,9 @@
+<th:block th:fragment="render(id,label,type,value,required,hint,error)">
+  <th:block th:replace="~{fragments/form/input :: withAutocomplete(${id},${label},${type},${value},${required},${hint},${error},null)}"></th:block>
+</th:block>
+<div class="field" th:fragment="withAutocomplete(id,label,type,value,required,hint,error,autocomplete)">
+  <label th:for="${id}"><span th:text="${label}"></span><span th:if="${required}"> (bắt buộc)</span></label>
+  <input th:id="${id}" th:name="${id}" th:required="${required}" th:attr="aria-invalid=${error != null},aria-describedby=|${id}-hint ${id}-error|,autocomplete=${autocomplete}" th:type="${type}" th:value="${type == 'password' or type == 'file' ? null : value}">
+  <small th:id="|${id}-hint|" th:text="${hint}"></small>
+  <th:block th:replace="~{fragments/form/field-error :: render(${id},${error})}"></th:block>
+</div>

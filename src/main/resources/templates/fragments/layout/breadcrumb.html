@@ -1,0 +1,7 @@
+<nav th:fragment="render(items)" th:unless="${items.empty}" aria-label="Đường dẫn" class="row">
+  <th:block th:each="item,s : ${items}">
+    <a th:if="${!s.last and item.url != null}" th:href="${item.url}" th:text="${item.label}"></a>
+    <span th:if="${s.last or item.url == null}" th:text="${item.label}"></span>
+    <span th:unless="${s.last}" aria-hidden="true">/</span>
+  </th:block>
+</nav>

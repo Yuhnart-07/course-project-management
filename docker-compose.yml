@@ -1,0 +1,46 @@
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-course_project_management}
+      POSTGRES_USER: ${POSTGRES_USER:-course_project}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      args:
+        BUILD_MODE: ${APP_BUILD_MODE:-prod}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: ${APP_SPRING_PROFILE:-docker}
+      POSTGRES_DB: ${POSTGRES_DB:-course_project_management}
+      POSTGRES_USER: ${POSTGRES_USER:-course_project}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      SUBMISSION_STORAGE_ROOT: ${DOCKER_SUBMISSION_STORAGE_ROOT:-/var/lib/course-project/storage}
+      DEMO_SEED: ${DEMO_SEED:-false}
+      SEED_REFERENCE_TIME: ${SEED_REFERENCE_TIME:-}
+      SEED_ACCOUNT_PASSWORD: ${SEED_ACCOUNT_PASSWORD:-}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - submission_storage:/var/lib/course-project/storage
+
+volumes:
+  postgres_data:
+  submission_storage:

@@ -1,0 +1,9 @@
+<!doctype html>
+<html th:replace="~{layouts/auth :: page('Cập nhật mẫu',~{::form})}">
+<form method="post" th:action="@{/ui-edit}" class="stack">
+  <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>
+  <th:block th:replace="~{fragments/form/input :: render('title','Tên','text',${title},true,null,null)}"></th:block>
+  <th:block th:replace="~{fragments/form/input :: render('amount','Số lượng','number',null,true,null,${errors['amount']})}"></th:block>
+  <input type="hidden" name="version" value="1">
+  <button type="submit" class="btn primary">Lưu</button>
+</form></html>
