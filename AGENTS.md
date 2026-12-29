@@ -6,11 +6,11 @@
 
 Trước tiên xác định đúng module đang phụ trách theo bảng dưới (tuyệt đối không nhầm phạm vi giữa 3 người):
 
-| Module | Phụ trách | Package | UC | Bảng | Đặc tả UC | Ca AT | Nhật ký tiến độ |
-| --- | --- | --- | ---: | ---: | --- | --- | --- |
-| **M1 · Assessment** | Trần Huy (`N23DCCN095`) | `assessment` | 21 | 10 | [assessment.md](docs/business/modules/assessment.md) | [43 ca](docs/testing/assessment.md) | [MODULE1.md](docs/modules/assessment/MODULE1.md) |
-| **M2 · Registration** | Nguyễn Đức Vinh (`N23DCCN136`) | `registration` | 20 | 13 | [registration.md](docs/business/modules/registration.md) | [47 ca](docs/testing/registration.md) | [MODULE2.md](docs/modules/registration/MODULE2.md) |
-| **M3 · Academic** | Trần Thảo Nhi (`N23DCCN180`) | `academic` | 29 | 10 | [academic.md](docs/business/modules/academic.md) | [40 ca](docs/testing/academic.md) | [MODULE3.md](docs/modules/academic/MODULE3.md) |
+| Module | Phụ trách | Package | Đặc tả UC | Ca AT | Nhật ký tiến độ |
+| --- | --- | --- | --- | --- | --- |
+| **M1 · Assessment** | Trần Huy (`N23DCCN095`) | `assessment` | [assessment.md](docs/business/modules/assessment.md) | [assessment.md](docs/testing/assessment.md) | [MODULE1.md](docs/modules/assessment/MODULE1.md) |
+| **M2 · Registration** | Nguyễn Đức Vinh (`N23DCCN136`) | `registration` | [registration.md](docs/business/modules/registration.md) | [registration.md](docs/testing/registration.md) | [MODULE2.md](docs/modules/registration/MODULE2.md) |
+| **M3 · Academic** | Trần Thảo Nhi (`N23DCCN180`) | `academic` | [academic.md](docs/business/modules/academic.md) | [academic.md](docs/testing/academic.md) | [MODULE3.md](docs/modules/academic/MODULE3.md) |
 
 Danh mục **bắt buộc đọc đầy đủ** để hiểu rõ mình đang làm gì, không được làm gì và phải tuân theo quy tắc nào:
 

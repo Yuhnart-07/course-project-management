@@ -2,11 +2,11 @@
 
 Ứng dụng web **Modular Monolith** (Java 17, Spring Boot 4.2.0, Spring MVC, Thymeleaf, Tailwind CSS 4.3.5, Spring Security, Spring Data JPA, Flyway, PostgreSQL 18.7) phục vụ ba module nghiệp vụ độc lập theo [Phân công 5.0](REQUIREMENTS.md) và [Kiến trúc 1.1](docs/architecture/PROJECT_ARCHITECTURE.md).
 
-| Module | Phụ trách | Package | UC | Bảng | Ca AT |
-| --- | --- | --- | ---: | ---: | ---: |
-| **M1 · Assessment** | Trần Huy (`N23DCCN095`) | `assessment` | 21 | 10 | 43 |
-| **M2 · Registration** | Nguyễn Đức Vinh (`N23DCCN136`) | `registration` | 20 | 13 | 47 |
-| **M3 · Academic** | Trần Thảo Nhi (`N23DCCN180`) | `academic` | 29 | 10 | 40 |
+| Module | Phụ trách | Package |
+| --- | --- | --- |
+| **M1 · Assessment** | Trần Huy (`N23DCCN095`) | `assessment` |
+| **M2 · Registration** | Nguyễn Đức Vinh (`N23DCCN136`) | `registration` |
+| **M3 · Academic** | Trần Thảo Nhi (`N23DCCN180`) | `academic` |
 
 ## Tài liệu hướng dẫn
 

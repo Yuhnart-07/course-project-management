@@ -4,12 +4,11 @@
 
 ## 1. Quyền sở hữu
 
-| Module | Chủ trì | Nhóm chức năng | UC | Bảng | Ca nghiệm thu |
-| --- | --- | --- | ---: | ---: | ---: |
-| `assessment` | Trần Huy | Lịch nộp, gia hạn, bài nộp và phiên bản, phản hồi, chấm, trả lại và công bố | 21 | 10 | 43 |
-| `registration` | Nguyễn Đức Vinh | Danh sách sinh viên trong lớp, nhóm, đề tài, đăng ký, xét duyệt, phân công, kết thúc hồ sơ và ngoại lệ | 20 | 13 | 47 |
-| `academic` | Trần Thảo Nhi | Tài khoản, xác thực, danh mục, lớp, tiêu chí, tra cứu, thống kê, xuất CSV và nhật ký | 29 | 10 | 40 |
-| **Tổng** | | | **70** | **33** | **130** |
+| Module | Chủ trì | Nhóm chức năng |
+| --- | --- | --- |
+| `assessment` | Trần Huy | Lịch nộp, gia hạn, bài nộp và phiên bản, phản hồi, chấm, trả lại và công bố |
+| `registration` | Nguyễn Đức Vinh | Danh sách sinh viên trong lớp, nhóm, đề tài, đăng ký, xét duyệt, phân công, kết thúc hồ sơ và ngoại lệ |
+| `academic` | Trần Thảo Nhi | Tài khoản, xác thực, danh mục, lớp, tiêu chí, tra cứu, thống kê, xuất CSV và nhật ký |
 
 Danh sách bảng, từng UC, trang UI và ca AT theo [phân công chính thức](../../REQUIREMENTS.md). Mỗi người quản lý package Java, template, JavaScript, CSS, test và migration thuộc dữ liệu của mình. Phân công lập trình độc lập với quyền tác nhân tại mục 3.3 của Rule.
 

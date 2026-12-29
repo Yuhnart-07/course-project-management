@@ -1,7 +1,7 @@
 # Nhật ký tiến độ · Module 3 (`academic`)
 
 - **Phụ trách**: Trần Thảo Nhi (`N23DCCN180`)
-- **Phạm vi**: 29 UC, 10 bảng, 40 ca AT — xem [đặc tả UC](../../business/modules/academic.md) và [ca AT](../../testing/academic.md)
+- **Phạm vi**: xem [đặc tả UC](../../business/modules/academic.md) và [ca AT](../../testing/academic.md)
 - **Quy tắc ghi**: Nếu tệp này đã tồn tại thì **chỉ ghi nối thêm mục mới, không tạo lại hay ghi đè lịch sử cũ**. Không ghi mật khẩu, token hoặc nội dung `.env`. Xem [AGENTS.md](../../../AGENTS.md).
 
 ## Mẫu mục ghi

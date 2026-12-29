@@ -1,7 +1,7 @@
 # Nhật ký tiến độ · Module 1 (`assessment`)
 
 - **Phụ trách**: Trần Huy (`N23DCCN095`)
-- **Phạm vi**: 21 UC, 10 bảng, 43 ca AT — xem [đặc tả UC](../../business/modules/assessment.md) và [ca AT](../../testing/assessment.md)
+- **Phạm vi**: xem [đặc tả UC](../../business/modules/assessment.md) và [ca AT](../../testing/assessment.md)
 - **Quy tắc ghi**: Nếu tệp này đã tồn tại thì **chỉ ghi nối thêm mục mới, không tạo lại hay ghi đè lịch sử cũ**. Không ghi mật khẩu, token hoặc nội dung `.env`. Xem [AGENTS.md](../../../AGENTS.md).
 
 ## Mẫu mục ghi

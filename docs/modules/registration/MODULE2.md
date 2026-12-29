@@ -1,7 +1,7 @@
 # Nhật ký tiến độ · Module 2 (`registration`)
 
 - **Phụ trách**: Nguyễn Đức Vinh (`N23DCCN136`)
-- **Phạm vi**: 20 UC, 13 bảng, 47 ca AT — xem [đặc tả UC](../../business/modules/registration.md) và [ca AT](../../testing/registration.md)
+- **Phạm vi**: xem [đặc tả UC](../../business/modules/registration.md) và [ca AT](../../testing/registration.md)
 - **Quy tắc ghi**: Nếu tệp này đã tồn tại thì **chỉ ghi nối thêm mục mới, không tạo lại hay ghi đè lịch sử cũ**. Không ghi mật khẩu, token hoặc nội dung `.env`. Xem [AGENTS.md](../../../AGENTS.md).
 
 ## Mẫu mục ghi
