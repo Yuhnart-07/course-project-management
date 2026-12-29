@@ -6,14 +6,13 @@
 
 ## Tìm ca theo người chủ trì
 
-| Phụ trách | Tình huống §7.2 | Bổ sung ver11 | Bổ sung ver12 | Tổng |
-| --- | --- | --- | --- | --- |
-| [Trần Huy](assessment.md) | 35 | 3 | 5 | 43 |
-| [Nguyễn Đức Vinh](registration.md) | 43 | 3 | 1 | 47 |
-| [Trần Thảo Nhi](academic.md) | 24 | 4 | 12 | 40 |
-| Tổng | 102 | 10 | 18 | 130 |
+| Phụ trách | Danh mục ca nghiệm thu |
+| --- | --- |
+| Trần Huy | [assessment.md](assessment.md) |
+| Nguyễn Đức Vinh | [registration.md](registration.md) |
+| Trần Thảo Nhi | [academic.md](academic.md) |
 
-Trong các nhóm còn lại ở mục 18.1, Huy chủ trì AT08 về tệp, Nhi chủ trì AT15 về CSV và AT17 về tài khoản. AT01 về dựng ứng dụng và AT16 về sao lưu, khôi phục là kiểm tra chung ngoài điểm module.
+Trong các nhóm còn lại ở mục 18.1, Huy chủ trì AT08 về tệp, Nhi chủ trì AT15 về CSV và AT17 về tài khoản. AT01 về dựng ứng dụng và AT16 về sao lưu, khôi phục là kiểm tra chung của cả nhóm.
 
 ## 18. Kiểm thử và nghiệm thu
 

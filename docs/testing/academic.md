@@ -2,7 +2,7 @@
 
 [Tra cứu theo mục](../business/00-OVERVIEW.md) · [Phân công 5.0](../../REQUIREMENTS.md) · [Kiến trúc 1.1](../architecture/PROJECT_ARCHITECTURE.md)
 
-**Căn cứ** · RULE_ver12 §7.2, 18.2 · 40 ca do Trần Thảo Nhi chủ trì
+**Căn cứ** · RULE_ver12 §7.2, 18.2 · Do Trần Thảo Nhi chủ trì
 
 Đọc [nhóm AT và cách đối chiếu](ACCEPTANCE_MATRIX.md), [hướng dẫn kiểm thử](TESTING_GUIDE.md) và [đặc tả UC](../business/modules/academic.md). Thực hiện từng nhánh trong mỗi tình huống, ghi kết quả riêng. Với ca ver12, các điều kiện khác hợp lệ trừ khi ca chỉ rõ.
 

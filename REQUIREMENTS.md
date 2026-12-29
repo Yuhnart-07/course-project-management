@@ -2,46 +2,43 @@
 
 **Phân công đã chốt · Phương án 5.0**
 
-| Module | Người phụ trách | Thư mục | Use Case | Bảng CSDL | Ca chi tiết | Điểm |
-| --- | --- | --- | ---: | ---: | ---: | ---: |
-| M1 · Quản lý thực hiện và đánh giá đồ án | Trần Huy | `assessment` | 21 | 10 | 43 | 60 |
-| M2 · Quản lý nhóm, đăng ký và phân công đồ án | Nguyễn Đức Vinh | `registration` | 20 | 13 | 47 | 61 |
-| M3 · Quản trị hệ thống, quản lý lớp học phần và báo cáo | Trần Thảo Nhi | `academic` | 29 | 10 | 40 | 61 |
-| **Tổng** | | | **70** | **33** | **130** | **182** |
-
-Điểm ước lượng công sức lập trình từng Use Case, gồm giao diện nghiệp vụ, backend, dữ liệu, kiểm tra quyền, ngoại lệ và kiểm thử chức năng. Thang điểm gồm 1 cho thao tác đơn giản, 2 cho mức trung bình, 3 cho mức cao và 5 cho mức rất cao. Việc quản lý dự án, xây dựng giao diện nền, chuẩn bị môi trường, tích hợp và hỗ trợ chung nằm ngoài phép tính.
+| Module | Người phụ trách | Thư mục |
+| --- | --- | --- |
+| M1 · Quản lý thực hiện và đánh giá đồ án | Trần Huy | `assessment` |
+| M2 · Quản lý nhóm, đăng ký và phân công đồ án | Nguyễn Đức Vinh | `registration` |
+| M3 · Quản trị hệ thống, quản lý lớp học phần và báo cáo | Trần Thảo Nhi | `academic` |
 
 [RULE_ver12](../RULE_ver12.md) mục 3 quy định nghiệp vụ và quyền của tác nhân. Mục 12 mô tả từng mã UC và liên kết đến BR, FR, biểu mẫu, màn hình và nhóm nghiệm thu. Mục 14–18 là căn cứ đối chiếu dữ liệu, giao diện, xử lý và kiểm thử. Tên người phụ trách trong tài liệu này chỉ trách nhiệm lập trình.
 
 ## M1 · Quản lý thực hiện và đánh giá đồ án
 
-**Trần Huy** · 60 điểm
+**Trần Huy**
 
 Huy quản lý lịch nộp, tệp, phiên bản, phản hồi và bảng điểm. Khi bắt đầu chấm sau thời điểm đóng, GVHD khóa bản cuối kỳ hợp lệ mới nhất. GVHD chốt điểm. Phòng Giáo vụ kiểm tra, trả lại kèm lý do hoặc công bố toàn bảng. Huy cung cấp lịch hiệu lực, tình trạng bài nộp, trạng thái chấm và dữ liệu kết quả theo quyền. Xem mục 3.10–3.14 và 16.7–16.10.
 
-| Nhóm | Mã UC | Chức năng | Điểm |
-| --- | --- | --- | ---: |
-| Lịch nộp và gia hạn | UC-028 | Tạo và cấu hình mốc nộp | 3 |
-| Lịch nộp và gia hạn | UC-029 | Cấu hình thời gian nhận bài trễ | 3 |
-| Lịch nộp và gia hạn | UC-030 | Theo dõi tình trạng nộp theo mốc | 2 |
-| Lịch nộp và gia hạn | UC-064 | Gia hạn nộp hoặc mở rộng nhận trễ | 5 |
-| Lịch nộp và gia hạn | UC-069 | Xem mốc nộp của nhóm | 1 |
-| Nộp bài và phiên bản | UC-031 | Xem danh sách phiên bản bài nộp | 1 |
-| Nộp bài và phiên bản | UC-032 | Xem phiên bản báo cáo của nhóm | 1 |
-| Nộp bài và phiên bản | UC-033 | Nộp phiên bản tiến độ | 5 |
-| Nộp bài và phiên bản | UC-034 | Nộp phiên bản cuối kỳ | 5 |
-| Nộp bài và phiên bản | UC-049 | Tải tệp của đồ án được hướng dẫn | 2 |
-| Nộp bài và phiên bản | UC-050 | Tải tệp của nhóm | 2 |
-| Nộp bài và phiên bản | UC-051 | Kiểm tra điều kiện nộp | 2 |
-| Hướng dẫn và phản hồi | UC-035 | Phản hồi phiên bản bài nộp | 2 |
-| Hướng dẫn và phản hồi | UC-036 | Xem phản hồi của GVHD | 1 |
-| Hướng dẫn và phản hồi | UC-048 | Xem chi tiết nhóm và hồ sơ được hướng dẫn | 1 |
-| Chấm điểm | UC-039 | Bắt đầu chấm | 5 |
-| Chấm điểm | UC-040 | Nhập và lưu nháp điểm | 3 |
-| Chấm điểm | UC-041 | Chốt hoặc chốt lại bảng điểm | 5 |
-| Kiểm tra và công bố | UC-038 | Công bố kết quả đồ án | 5 |
-| Kiểm tra và công bố | UC-055 | Kiểm tra bảng điểm đã chốt | 3 |
-| Kiểm tra và công bố | UC-056 | Trả lại bảng điểm trước công bố | 3 |
+| Nhóm | Mã UC | Chức năng |
+| --- | --- | --- |
+| Lịch nộp và gia hạn | UC-028 | Tạo và cấu hình mốc nộp |
+| Lịch nộp và gia hạn | UC-029 | Cấu hình thời gian nhận bài trễ |
+| Lịch nộp và gia hạn | UC-030 | Theo dõi tình trạng nộp theo mốc |
+| Lịch nộp và gia hạn | UC-064 | Gia hạn nộp hoặc mở rộng nhận trễ |
+| Lịch nộp và gia hạn | UC-069 | Xem mốc nộp của nhóm |
+| Nộp bài và phiên bản | UC-031 | Xem danh sách phiên bản bài nộp |
+| Nộp bài và phiên bản | UC-032 | Xem phiên bản báo cáo của nhóm |
+| Nộp bài và phiên bản | UC-033 | Nộp phiên bản tiến độ |
+| Nộp bài và phiên bản | UC-034 | Nộp phiên bản cuối kỳ |
+| Nộp bài và phiên bản | UC-049 | Tải tệp của đồ án được hướng dẫn |
+| Nộp bài và phiên bản | UC-050 | Tải tệp của nhóm |
+| Nộp bài và phiên bản | UC-051 | Kiểm tra điều kiện nộp |
+| Hướng dẫn và phản hồi | UC-035 | Phản hồi phiên bản bài nộp |
+| Hướng dẫn và phản hồi | UC-036 | Xem phản hồi của GVHD |
+| Hướng dẫn và phản hồi | UC-048 | Xem chi tiết nhóm và hồ sơ được hướng dẫn |
+| Chấm điểm | UC-039 | Bắt đầu chấm |
+| Chấm điểm | UC-040 | Nhập và lưu nháp điểm |
+| Chấm điểm | UC-041 | Chốt hoặc chốt lại bảng điểm |
+| Kiểm tra và công bố | UC-038 | Công bố kết quả đồ án |
+| Kiểm tra và công bố | UC-055 | Kiểm tra bảng điểm đã chốt |
+| Kiểm tra và công bố | UC-056 | Trả lại bảng điểm trước công bố |
 
 **Bảng dữ liệu phụ trách**
 
@@ -49,32 +46,32 @@ Huy quản lý lịch nộp, tệp, phiên bản, phản hồi và bảng điể
 
 ## M2 · Quản lý nhóm, đăng ký và phân công đồ án
 
-**Nguyễn Đức Vinh** · 61 điểm
+**Nguyễn Đức Vinh**
 
 Vinh quản lý danh sách Sinh viên, thành viên nhóm, lời mời, đề tài, các lần gửi, xét duyệt và phân công. Lần gửi đầu thành công khóa nhóm. Vinh cung cấp thông tin nhóm, đề tài, lịch sử đăng ký, định mức và phân công, đồng thời quản lý thao tác chuyển trạng thái hồ sơ và ghi nhận ngoại lệ. Xem mục 3.5–3.9, 3.13–3.15 và 16.3–16.6, 16.11.
 
-| Nhóm | Mã UC | Chức năng | Điểm |
-| --- | --- | --- | ---: |
-| Sinh viên và nhóm | UC-010 | Phân bổ Sinh viên | 5 |
-| Sinh viên và nhóm | UC-012 | Tạo nhóm nháp | 2 |
-| Sinh viên và nhóm | UC-013 | Phản hồi lời mời | 5 |
-| Sinh viên và nhóm | UC-014 | Rời nhóm nháp | 2 |
-| Sinh viên và nhóm | UC-015 | Gửi hoặc hủy lời mời | 2 |
-| Sinh viên và nhóm | UC-016 | Chuyển quyền Trưởng nhóm | 2 |
-| Sinh viên và nhóm | UC-017 | Giải tán nhóm nháp | 2 |
-| Sinh viên và nhóm | UC-058 | Thay Trưởng nhóm đã khóa trong trường hợp đặc biệt | 3 |
-| Sinh viên và nhóm | UC-067 | Loại thành viên nhóm nháp | 2 |
-| Đề tài và đăng ký | UC-018 | Quản lý đề tài lớp | 2 |
-| Đề tài và đăng ký | UC-022 | Lưu nháp hồ sơ hoặc đề tài tự đề xuất | 2 |
-| Đề tài và đăng ký | UC-023 | Gửi lần đầu hoặc gửi lại | 5 |
-| Xét duyệt | UC-024 | Xem hàng chờ và lịch sử xét duyệt | 1 |
-| Xét duyệt | UC-025 | Xét duyệt hồ sơ | 5 |
-| Xét duyệt | UC-063 | Gia hạn gửi lại riêng | 3 |
-| Phân công GVHD | UC-026 | Phân công GVHD lần đầu | 3 |
-| Phân công GVHD | UC-027 | Thay GVHD | 5 |
-| Phân công GVHD | UC-052 | Kiểm tra tư cách và định mức GVHD | 2 |
-| Kết thúc hồ sơ và đối chiếu Sinh viên | UC-065 | Xác nhận Không hoàn thành | 5 |
-| Kết thúc hồ sơ và đối chiếu Sinh viên | UC-066 | Xác nhận Sinh viên chưa tham gia | 3 |
+| Nhóm | Mã UC | Chức năng |
+| --- | --- | --- |
+| Sinh viên và nhóm | UC-010 | Phân bổ Sinh viên |
+| Sinh viên và nhóm | UC-012 | Tạo nhóm nháp |
+| Sinh viên và nhóm | UC-013 | Phản hồi lời mời |
+| Sinh viên và nhóm | UC-014 | Rời nhóm nháp |
+| Sinh viên và nhóm | UC-015 | Gửi hoặc hủy lời mời |
+| Sinh viên và nhóm | UC-016 | Chuyển quyền Trưởng nhóm |
+| Sinh viên và nhóm | UC-017 | Giải tán nhóm nháp |
+| Sinh viên và nhóm | UC-058 | Thay Trưởng nhóm đã khóa trong trường hợp đặc biệt |
+| Sinh viên và nhóm | UC-067 | Loại thành viên nhóm nháp |
+| Đề tài và đăng ký | UC-018 | Quản lý đề tài lớp |
+| Đề tài và đăng ký | UC-022 | Lưu nháp hồ sơ hoặc đề tài tự đề xuất |
+| Đề tài và đăng ký | UC-023 | Gửi lần đầu hoặc gửi lại |
+| Xét duyệt | UC-024 | Xem hàng chờ và lịch sử xét duyệt |
+| Xét duyệt | UC-025 | Xét duyệt hồ sơ |
+| Xét duyệt | UC-063 | Gia hạn gửi lại riêng |
+| Phân công GVHD | UC-026 | Phân công GVHD lần đầu |
+| Phân công GVHD | UC-027 | Thay GVHD |
+| Phân công GVHD | UC-052 | Kiểm tra tư cách và định mức GVHD |
+| Kết thúc hồ sơ và đối chiếu Sinh viên | UC-065 | Xác nhận Không hoàn thành |
+| Kết thúc hồ sơ và đối chiếu Sinh viên | UC-066 | Xác nhận Sinh viên chưa tham gia |
 
 **Bảng dữ liệu phụ trách**
 
@@ -82,41 +79,41 @@ Vinh quản lý danh sách Sinh viên, thành viên nhóm, lời mời, đề t�
 
 ## M3 · Quản trị hệ thống, quản lý lớp học phần và báo cáo
 
-**Trần Thảo Nhi** · 61 điểm
+**Trần Thảo Nhi**
 
 Nhi quản lý tài khoản, phiên, danh mục, cấu hình, kế hoạch và vòng đời lớp. Nhi xây dựng các trang tra cứu, thống kê và xuất CSV theo đúng phạm vi quyền. Sinh viên chỉ xem được điểm cá nhân sau công bố. Nhi cung cấp thông tin tài khoản, lớp, Giảng viên, lịch đăng ký, trọng số đã khóa và cơ chế ghi nhật ký. Xem mục 3.2–3.5, 3.11, 3.14–3.16 và 16.1–16.2, 16.11–16.12.
 
-| Nhóm | Mã UC | Chức năng | Điểm |
-| --- | --- | --- | ---: |
-| Tài khoản và xác thực | UC-001 | Đăng nhập | 2 |
-| Tài khoản và xác thực | UC-002 | Đổi mật khẩu | 2 |
-| Tài khoản và xác thực | UC-003 | Xem thông tin cá nhân | 1 |
-| Tài khoản và xác thực | UC-004 | Đăng xuất | 1 |
-| Tài khoản và xác thực | UC-005 | Quản lý tài khoản | 3 |
-| Tài khoản và xác thực | UC-006 | Cấp lại mật khẩu tạm | 2 |
-| Danh mục đào tạo | UC-007 | Quản lý học kỳ | 2 |
-| Danh mục đào tạo | UC-008 | Quản lý môn học | 2 |
-| Danh mục đào tạo | UC-009 | Quản lý lớp | 2 |
-| Danh mục đào tạo | UC-011 | Phân bổ Giảng viên và chỉ định phụ trách | 3 |
-| Danh mục đào tạo | UC-057 | Điều phối nguồn lực hướng dẫn | 2 |
-| Cấu hình và vòng đời lớp | UC-037 | Cấu hình bộ tiêu chí | 2 |
-| Cấu hình và vòng đời lớp | UC-059 | Điều chỉnh kế hoạch lớp theo ngoại lệ | 3 |
-| Cấu hình và vòng đời lớp | UC-060 | Đối chiếu và kết thúc lớp | 5 |
-| Cấu hình và vòng đời lớp | UC-061 | Cấu hình sĩ số và lịch đăng ký | 3 |
-| Cấu hình và vòng đời lớp | UC-062 | Đưa lớp vào hoạt động | 5 |
-| Cấu hình và vòng đời lớp | UC-070 | Xem bộ tiêu chí và trọng số đánh giá | 1 |
-| Tra cứu đề tài và hồ sơ | UC-019 | Tra cứu đề tài lớp phụ trách | 1 |
-| Tra cứu đề tài và hồ sơ | UC-020 | Tra cứu đề tài của lớp | 1 |
-| Tra cứu đề tài và hồ sơ | UC-021 | Xem hồ sơ đăng ký và lịch sử | 1 |
-| Tra cứu và xuất kết quả | UC-042 | Xem kết quả cá nhân | 1 |
-| Tra cứu và xuất kết quả | UC-044 | Xuất CSV kết quả lớp | 2 |
-| Tra cứu và xuất kết quả | UC-046 | Xuất CSV kết quả đồ án hướng dẫn | 2 |
-| Tra cứu và xuất kết quả | UC-053 | Tra cứu kết quả lớp phụ trách | 1 |
-| Tra cứu và xuất kết quả | UC-054 | Tra cứu kết quả đồ án đã công bố | 1 |
-| Dashboard và thống kê | UC-043 | Theo dõi và thống kê lớp | 3 |
-| Dashboard và thống kê | UC-045 | Lọc và thống kê tiến độ đồ án hướng dẫn | 2 |
-| Dashboard và thống kê | UC-047 | Xem bảng điều khiển của nhóm | 2 |
-| Dashboard và thống kê | UC-068 | Theo dõi tập trung lớp và lịch sử kết quả | 3 |
+| Nhóm | Mã UC | Chức năng |
+| --- | --- | --- |
+| Tài khoản và xác thực | UC-001 | Đăng nhập |
+| Tài khoản và xác thực | UC-002 | Đổi mật khẩu |
+| Tài khoản và xác thực | UC-003 | Xem thông tin cá nhân |
+| Tài khoản và xác thực | UC-004 | Đăng xuất |
+| Tài khoản và xác thực | UC-005 | Quản lý tài khoản |
+| Tài khoản và xác thực | UC-006 | Cấp lại mật khẩu tạm |
+| Danh mục đào tạo | UC-007 | Quản lý học kỳ |
+| Danh mục đào tạo | UC-008 | Quản lý môn học |
+| Danh mục đào tạo | UC-009 | Quản lý lớp |
+| Danh mục đào tạo | UC-011 | Phân bổ Giảng viên và chỉ định phụ trách |
+| Danh mục đào tạo | UC-057 | Điều phối nguồn lực hướng dẫn |
+| Cấu hình và vòng đời lớp | UC-037 | Cấu hình bộ tiêu chí |
+| Cấu hình và vòng đời lớp | UC-059 | Điều chỉnh kế hoạch lớp theo ngoại lệ |
+| Cấu hình và vòng đời lớp | UC-060 | Đối chiếu và kết thúc lớp |
+| Cấu hình và vòng đời lớp | UC-061 | Cấu hình sĩ số và lịch đăng ký |
+| Cấu hình và vòng đời lớp | UC-062 | Đưa lớp vào hoạt động |
+| Cấu hình và vòng đời lớp | UC-070 | Xem bộ tiêu chí và trọng số đánh giá |
+| Tra cứu đề tài và hồ sơ | UC-019 | Tra cứu đề tài lớp phụ trách |
+| Tra cứu đề tài và hồ sơ | UC-020 | Tra cứu đề tài của lớp |
+| Tra cứu đề tài và hồ sơ | UC-021 | Xem hồ sơ đăng ký và lịch sử |
+| Tra cứu và xuất kết quả | UC-042 | Xem kết quả cá nhân |
+| Tra cứu và xuất kết quả | UC-044 | Xuất CSV kết quả lớp |
+| Tra cứu và xuất kết quả | UC-046 | Xuất CSV kết quả đồ án hướng dẫn |
+| Tra cứu và xuất kết quả | UC-053 | Tra cứu kết quả lớp phụ trách |
+| Tra cứu và xuất kết quả | UC-054 | Tra cứu kết quả đồ án đã công bố |
+| Dashboard và thống kê | UC-043 | Theo dõi và thống kê lớp |
+| Dashboard và thống kê | UC-045 | Lọc và thống kê tiến độ đồ án hướng dẫn |
+| Dashboard và thống kê | UC-047 | Xem bảng điều khiển của nhóm |
+| Dashboard và thống kê | UC-068 | Theo dõi tập trung lớp và lịch sử kết quả |
 
 **Bảng dữ liệu phụ trách**
 
@@ -163,12 +160,12 @@ Mỗi người quản lý giao diện, xử lý nghiệp vụ, Entity, Repositor
 
 Mỗi ca tại mục 18.2 có một người chủ trì chuẩn bị dữ liệu, chạy và ghi bằng chứng. Người phụ trách chức năng sửa lỗi thuộc phần mình. Khoảng AT06.2–3 gồm AT06.2 và AT06.3.
 
-| Người chủ trì | Mã ca chi tiết | Tổng |
-| --- | --- | ---: |
-| Huy | AT06.2–3, AT06.7–9, AT07.1–4, AT07.6–9, AT07.11–12, AT07.14–16, AT09.1–6, AT10.2–3, AT11.1–2, AT12.3–9, AT13.1, AT14.1–2, AT22.2–3, AT22.13–14, AT23.1 | 43 |
-| Vinh | AT02.1–2, AT03.1–6, AT04.1–10, AT05.1–6, AT06.1, AT06.4–5, AT06.10, AT19.1–2, AT19.4–7, AT20.1–3, AT20.5–10, AT22.1, AT22.5–7 | 47 |
-| Nhi | AT06.6, AT07.5, AT07.10, AT07.13, AT10.1, AT12.1–2, AT12.10, AT13.2–4, AT18.1–14, AT19.3, AT19.8–12, AT20.4, AT20.11, AT21.1, AT22.4, AT22.8–12 | 40 |
+| Người chủ trì | Mã ca chi tiết |
+| --- | --- |
+| Huy | AT06.2–3, AT06.7–9, AT07.1–4, AT07.6–9, AT07.11–12, AT07.14–16, AT09.1–6, AT10.2–3, AT11.1–2, AT12.3–9, AT13.1, AT14.1–2, AT22.2–3, AT22.13–14, AT23.1 |
+| Vinh | AT02.1–2, AT03.1–6, AT04.1–10, AT05.1–6, AT06.1, AT06.4–5, AT06.10, AT19.1–2, AT19.4–7, AT20.1–3, AT20.5–10, AT22.1, AT22.5–7 |
+| Nhi | AT06.6, AT07.5, AT07.10, AT07.13, AT10.1, AT12.1–2, AT12.10, AT13.2–4, AT18.1–14, AT19.3, AT19.8–12, AT20.4, AT20.11, AT21.1, AT22.4, AT22.8–12 |
 
-Trong các nhóm còn lại ở mục 18.1, Huy chủ trì AT08 về tệp, Nhi chủ trì AT15 về CSV và AT17 về tài khoản. AT01 về dựng ứng dụng và AT16 về sao lưu, khôi phục là kiểm tra chung ngoài điểm module.
+Trong các nhóm còn lại ở mục 18.1, Huy chủ trì AT08 về tệp, Nhi chủ trì AT15 về CSV và AT17 về tài khoản. AT01 về dựng ứng dụng và AT16 về sao lưu, khôi phục là kiểm tra chung của cả nhóm.
 
 Áp dụng các yêu cầu chất lượng ở mục 11 và 17.2. Kiểm tra giao dịch, quyền theo đối tượng, lịch sử và hiển thị trên từng module. Dùng bản tích hợp để kiểm tra cạnh tranh ghi, lỗi phối hợp CSDL với kho tệp và các luồng xuyên module theo mục 18.3. Chỉ tiêu NFR04 và chiều rộng 390 px của NFR05 còn ở mức đề xuất.
