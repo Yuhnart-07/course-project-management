@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đồ án môn học', ${shell}, ~{::mainContent})}">
+<th:block th:fragment="mainContent">
+  <div class="alert" role="status" th:if="${notice != null}" th:text="${notice}"></div>
+  <div class="alert" role="alert" th:if="${error != null}" th:text="${error}"></div>
+  <header th:replace="~{fragments/ui/page-header :: render('Phân công hướng dẫn','Định mức tối đa 10 đồ án cho mỗi giảng viên trong lớp.',~{})}"></header>
+  <section class="card pad stack">
+    <h2>Năng lực hướng dẫn</h2>
+    <p th:if="${page.choices.empty}">Chưa có giảng viên trong lớp.</p>
+    <div class="between flex-wrap" th:each="c : ${page.choices}">
+      <strong th:text="${c.name}"></strong>
+      <span th:text="|${c.load} / 10 · ${c.available ? 'Có thể nhận' : 'Không thể nhận'}|"></span>
+    </div>
+  </section>
+  <p class="card pad" th:if="${page.entries.empty}">Chưa có đồ án cần phân công.</p>
+  <section class="card pad stack" th:each="e : ${page.entries}">
+    <h2 th:text="${e.team}"></h2>
+    <p th:each="c : ${page.choices}" th:if="${c.lecturer == e.lecturer}" th:text="|Đang hướng dẫn · ${c.name}|"></p>
+    <p th:if="${e.status == 'GRADED'}">Đã chốt điểm. Phòng Giáo vụ phải trả lại bảng trước khi thay đặc biệt.</p>
+    <form class="stack" th:unless="${e.status == 'GRADED'}" method="post"
+          th:action="@{${root+'assignment/'+(e.assignment == null ? 'assign' : 'replace')}}">
+      <input type="hidden" name="project" th:value="${e.project}">
+      <input type="hidden" name="version" th:value="${e.version}">
+      <input type="hidden" name="previous" th:value="${e.assignment}">
+      <label class="field">Giảng viên hướng dẫn
+        <select name="lecturer">
+          <option th:each="c : ${page.choices}" th:if="${c.available and c.lecturer != e.lecturer}" th:value="${c.lecturer}" th:text="${c.name}"></option>
+        </select>
+      </label>
+      <label class="field" th:if="${e.assignment != null}">Lý do thay<textarea name="reason" required maxlength="2000"></textarea></label>
+      <div th:if="${e.status == 'GRADING'}">
+        <input type="hidden" name="sheet" th:value="${page.grades.get(e.project)}">
+        <label><input type="checkbox" required name="confirmed" value="yes"> GVHD hiện tại không thể tiếp tục. Người mới phải rà soát toàn bộ điểm.</label>
+      </div>
+      <div><button class="btn primary" th:text="${e.assignment == null ? 'Phân công' : 'Thay giảng viên'}"></button></div>
+    </form>
+  </section>
+</th:block>
+</html>

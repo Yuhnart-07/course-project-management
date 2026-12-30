@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đồ án môn học', ${shell}, ~{::mainContent})}">
+<th:block th:fragment="mainContent">
+  <div class="alert" role="status" th:if="${notice != null}" th:text="${notice}"></div>
+  <div class="alert" role="alert" th:if="${error != null}" th:text="${error}"></div>
+  <header th:replace="~{fragments/ui/page-header :: render('Phân bổ sinh viên','Kiểm tra danh sách của cả lớp trước khi lưu.',~{})}"></header>
+  <form class="card pad stack" method="post" th:action="@{${root+'enrollment/update'}}">
+    <input type="hidden" name="stamp" th:value="${page.stamp}">
+    <label class="field" th:unless="${closed}">ID tài khoản cần thêm, cách nhau bằng dấu phẩy
+      <input name="add" th:value="${input?.get('add')}">
+    </label>
+    <h2>Danh sách hiện tại</h2>
+    <p class="muted" th:if="${page.rows.empty}">Lớp chưa có sinh viên.</p>
+    <section class="stack border-b pb-3" th:each="r : ${page.rows}">
+      <div class="between flex-wrap">
+        <strong th:text="|${page.names.get(r.student)} · #${r.student}|"></strong>
+        <span th:text="${r.absent ? 'Chưa tham gia' : (r.team ?: 'Chưa có nhóm')}"></span>
+        <span th:if="${r.locked}">Đã khóa</span>
+        <label th:unless="${closed or r.locked or r.absent}">
+          <input type="checkbox" name="remove" th:value="${r.student}" th:checked="${removed != null and removed.contains(r.student)}"> Đưa ra khỏi lớp
+        </label>
+      </div>
+      <label class="field" th:if="${!closed and !r.locked and r.leader == r.student}">Người thay nếu bắt buộc đưa Trưởng nhóm ra khỏi lớp
+        <select th:name="|next${r.groupId}|">
+          <option value="">Nếu không còn ai ở lại, nhóm sẽ giải tán</option>
+          <option th:each="m : ${page.rows}" th:if="${m.groupId == r.groupId and m.student != r.student}"
+                  th:value="${m.student}" th:text="${page.names.get(m.student)}"></option>
+        </select>
+      </label>
+    </section>
+    <div class="stack" th:unless="${closed}">
+      <label><input type="checkbox" name="mandatory" value="yes"> Có quyết định học vụ bắt buộc. Nếu phải thay Trưởng nhóm, người đó không thể tự thao tác.</label>
+      <label class="field">Căn cứ và lý do ngoại lệ<textarea name="reason" maxlength="2000" th:text="${input?.get('reason')}"></textarea></label>
+      <div><button class="btn primary">Lưu danh sách</button></div>
+    </div>
+  </form>
+  <th:block th:each="r : ${page.rows}" th:unless="${closed}">
+    <form class="card pad stack" method="post" th:action="@{${root+'group/replace-leader'}}"
+          th:if="${r.locked and r.leader == r.student and #lists.contains({'SUBMITTED','REVISION_REQUIRED','REJECTED','APPROVED','IN_PROGRESS','FINAL_SUBMITTED'},r.status)}">
+      <h2 th:text="|Thay Trưởng nhóm đặc biệt · ${r.team}|"></h2>
+      <input type="hidden" name="leader" th:value="${r.student}">
+      <input type="hidden" name="stamp" th:value="${page.stamp}">
+      <label class="field">Người thay trong nhóm đã khóa
+        <select required name="next">
+          <option value="">Chọn thành viên</option>
+          <option th:each="m : ${page.rows}" th:if="${m.groupId == r.groupId and m.student != r.student}"
+                  th:value="${m.student}" th:text="${page.names.get(m.student)}"></option>
+        </select>
+      </label>
+      <label class="field">Lý do người đại diện không thể tiếp tục<textarea name="reason" maxlength="2000" required></textarea></label>
+      <div><button class="btn">Xác nhận thay đại diện</button></div>
+    </form>
+  </th:block>
+</th:block>
+</html>
