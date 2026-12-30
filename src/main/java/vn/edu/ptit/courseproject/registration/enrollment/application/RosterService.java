@@ -28,7 +28,12 @@ public class RosterService {
         this.time=time;
     }
 
-    public record Page(List<Row> rows,Map<Long,String> names,String stamp) {}
+    public record Page(List<Row> rows,Map<Long,String> names,String stamp,Set<Long> eligible) {
+        public boolean canReplace(Row leader) {
+            return rows.stream().anyMatch(r -> Objects.equals(r.groupId(),leader.groupId())
+                    && r.student()!=leader.student() && eligible.contains(r.student()));
+        }
+    }
     private static String stamp(List<Row> rows) {
         return rows.stream().map(r -> r.student()+":"+r.stamp()+":"+r.groupId()+":"+r.leader()+":"+r.locked())
                 .collect(Collectors.joining("|"));
@@ -39,9 +44,11 @@ public class RosterService {
         access.check(classroom,true,false);
         var rows=store.roster(classroom);
         var ids=rows.stream().map(Row::student).collect(Collectors.toSet());
-        Map<Long,String> names=ids.isEmpty()? Map.of() : access.accounts().orElseThrow().getAccounts(ids)
-                .stream().collect(Collectors.toMap(AccountSummary::userId,AccountSummary::fullName));
-        return new Page(rows,names,stamp(rows));
+        var users=ids.isEmpty()? List.<AccountSummary>of() : access.accounts().orElseThrow().getAccounts(ids);
+        var eligible=users.stream().filter(u -> u.enabled() && u.userType()==UserType.STUDENT)
+                .map(AccountSummary::userId).collect(Collectors.toSet());
+        Map<Long,String> names=users.stream().collect(Collectors.toMap(AccountSummary::userId,AccountSummary::fullName));
+        return new Page(rows,names,stamp(rows),eligible);
     }
 
     @Transactional
@@ -63,6 +70,10 @@ public class RosterService {
                     .findFirst().orElseThrow(() -> new ContractException(ErrorCode.INVALID_STATE));
             checkVersion(Set.of("SUBMITTED","REVISION_REQUIRED","REJECTED","APPROVED","IN_PROGRESS","FINAL_SUBMITTED")
                     .contains(row.status()) && next!=previous && groups.members(row.groupId()).contains(next));
+            checkVersion(rows.stream().anyMatch(r -> r.student()==next && Objects.equals(r.groupId(),row.groupId())));
+            var replacement=access.accounts().orElseThrow().getAccount(next);
+            if (!replacement.enabled() || replacement.userId()!=next || replacement.userType()!=UserType.STUDENT)
+                throw new ContractException(ErrorCode.INVALID_STATE);
             groups.transfer(row.groupId(),next,now);
             access.record("LEADER_REPLACED","student_groups",row.groupId(),""+previous,""+next,reason);
             return null;
@@ -83,7 +94,7 @@ public class RosterService {
         Map<Long,Long> transfers=new LinkedHashMap<>();
         for (var row:rows) {
             if (!remove.contains(row.student())) {
-                if (!row.locked() && !row.absent()) remaining++;
+                if (!row.locked() && !row.absent() && !"NOT_COMPLETED".equals(row.status())) remaining++;
                 continue;
             }
             if (row.locked() || row.absent() || (row.status()!=null && !row.status().equals("DRAFT")))
@@ -115,6 +126,7 @@ public class RosterService {
         }
         for (long student:add) store.include(classroom,student,at);
         if (!feasible) store.exception(classroom,staff.id(),reason,at);
+        else store.resolveRoster(classroom,staff.id(),at);
         access.audit().orElseThrow().record(new AuditEvent("ROSTER_CHANGE","class_students",classroom,null,null,
                 mandatory ? reason : null,"{\"added\":"+add+",\"removed\":"+remove+"}"));
         return null;

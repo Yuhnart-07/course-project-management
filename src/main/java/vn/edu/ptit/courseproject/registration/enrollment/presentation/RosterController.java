@@ -2,6 +2,7 @@ package vn.edu.ptit.courseproject.registration.enrollment.presentation;
 
 import java.util.*;
 import org.springframework.stereotype.Controller;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.util.MultiValueMap;
@@ -23,12 +24,15 @@ public record RosterController(StaffAccess access,RosterService service) {
 
     @PostMapping({"/enrollment/update","/group/replace-leader"})
     public String save(@PathVariable long id,@RequestParam MultiValueMap<String,String> data,
-            jakarta.servlet.http.HttpServletRequest request,Model model) {
+            jakarta.servlet.http.HttpServletRequest request,Model model,RedirectAttributes redirect) {
         access.check(id,true,false);
         boolean replace=request.getRequestURI().endsWith("/replace-leader");
         var remove=data.getOrDefault("remove",List.of()).stream().map(StaffAccess::id).toList();
         String error=service.update(id,replace,data.toSingleValueMap(),remove);
-        if (error==null) return "redirect:/registration/classes/"+id+"/enrollment";
+        if (error==null) {
+            redirect.addFlashAttribute("notice","Đã cập nhật danh sách lớp.");
+            return "redirect:/registration/classes/"+id+"/enrollment";
+        }
         model.addAttribute("error",error);
         model.addAttribute("input",data.toSingleValueMap());
         model.addAttribute("removed",remove);

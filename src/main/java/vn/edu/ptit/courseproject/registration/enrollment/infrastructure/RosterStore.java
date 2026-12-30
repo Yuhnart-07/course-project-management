@@ -41,10 +41,19 @@ public class RosterStore {
                 """).params(at,student,classroom).update();
     }
 
+    public void resolveRoster(long classroom,long actor,Timestamp at) {
+        db.sql("""
+                update business_exceptions set resolved_by=?,resolved_at=?,updated_at=?,
+                    resolution_note='Danh sách đã có thể chia nhóm theo cấu hình lớp.'
+                where class_id=? and project_id is null and student_id is null
+                  and exception_type='ACADEMIC_ROSTER_CHANGE' and resolved_at is null
+                """).params(actor,at,at,classroom).update();
+    }
+
     public void exception(long classroom,long actor,String reason,Timestamp at) {
         db.sql("""
                 insert into business_exceptions(class_id,exception_type,reason,recorded_by,recorded_at,
-                   created_at,updated_at) values(?,'ACADEMIC_ROSTER_CHANGE',?,?,?,?,?)
+                   created_at,updated_at) values(?,'ACADEMIC_ROSTER_CHANGE',?,?,?,?,?) on conflict do nothing
                 """).params(classroom,reason,actor,at,at,at).update();
     }
 }

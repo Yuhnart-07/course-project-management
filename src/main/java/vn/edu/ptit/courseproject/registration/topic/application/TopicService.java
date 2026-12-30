@@ -37,7 +37,8 @@ public class TopicService {
             id = StaffAccess.id(key);
             var t = store.list(classroom,true).stream().filter(x -> x.id()==id).findFirst()
                     .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
-            StaffAccess.checkVersion(t.active() && !t.approved() && t.stamp().equals(form.get("stamp")));
+            if (!t.active() || t.approved()) throw new ContractException(ErrorCode.INVALID_STATE);
+            StaffAccess.checkVersion(t.stamp().equals(form.get("stamp")));
             store.update(id,retire ? t.title() : title,retire ? t.description() : description,
                     !retire,Timestamp.from(time.now()));
         }

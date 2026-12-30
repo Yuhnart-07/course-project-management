@@ -1,6 +1,7 @@
 package vn.edu.ptit.courseproject.registration.review.infrastructure;
 
 import java.sql.Timestamp;
+import static vn.edu.ptit.courseproject.registration.group.infrastructure.GroupStore.lockClass;
 import java.time.Duration;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -51,11 +52,12 @@ public class ReviewStore {
     public Entry lock(long classroom,long project) {
         // Approval also records exceptions for competing projects. Lock their common
         // roster before individual projects so a foreign key check cannot invert locks.
-        db.sql("select student_id from class_students where class_id=? order by student_id for update")
-                .param(classroom).query(Long.class).list();
+        lockClass(db,classroom);
         var topic=db.sql("""
-                select p.topic_id from projects p join student_groups g on g.id=p.group_id
-                where p.id=? and g.class_id=? and g.dissolved_at is null and p.topic_id is not null
+                select r.topic_id from projects p join student_groups g on g.id=p.group_id
+                join lateral (select topic_id from registrations where project_id=p.id
+                  order by revision_no desc limit 1) r on true
+                where p.id=? and g.class_id=? and g.dissolved_at is null
                 for update of p
                 """).params(project,classroom).query(Long.class).optional()
                 .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
@@ -82,7 +84,7 @@ public class ReviewStore {
                 """).params(now,actor,note,now,e.project()).update();
     }
 
-    public void decide(Entry e,long staff,String outcome,String reason,Timestamp now,Timestamp due,Duration duration) {
+    public long decide(Entry e,long staff,String outcome,String reason,Timestamp now,Timestamp due,Duration duration) {
         long decision = db.sql("""
                 insert into review_decisions(registration_id,reviewer_id,decision,reason,decided_at,
                   previous_decision_id,notified_at,resubmit_due_at,required_resend_duration,created_at)
@@ -97,15 +99,20 @@ public class ReviewStore {
         }
         update(e,outcome,now);
         resolve(e,staff,now,due==null ? "Hồ sơ đã được duyệt" : "Đã thông báo hạn gửi lại " + due);
+        return decision;
     }
 
     public void extend(Entry e,long actor,Timestamp now,Timestamp due,String reason) {
+        logExtension(e.project(),e.decision(),e.due(),actor,now,due,reason);
+        update(e,e.status(),now);
+        resolve(e,actor,now,"Gia hạn gửi lại đến " + due);
+    }
+
+    public void logExtension(long project,long decision,Timestamp before,long actor,Timestamp now,Timestamp due,String reason) {
         db.sql("""
                 insert into registration_extensions(project_id,decision_id,due_before,due_after,
                     changed_by,changed_at,reason,created_at) values(?,?,?,?,?,?,?,?)
-                """).params(e.project(),e.decision(),e.due(),due,actor,now,reason,now).update();
-        update(e,e.status(),now);
-        resolve(e,actor,now,"Gia hạn gửi lại đến " + due);
+                """).params(project,decision).param(before).params(due,actor,now,reason,now).update();
     }
 
     private void update(Entry e,String status,Timestamp at) {

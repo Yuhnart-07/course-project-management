@@ -111,14 +111,18 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
         staff(classroom);
         var policy=classes.getRegistrationPolicy(classroom);
         return db.sql("""
-                select count(*) total,count(g.membership_locked_at) locked from class_students s
+                select count(*) total,count(g.membership_locked_at) locked,
+                    count(*) filter (where s.non_participation_at is null and g.membership_locked_at is null
+                        and p.status is distinct from 'NOT_COMPLETED') remaining
+                from class_students s
                 left join group_members m on m.class_id=s.class_id and m.student_id=s.student_id and m.ended_at is null
                 left join student_groups g on g.id=m.group_id and g.dissolved_at is null
+                left join projects p on p.group_id=g.id
                 where s.class_id=? and s.in_scope
                 """).param(classroom).query((rs,i)->{
-                    int n=rs.getInt("total"),locked=rs.getInt("locked");
-                    boolean feasible=new GroupSizePolicy(policy.minMembers(),policy.maxMembers()).canPartition(n-locked);
-                    return new EnrollmentSummary(n,locked,n-locked,feasible,
+                    int n=rs.getInt("total"),locked=rs.getInt("locked"),remaining=rs.getInt("remaining");
+                    boolean feasible=new GroupSizePolicy(policy.minMembers(),policy.maxMembers()).canPartition(remaining);
+                    return new EnrollmentSummary(n,locked,remaining,feasible,
                             feasible?List.of():List.of("Số sinh viên còn lại chưa thể chia nhóm."));
                 }).single();
     }
@@ -128,18 +132,26 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
                 .params(group,actor).query(Boolean.class).single();
     }
 
+    // Prefer the active assignment, otherwise only the last supervisor of a terminal project.
+    private static final String VISIBLE_ASSIGNMENT = """
+                left join lateral (
+                    select * from supervisor_assignments sa where sa.project_id=p.id
+                      and (sa.ended_at is null or p.status in ('COMPLETED','NOT_COMPLETED'))
+                    order by sa.ended_at desc nulls first,sa.started_at desc,sa.id desc limit 1
+                ) a on true
+                """;
+
     @Override public ProjectContext getProject(Long project) {
         var p=db.sql("""
                 select p.id project_id,g.class_id,p.group_id,p.topic_id,p.status,p.version,
-                  a.id current_assignment_id,a.lecturer_id supervisor_id
+                  case when a.ended_at is null then a.id end current_assignment_id,a.lecturer_id supervisor_id
                 from projects p join student_groups g on g.id=p.group_id
-                left join supervisor_assignments a on a.project_id=p.id and a.ended_at is null
+                """ + VISIBLE_ASSIGNMENT + """
                 where p.id=? and g.dissolved_at is null
                 """).param(project).query(ProjectContext.class).optional().orElseThrow(RegistrationReader::denied);
         var a=access(p.classId());
-        if (!a.staff() && !(a.student() && member(p.groupId(),a.actor())) &&
-                !( !a.student() && (Objects.equals(p.supervisorId(),a.actor())
-                        || finalAssignment(project).filter(f -> f.lecturerId()==a.actor()).isPresent()))) throw denied();
+        if (!a.staff() && !(a.student() ? member(p.groupId(),a.actor()) : Objects.equals(p.supervisorId(),a.actor())))
+            throw denied();
         return p;
     }
 
@@ -178,7 +190,9 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
         return db.sql("""
                 select a.id assignment_id,a.lecturer_id,a.started_at,a.ended_at from supervisor_assignments a
                 join projects p on a.project_id=p.id where p.id=? and p.status in ('COMPLETED','NOT_COMPLETED')
-                and a.ended_at=p.updated_at order by a.id desc limit 1
+                and a.ended_at is not null and not exists (
+                    select 1 from supervisor_assignments cur where cur.project_id=p.id and cur.ended_at is null)
+                order by a.ended_at desc,a.started_at desc,a.id desc limit 1
                 """).param(project).query(Assignment.class).optional();
     }
 
@@ -207,7 +221,7 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
                 where g.class_id=? and g.membership_locked_at is not null and g.dissolved_at is null
                   and p.status in ('SUBMITTED','REVISION_REQUIRED','REJECTED','APPROVED')
                 """).param(classroom).query(Long.class).single();
-        long n=enrollment.remainingCount();
+        long n=enrollment.feasible()?enrollment.remainingCount():0;
         long min=waiting+(n+policy.maxMembers()-1)/policy.maxMembers();
         long max=waiting+n/policy.minMembers();
         var warnings=new ArrayList<>(enrollment.warnings());
@@ -287,7 +301,7 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
         var counts=new EnumMap<ProjectStatus,Long>(ProjectStatus.class);
         var rows=db.sql("""
                 select p.status,count(*) from projects p join student_groups g on g.id=p.group_id
-                left join supervisor_assignments a on a.project_id=p.id and a.ended_at is null
+                """ + VISIBLE_ASSIGNMENT + """
                 where g.class_id=? and g.dissolved_at is null and (? or a.lecturer_id=?)
                   and (cast(? as bigint) is null or a.id=?) group by p.status
                 """).params(classroom,a.staff(),a.actor()).param(filter.assignmentId()).param(filter.assignmentId())
@@ -362,6 +376,9 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
                 select max(e.due_after) from registration_extensions e join projects p on e.project_id=p.id
                 join student_groups g on p.group_id=g.id where g.class_id=? and g.dissolved_at is null
                 and p.status in ('SUBMITTED','REVISION_REQUIRED','REJECTED')
+                and (e.decision_id is null or e.decision_id=(
+                    select d.id from review_decisions d join registrations r on r.id=d.registration_id
+                    where r.project_id=p.id order by r.revision_no desc,d.id desc limit 1))
                 """).param(classroom).query(Timestamp.class).optional().map(Timestamp::toInstant)
                 .filter(x->x.isAfter(policy.resubmissionDueAt())).orElse(policy.resubmissionDueAt());
         return new ClosureReadiness(pending,missing,duplicate,assignments,exceptions,end);

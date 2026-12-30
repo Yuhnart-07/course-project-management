@@ -30,7 +30,12 @@ public class RequestController {
         model.addAttribute("base",url);
         var r = page.request();
         var fields = new HashMap<String,String>();
-        fields.put("topic",Objects.toString(r.topicId(),""));
+        boolean ownProposal = Objects.equals(r.topicId(),r.lastTopic())
+                && ("REJECTED".equals(r.status()) || "PROPOSED".equals(r.lastSource()));
+        boolean unavailable = !ownProposal && r.topicId()!=null && page.editable()
+                && page.topics().stream().noneMatch(t -> r.topicId().equals(t.id()) && !t.taken());
+        model.addAttribute("unavailable",unavailable);
+        fields.put("topic",unavailable ? "unavailable" : ownProposal ? "" : Objects.toString(r.topicId(),""));
         fields.put("title",r.title());
         fields.put("description",r.description());
         fields.put("objectives",r.objectives());

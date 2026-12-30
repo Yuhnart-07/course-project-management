@@ -36,8 +36,11 @@ public class ReviewService {
         var academic=access.classes().orElseThrow();
         var policy=academic.getRegistrationPolicy(classroom);
         var now=time.now();
-        if (policy.actualOpenAt()==null || policy.reviewDueAt()==null || now.isAfter(policy.reviewDueAt()))
+        if (policy.actualOpenAt()==null || policy.reviewDueAt()==null)
             throw new ContractException(ErrorCode.DEADLINE_VIOLATION);
+        boolean lost=e.taken() || !e.active();
+        if (extend && e.status().equals("REVISION_REQUIRED") && lost)
+            throw new ContractException(ErrorCode.INVALID_STATE);
         String reason=form.getOrDefault("reason","").strip();
         String decision=extend ? "EXTEND" : form.getOrDefault("decision","");
         if (reason.codePointCount(0,reason.length())>2000 || (!decision.equals("APPROVED") && reason.isBlank()))
@@ -50,9 +53,11 @@ public class ReviewService {
             } catch (DateTimeException ex) {
                 return "Hãy nhập hạn mới theo giờ Việt Nam.";
             }
+            if (!due.isBefore(policy.reviewDueAt()))
+                return "Hạn riêng phải trước hạn xét duyệt. Hãy liên hệ Phòng Giáo vụ để điều chỉnh kế hoạch.";
             var plan=academic.getClassPlan(classroom);
-            if ((e.due()!=null && !due.isAfter(e.due().toInstant())) || (!extend && due.isBefore(policy.registrationDueAt())) || due.isBefore(now.plus(policy.resendDuration()))
-                    || !due.isBefore(policy.reviewDueAt()) || (plan.planEndsAt()!=null && due.isAfter(plan.planEndsAt())))
+            if ((extend && !due.isAfter(e.due().toInstant())) || (!extend && due.isBefore(policy.registrationDueAt())) || due.isBefore(now.plus(policy.resendDuration()))
+                    || (plan.planEndsAt()!=null && due.isAfter(plan.planEndsAt())))
                 return "Hạn mới phải dài hơn hạn cũ, đủ thời gian sửa và còn thời gian xét duyệt.";
             var proposal=new ProposedPlan(plan.planStartsAt(),plan.planEndsAt(),policy.registrationOpensAt(),
                     policy.registrationDueAt(),due,policy.reviewDueAt(),List.of());
@@ -63,10 +68,12 @@ public class ReviewService {
                 return "Không còn đủ thời gian từ lúc thông báo. Hãy chọn hạn mới.";
             now=confirmed;
             if (!extend) {
-                checkVersion((e.status().equals("SUBMITTED") || (e.status().equals("REVISION_REQUIRED") && e.taken()))
+                checkVersion((e.status().equals("SUBMITTED") || (e.status().equals("REVISION_REQUIRED") && lost))
                         && Set.of("REVISION_REQUIRED","REJECTED").contains(decision));
                 checkVersion(decision.equals("REJECTED") || (e.active() && !e.taken()));
-                store.decide(e,staff.id(),decision,reason,Timestamp.from(now),Timestamp.from(due),policy.resendDuration());
+                long key=store.decide(e,staff.id(),decision,reason,Timestamp.from(now),Timestamp.from(due),policy.resendDuration());
+                // A new decision has no earlier private deadline of its own.
+                store.logExtension(e.project(),key,null,staff.id(),Timestamp.from(now),Timestamp.from(due),reason);
                 access.record("REGISTRATION_REVIEW","projects",e.project(),e.status(),decision,reason);
                 return null;
             }
@@ -75,7 +82,7 @@ public class ReviewService {
             return null;
         }
         checkVersion(e.status().equals("SUBMITTED") || (e.status().equals("REVISION_REQUIRED")
-                && e.taken() && decision.equals("REJECTED")));
+                && lost && decision.equals("REJECTED")));
         checkVersion(Set.of("APPROVED","REJECTED","REVISION_REQUIRED").contains(decision));
         if ((e.taken() || !e.active()) && !decision.equals("REJECTED"))
             return "Đề tài không còn khả dụng. Hãy xem xét từ chối kèm lý do.";

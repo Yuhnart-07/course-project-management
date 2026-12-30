@@ -116,6 +116,7 @@ public class GroupService {
             throw new ContractException(ErrorCode.INVALID_STATE);
         store.lockRoster(classroom);
         var v = view(classroom);
+        if (v.team()!=null && v.team().locked()) throw new ContractException(ErrorCode.INVALID_STATE);
         if (!v.open()) throw new ContractException(ErrorCode.DEADLINE_VIOLATION);
         long actor = v.actor();
         var now = time.now();
@@ -136,7 +137,7 @@ public class GroupService {
             var invite = v.invitations().stream().filter(i -> i.id() == invitation && i.studentId() == actor)
                     .findFirst().orElseThrow(GroupService::denied);
             int size = store.members(invite.groupId()).size();
-            require(size > 0 && size < v.max());
+            require(size > 0 && (action.equals("decline") || size < v.max()));
             String status = action.equals("accept") ? "ACCEPTED" : "DECLINED";
             require(store.respond(invitation, status, now) == 1);
             if (action.equals("accept")) {

@@ -19,7 +19,12 @@ public record ClosureController(StaffAccess access,ClosureStore store,RosterStor
         var staff=access.check(id,false,false);
         StaffPages.shell(model,staff,"closure",false);
         model.addAttribute("cases",store.cases(id,false));
-        model.addAttribute("students",roster.roster(id).stream().filter(r -> r.groupId()==null && !r.absent()).toList());
+        var students=roster.roster(id).stream().filter(r -> r.groupId()==null && !r.absent()).toList();
+        model.addAttribute("students",students);
+        var ids=students.stream().map(RosterStore.Row::student).collect(java.util.stream.Collectors.toSet());
+        Map<Long,String> names=new java.util.HashMap<>();
+        if (!ids.isEmpty()) access.accounts().orElseThrow().getAccounts(ids).forEach(a -> names.put(a.userId(),a.fullName()));
+        model.addAttribute("names",names);
         model.addAttribute("active",staff.course().status().name().equals("ACTIVE"));
         return "registration/closure/list";
     }

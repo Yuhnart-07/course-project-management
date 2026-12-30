@@ -16,14 +16,14 @@
         <strong th:text="|${page.names.get(r.student)} · #${r.student}|"></strong>
         <span th:text="${r.absent ? 'Chưa tham gia' : (r.team ?: 'Chưa có nhóm')}"></span>
         <span th:if="${r.locked}">Đã khóa</span>
-        <label th:unless="${closed or r.locked or r.absent}">
+        <label th:unless="${closed or r.locked or r.absent or r.status == 'NOT_COMPLETED'}">
           <input type="checkbox" name="remove" th:value="${r.student}" th:checked="${removed != null and removed.contains(r.student)}"> Đưa ra khỏi lớp
         </label>
       </div>
-      <label class="field" th:if="${!closed and !r.locked and r.leader == r.student}">Người thay nếu bắt buộc đưa Trưởng nhóm ra khỏi lớp
+      <label class="field" th:if="${!closed and !r.locked and r.status == 'DRAFT' and r.leader == r.student}">Người thay nếu bắt buộc đưa Trưởng nhóm ra khỏi lớp
         <select th:name="|next${r.groupId}|">
           <option value="">Nếu không còn ai ở lại, nhóm sẽ giải tán</option>
-          <option th:each="m : ${page.rows}" th:if="${m.groupId == r.groupId and m.student != r.student}"
+          <option th:each="m : ${page.rows}" th:if="${m.groupId == r.groupId and m.student != r.student and page.eligible.contains(m.student)}"
                   th:value="${m.student}" th:text="${page.names.get(m.student)}"></option>
         </select>
       </label>
@@ -36,14 +36,14 @@
   </form>
   <th:block th:each="r : ${page.rows}" th:unless="${closed}">
     <form class="card pad stack" method="post" th:action="@{${root+'group/replace-leader'}}"
-          th:if="${r.locked and r.leader == r.student and #lists.contains({'SUBMITTED','REVISION_REQUIRED','REJECTED','APPROVED','IN_PROGRESS','FINAL_SUBMITTED'},r.status)}">
+          th:if="${r.locked and r.leader == r.student and page.canReplace(r) and #lists.contains({'SUBMITTED','REVISION_REQUIRED','REJECTED','APPROVED','IN_PROGRESS','FINAL_SUBMITTED'},r.status)}">
       <h2 th:text="|Thay Trưởng nhóm đặc biệt · ${r.team}|"></h2>
       <input type="hidden" name="leader" th:value="${r.student}">
       <input type="hidden" name="stamp" th:value="${page.stamp}">
       <label class="field">Người thay trong nhóm đã khóa
         <select required name="next">
           <option value="">Chọn thành viên</option>
-          <option th:each="m : ${page.rows}" th:if="${m.groupId == r.groupId and m.student != r.student}"
+          <option th:each="m : ${page.rows}" th:if="${m.groupId == r.groupId and m.student != r.student and page.eligible.contains(m.student)}"
                   th:value="${m.student}" th:text="${page.names.get(m.student)}"></option>
         </select>
       </label>

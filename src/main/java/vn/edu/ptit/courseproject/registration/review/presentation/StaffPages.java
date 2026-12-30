@@ -18,6 +18,8 @@ public final class StaffPages {
                         new Link("Đối chiếu",root+"closure","\uf00c"));
         var course = new Link(staff.course().code(),root+path,null);
         model.addAttribute("root",root);
+        model.addAttribute("displayTime",java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
+                .withZone(vn.edu.ptit.courseproject.shared.time.ServerTime.DISPLAY_ZONE));
         model.addAttribute("shell",new PageShell(staff.name(),office ? "Phòng Giáo vụ" : "Giảng viên phụ trách",
                 root+path,List.of(new PageShell.Group("Đồ án",links)),List.of(course),root+path,List.of(),
                 List.of(course,links.stream().filter(l -> l.url().equals(root+path)).findFirst().orElseThrow())));

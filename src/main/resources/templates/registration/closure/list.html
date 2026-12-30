@@ -9,7 +9,7 @@
   <section class="card pad stack" th:each="c : ${cases}">
     <h3 th:text="|${c.team} · Hồ sơ ${c.project}|"></h3>
     <p th:if="${c.blocked}">Còn ngoại lệ cần giải quyết.</p>
-    <p th:if="${c.reason != null}" th:text="|Yêu cầu đã thông báo · ${c.reason} · Hạn ${c.due}|"></p>
+    <p th:if="${c.reason != null}" th:text="|Yêu cầu đã thông báo · ${c.reason} · Hạn ${c.due == null ? 'Chưa có hạn' : displayTime.format(c.due.toInstant())}|"></p>
     <form th:if="${active and !c.blocked}" class="stack" method="post" th:action="@{${root+'closure/project'}}">
       <input type="hidden" name="project" th:value="${c.project}">
       <input type="hidden" name="version" th:value="${c.version}">
@@ -35,7 +35,7 @@
   <h2>Sinh viên chưa có nhóm</h2>
   <p class="card pad" th:if="${students.empty}">Không còn sinh viên cần đối chiếu riêng.</p>
   <form th:each="s : ${students}" class="card pad stack" method="post" th:action="@{${root+'closure/student'}}">
-    <h3 th:text="|Sinh viên #${s.student}|"></h3>
+    <h3 th:text="|${names.get(s.student) ?: 'Sinh viên'} · #${s.student}|"></h3>
     <input type="hidden" name="student" th:value="${s.student}">
     <input type="hidden" name="stamp" th:value="${s.stamp}">
     <label class="field">Lý do<textarea name="reason" required maxlength="2000" th:text="${input != null and input.get('student') == s.student.toString() ? input.get('reason') : ''}"></textarea></label>

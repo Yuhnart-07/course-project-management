@@ -1,6 +1,7 @@
 package vn.edu.ptit.courseproject.registration.assignment.infrastructure;
 
 import java.sql.Timestamp;
+import static vn.edu.ptit.courseproject.registration.group.infrastructure.GroupStore.lockClass;
 import java.util.List;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -14,6 +15,7 @@ public class AssignmentStore {
     public record Entry(long project,String team,String status,int version,Long assignment,Long lecturer) {}
 
     public List<Entry> list(long classroom,boolean lock) {
+        if (lock) lockClass(db,classroom);
         return db.sql("""
                 select p.id project,g.name team,p.status,p.version,a.id assignment,a.lecturer_id lecturer
                 from projects p join student_groups g on p.group_id=g.id

@@ -89,3 +89,19 @@
 - **Kiểm thử** · npm run build:css và mvnw.cmd -B -ntp -Duser.timezone=Asia/Ho_Chi_Minh verify thành công, 202/202, 0 lỗi, 0 bỏ qua. M2 gồm 33 lượt GroupFlowTest, 7 GroupSizePolicyTest và 3 ResubmissionWindowTest. PostgreSQL qua Testcontainers, giả lập phụ thuộc Academic và Assessment. Chrome đo 8 HTML kết xuất ở 390 và 1440 px, không thấy tràn ngang tại các vùng đã kiểm tra. Chưa nghiệm thu E2E liên module.
 - **Ảnh hưởng liên module** · Giữ nguyên contracts, migration, stub và vùng dùng chung. Sáu Query và hai Command M2 được kiểm tra trực tiếp, chưa chọn làm provider chạy thật.
 - **Tiếp theo** · Phối hợp Huy và Nhi về nguồn mã sinh viên, minh chứng chấm và quyền xử lý sự kiện. Đổi provider đồng bộ rồi kiểm thử từ đăng nhập và dashboard đến kết thúc lớp.
+
+### 2026-12-30 21:42 (+07:00) · Nguyễn Đức Vinh · vinh-branch
+- **Phạm vi** · Bàn giao A1–A9 và B1–B4, UC-010/013/015/018/022–027/052/058/063/065/066, FR03–07/15, BR01–10/18–20/23–24, AT02–06/19–20/22. Sửa các luồng nội bộ M2 trên nền f9f1084.
+- **Nhóm và danh sách** · GroupService.java, GroupStore.java, RosterService.java, RosterStore.java, RosterController.java. Khóa theo lớp kể cả danh sách rỗng, kiểm tra người thay, phân biệt nhóm nháp đã kết thúc và thành viên chính thức, dùng lại ngoại lệ đang mở và giải quyết khi đủ điều kiện.
+- **Đăng ký và duyệt** · RequestService.java, RequestStore.java, RequestController.java, RegistrationReader.java, TopicService.java, TopicController.java, ReviewService.java, ReviewStore.java, ReviewController.java. Lưu nháp đề xuất sau từ chối, đồng bộ đề tài, xét quá hạn, giữ lịch sử hạn riêng, kiểm tra đề tài của lần gửi hiện hành, sửa thống kê và quyền GVHD cuối.
+- **Phân công và đối chiếu** · AssignmentService.java, AssignmentStore.java, AssignmentController.java, ClosureService.java, ClosureStore.java, ClosureController.java, ExceptionCommands.java. Kiểm tra tải khi ghi đồng thời, tách lỗi nhập khỏi thông báo thành công, lưu bằng chứng JSON và kiểm tra hạn của quyết định hiện hành.
+- **Giao diện** · StaffPages.java, templates/registration/{assignment,closure,enrollment,review}/list.html và registration-request/form.html. Hiển thị giờ Việt Nam, họ tên sinh viên, trạng thái và lựa chọn hợp lệ. Giữ dữ liệu khi lỗi.
+- **Kiểm thử** · GroupFlowTest.java thêm 11 ca và mở rộng các ca cũ. npm run build:css thành công. mvnw.cmd -B -ntp -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=ContractSurfaceTest,ProviderSelectionTest,RegistrationConsumerTest,DatabaseStartupTest,GroupSizePolicyTest,ResubmissionWindowTest,GroupFlowTest test đạt 62/62, 0 lỗi, 0 bỏ qua. PostgreSQL 18.7 qua Testcontainers. Chrome đo 8 trạng thái HTML tại 390 và 1440 px, không tràn ngang tại các vùng đã đo.
+- **Ảnh hưởng liên module** · Không thay contracts, migration, cấu hình, vùng dùng chung hoặc stub. Chưa đăng ký bean cho ba lớp triển khai hợp đồng. Academic và Assessment giả lập tại biên trong GroupFlowTest.
+- **Tiếp theo** · Chạy verify toàn dự án. Khi tích hợp, phối hợp Huy về thứ tự khóa M1 và M2, minh chứng cơ hội nộp và các phụ thuộc liên module.
+
+### 2026-12-30 21:42 (+07:00) · Nguyễn Đức Vinh · vinh-branch
+- **Phạm vi** · Kiểm chứng A1–A9, B1–B4, UC-010/013/015/018/022–027/052/058/063/065/066, FR03–07/15, BR01–10/18–20/23–24, AT02–06/19–20/22. Chỉ ghi nối MODULE2.md sau lần chạy cuối.
+- **Kết quả** · npm run build:css và mvnw.cmd -B -ntp -Duser.timezone=Asia/Ho_Chi_Minh verify thành công, 213/213, 0 lỗi, 0 bỏ qua, gồm 54 lượt M2. git diff --check không có lỗi. git diff --name-only main chỉ ghi nhận tệp thuộc registration.
+- **Ảnh hưởng liên module** · Không đổi contracts, migration, vùng chung hay stub.
+- **Tiếp theo** · Bàn giao Huy kiểm tra tích hợp với provider thật và chạy E2E liên module.

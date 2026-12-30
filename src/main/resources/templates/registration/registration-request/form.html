@@ -12,8 +12,10 @@
     <fieldset class="stack min-w-0" th:disabled="${!page.editable}">
       <legend class="font-semibold">Thông tin hồ sơ</legend>
       <label class="field">Đề tài trong lớp
+        <span role="alert" th:if="${unavailable}">Đề tài đã lưu không còn khả dụng. Hãy chọn lại đề tài.</span>
         <select name="topic">
-          <option value="">Tự đề xuất</option>
+          <option th:if="${unavailable}" value="unavailable" th:selected="${fields.get('topic') == 'unavailable'}">Chọn lại đề tài</option>
+          <option value="" th:selected="${fields.get('topic') == ''}">Tự đề xuất</option>
           <option th:each="t : ${page.topics}" th:value="${t.id}" th:disabled="${t.taken}"
             th:selected="${fields.get('topic') == t.id.toString()}" th:text="${t.title + (t.taken ? ' · Hết chỗ' : '')}"></option>
         </select>

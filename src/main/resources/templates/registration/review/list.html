@@ -13,7 +13,7 @@
     <p class="break-all" th:text="${e.description}"></p>
     <p class="break-all" th:text="|Mục tiêu · ${e.objectives}|"></p>
     <p class="break-all" th:text="|Phạm vi · ${e.scope}|"></p>
-    <p th:if="${e.due != null}" th:text="|Hạn gửi lại · ${e.due}|"></p>
+    <p th:if="${e.due != null}" th:text="|Hạn gửi lại · ${displayTime.format(e.due.toInstant())}|"></p>
     <form th:if="${active}" method="post" class="stack" th:action="@{${root+'review/decide'}}">
       <input type="hidden" name="project" th:value="${e.project}">
       <input type="hidden" name="revision" th:value="${e.revision}">
@@ -21,16 +21,16 @@
       <label class="field">Lý do nếu yêu cầu sửa, từ chối hoặc gia hạn
         <textarea name="reason" maxlength="2000" th:text="${input != null and input.get('project') == e.project.toString() ? input.get('reason') : ''}"></textarea>
       </label>
-      <label class="field" th:if="${e.status == 'SUBMITTED' or (e.status == 'REVISION_REQUIRED' and e.taken)}">Hạn riêng khi cần thêm thời gian sửa (giờ Việt Nam)
+      <label class="field" th:if="${!overdue and (e.status == 'SUBMITTED' or (e.status == 'REVISION_REQUIRED' and (e.taken or !e.active)))}">Hạn riêng khi cần thêm thời gian sửa (giờ Việt Nam)
         <input type="datetime-local" name="until" th:value="${input != null and input.get('project') == e.project.toString() ? input.get('until') : ''}">
       </label>
-      <div class="row flex-wrap" th:if="${e.status == 'SUBMITTED' or (e.status == 'REVISION_REQUIRED' and e.taken)}">
+      <div class="row flex-wrap" th:if="${e.status == 'SUBMITTED' or (e.status == 'REVISION_REQUIRED' and (e.taken or !e.active))}">
         <button class="btn primary" name="decision" value="APPROVED" th:disabled="${e.taken or !e.active}">Duyệt</button>
         <button class="btn" name="decision" value="REVISION_REQUIRED" th:disabled="${e.taken or !e.active}">Yêu cầu sửa</button>
         <button class="btn danger" name="decision" value="REJECTED">Từ chối</button>
       </div>
-      <div th:if="${e.due != null}" class="row flex-wrap">
-        <label class="field">Hạn gửi lại mới (giờ Việt Nam)<input type="datetime-local" th:name="${e.status == 'REVISION_REQUIRED' and e.taken ? 'extensionUntil' : 'until'}"></label>
+      <div th:if="${!overdue and e.due != null and (e.status == 'REJECTED' or (e.active and !e.taken))}" class="row flex-wrap">
+        <label class="field">Hạn gửi lại mới (giờ Việt Nam)<input type="datetime-local" name="until"></label>
         <button class="btn" th:formaction="@{${root+'review/extend'}}">Gia hạn riêng</button>
       </div>
     </form>

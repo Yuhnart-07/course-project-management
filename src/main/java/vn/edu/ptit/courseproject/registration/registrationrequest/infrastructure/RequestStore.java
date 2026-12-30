@@ -52,23 +52,42 @@ public class RequestStore {
                 """).params(classroom,title,description,group,at,at).query(Long.class).single();
     }
 
+    public int waiting(long classroom) {
+        return db.sql("""
+                select count(*) from student_groups g join projects p on p.group_id=g.id
+                where g.class_id=? and g.dissolved_at is null and g.membership_locked_at is not null
+                  and p.status in ('SUBMITTED','REVISION_REQUIRED','REJECTED')
+                """).param(classroom).query(Integer.class).single();
+    }
+
     public int remaining(long classroom) {
         return db.sql("""
                 select count(*) from class_students s where s.class_id=? and s.in_scope
                 and s.non_participation_at is null and not exists (
                   select 1 from group_members m join student_groups g on g.id=m.group_id
                   where m.class_id=s.class_id and m.student_id=s.student_id and m.ended_at is null
-                    and g.membership_locked_at is not null)
+                    and (g.membership_locked_at is not null or exists (
+                      select 1 from projects p where p.group_id=g.id and p.status='NOT_COMPLETED')))
                 """).param(classroom).query(Integer.class).single();
     }
 
     public void save(Request r, Long topic, String title, String description, String objectives,
             String scope, boolean submit, long group, long actor, Instant now) {
         var at = Timestamp.from(now);
+        // A rejected project must retain a topic FK. Its last rejected topic
+        // cannot be chosen again, so it unambiguously represents a new proposal draft.
+        Long storedTopic = topic==null && r.status().equals("REJECTED") ? r.lastTopic() : topic;
+        if (submit && r.status().equals("REVISION_REQUIRED") && "PROPOSED".equals(r.lastSource())) {
+            if (db.sql("""
+                    update topics set title=?,description=?,updated_at=?
+                    where id=? and owner_group_id=? and source='PROPOSED' and active
+                    """).params(title,description,at,topic,group).update()!=1)
+                throw new ContractException(ErrorCode.INVALID_STATE);
+        }
         int count = db.sql("""
                 update projects set topic_id=?,draft_title=?,draft_description=?,draft_objectives=?,
                     draft_scope=?,status=?,version=version+1,updated_at=? where id=? and version=?
-                """).param(topic).param(title).param(description).param(objectives).param(scope)
+                """).param(storedTopic).param(title).param(description).param(objectives).param(scope)
                 .param(submit ? "SUBMITTED" : r.status()).param(at).param(r.id()).param(r.version()).update();
         if (count != 1) throw new ContractException(ErrorCode.VERSION_CONFLICT);
         if (!submit) return;

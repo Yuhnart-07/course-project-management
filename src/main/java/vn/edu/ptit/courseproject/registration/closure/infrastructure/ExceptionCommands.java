@@ -1,6 +1,7 @@
 package vn.edu.ptit.courseproject.registration.closure.infrastructure;
 
 import java.sql.Timestamp;
+import static vn.edu.ptit.courseproject.registration.group.infrastructure.GroupStore.lockClass;
 import java.time.*;
 import java.util.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -25,6 +26,8 @@ public record ExceptionCommands(JdbcClient db,ClassQuery classes,ServerTime time
         Optional<Long> verify(Scope scope,ExceptionType type,boolean resolving,Evidence evidence);
     }
 
+    private static final tools.jackson.databind.json.JsonMapper JSON = tools.jackson.databind.json.JsonMapper.builder().build();
+
     private static ContractException invalid() { return new ContractException(ErrorCode.INVALID_STATE); }
 
     private Scope project(long project) {
@@ -36,6 +39,7 @@ public record ExceptionCommands(JdbcClient db,ClassQuery classes,ServerTime time
     private Long check(Scope scope,ExceptionType type,Evidence evidence,boolean resolving,Instant opening) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()
                 || TransactionSynchronizationManager.isCurrentTransactionReadOnly()) throw invalid();
+        lockClass(db,scope.classId());
         var state=classes.getClassState(scope.classId());
         var actor=authorization.verify(scope,type,resolving,evidence);
         if (state.status()==ClassStatus.CLOSED || evidence.reason().isBlank() ||
@@ -79,7 +83,7 @@ public record ExceptionCommands(JdbcClient db,ClassQuery classes,ServerTime time
                     recorded_by,recorded_at,created_at,updated_at) values(?,?,?,?,?,?,?,?,?) returning id
                 """).param(s.classId()).param(s.projectId()).param(s.studentId()).params(type.name(),evidence.reason())
                 .param(actor).params(at,at,at).query(Long.class).single();
-        audit.record(new AuditEvent("EXCEPTION_OPEN","business_exceptions",id,null,"OPEN",evidence.reason(),null));
+        audit.record(new AuditEvent("EXCEPTION_OPEN","business_exceptions",id,null,"OPEN",evidence.reason(),JSON.writeValueAsString(evidence)));
         return new ExceptionSummary(id,s,type,evidence.reason(),at.toInstant());
     }
 
@@ -92,7 +96,7 @@ public record ExceptionCommands(JdbcClient db,ClassQuery classes,ServerTime time
                 where id=? and resolved_at is null
                 """).param(actor).params(at,evidence.reason(),at,current.exceptionId()).update()!=1) throw invalid();
         audit.record(new AuditEvent("EXCEPTION_RESOLVE","business_exceptions",current.exceptionId(),
-                "OPEN","RESOLVED",evidence.reason(),null));
+                "OPEN","RESOLVED",evidence.reason(),JSON.writeValueAsString(evidence)));
         return new Resolution(current.exceptionId(),at.toInstant(),evidence.reason());
     }
 

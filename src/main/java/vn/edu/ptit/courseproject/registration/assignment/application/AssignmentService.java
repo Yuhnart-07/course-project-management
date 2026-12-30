@@ -33,7 +33,9 @@ public class AssignmentService {
         this.time=time;
     }
 
-    public record Choice(long lecturer,String name,long load,boolean available) {}
+    public record Choice(long lecturer,String name,long load,boolean eligible,int limit) {
+        public boolean available() { return eligible && load<limit; }
+    }
     public record Page(List<Entry> entries,List<Choice> choices,Map<Long,Integer> grades) {}
 
     @Transactional(readOnly=true)
@@ -52,12 +54,16 @@ public class AssignmentService {
             var eligibility=query.getLecturerEligibility(classroom,l.lecturerId());
             long load=entries.stream().filter(e -> l.lecturerId().equals(e.lecturer())).count();
             return new Choice(l.lecturerId(),l.fullName(),load,l.isActive() && eligibility.isActive()
-                    && eligibility.enabled() && load<Math.min(10,eligibility.maxSupervisedGroups()));
+                    && eligibility.enabled(),Math.min(10,eligibility.maxSupervisedGroups()));
         }).toList();
     }
 
+    public record Result(String error,String notice,boolean capacityExceeded) {
+        Result(String error,String notice) { this(error,notice,false); }
+    }
+
     @Transactional
-    public String assign(long classroom,boolean replace,Map<String,String> form) {
+    public Result assign(long classroom,boolean replace,Map<String,String> form) {
         var staff=access.check(classroom,false,true);
         checkVersion(staff.course().status()==ClassStatus.ACTIVE);
         var entries=store.list(classroom,true);
@@ -70,21 +76,31 @@ public class AssignmentService {
                 : e.assignment()==null && e.status().equals("APPROVED")));
         String reason=form.getOrDefault("reason","").strip();
         if ((replace && reason.isBlank()) || reason.codePointCount(0,reason.length())>2000)
-            return "Khi thay giảng viên cần ghi lý do, tối đa 2.000 ký tự.";
-        var choices=choices(classroom,entries).stream().filter(c -> c.available()
-                && !Objects.equals(e.lecturer(),c.lecturer())).toList();
+            return new Result("Khi thay giảng viên cần ghi lý do, tối đa 2.000 ký tự.",null);
+        var candidates=choices(classroom,entries).stream()
+                .filter(c -> !Objects.equals(e.lecturer(),c.lecturer())).toList();
+        var requested=form.getOrDefault("lecturer","");
+        Choice selected=null;
+        if (!requested.isBlank()) {
+            long key=id(requested);
+            selected=candidates.stream().filter(c -> c.lecturer()==key).findFirst()
+                    .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
+            if (!selected.eligible()) throw new ContractException(ErrorCode.INVALID_STATE);
+        }
         var now=Timestamp.from(time.now());
-        if (choices.isEmpty()) {
+        if (candidates.stream().noneMatch(Choice::available)) {
             store.exception(classroom,project,staff.id(),"SUPERVISOR_CAPACITY","Không có GVHD đủ điều kiện",now);
             access.record("ASSIGNMENT_BLOCKED","projects",project,e.status(),e.status(),reason);
-            return "Chưa có giảng viên đủ điều kiện. Đã ghi nhận nhu cầu điều phối.";
+            return new Result(null,"Chưa có giảng viên đủ điều kiện. Đã ghi nhận nhu cầu điều phối.",
+                    selected!=null);
         }
-        long lecturer=id(form.get("lecturer"));
-        checkVersion(choices.stream().anyMatch(c -> c.lecturer()==lecturer));
+        if (selected==null) return new Result("Hãy chọn giảng viên hướng dẫn.",null);
+        if (!selected.available()) throw new ContractException(ErrorCode.CAPACITY_EXCEEDED);
+        long lecturer=selected.lecturer();
         boolean special=e.status().equals("GRADING");
         if (special && (!"yes".equals(form.get("confirmed")) || grading.isEmpty() || transfer.isEmpty()))
-            return "Cần xác nhận GVHD không thể tiếp tục và kiểm tra bảng điểm Nháp.";
-        if (!replace && milestones.isEmpty()) return "Chưa thể kiểm tra lịch nộp. Chưa ghi phân công.";
+            return new Result("Cần xác nhận GVHD không thể tiếp tục và kiểm tra bảng điểm Nháp.",null);
+        if (!replace && milestones.isEmpty()) return new Result("Chưa thể kiểm tra lịch nộp. Chưa ghi phân công.",null);
         Integer sheetVersion=null;
         if (special) {
             var context=grading.orElseThrow().getGradingAssignmentContext(project);
@@ -111,6 +127,6 @@ public class AssignmentService {
         }
         access.record("SUPERVISOR_ASSIGN","supervisor_assignments",next,null,"ACTIVE",reason);
         if (replace) access.record("SUPERVISOR_END","supervisor_assignments",e.assignment(),"ACTIVE","ENDED",reason);
-        return warning;
+        return new Result(null,warning);
     }
 }

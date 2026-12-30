@@ -24,7 +24,8 @@ public class ClosureStore {
                     coalesce(d.resubmit_due_at>=d.notified_at+d.required_resend_duration
                       and (p.status<>'SUBMITTED' or r.submitted_at>=d.notified_at),false) enough,
                     (p.status in ('SUBMITTED','REVISION_REQUIRED') and exists(
-                       select 1 from topic_approvals a where a.topic_id=p.topic_id and a.project_id<>p.id))
+                       select 1 from topics t where t.id=r.topic_id and (not t.active or exists (
+                         select 1 from topic_approvals a where a.topic_id=t.id and a.project_id<>p.id))))
                     or exists(select 1 from business_exceptions b where b.class_id=g.class_id and b.resolved_at is null
                       and (b.project_id=p.id or (b.project_id is null and (b.student_id is null or
                         b.student_id in (select student_id from group_members where group_id=g.id and ended_at is null))))) blocked
@@ -46,7 +47,10 @@ public class ClosureStore {
                     and (student_id=? or (student_id is null and project_id is null)))
                 or exists(select 1 from registration_extensions x join projects p on x.project_id=p.id
                     join student_groups g on p.group_id=g.id where g.class_id=? and x.due_after>=?
-                    and p.status in ('REVISION_REQUIRED','REJECTED','SUBMITTED'))
+                    and p.status in ('REVISION_REQUIRED','REJECTED','SUBMITTED')
+                    and (x.decision_id is null or x.decision_id=(
+                    select d.id from review_decisions d join registrations r on r.id=d.registration_id
+                    where r.project_id=p.id order by r.revision_no desc,d.id desc limit 1)))
                 """).params(classroom,student,classroom,now).query(Boolean.class).single();
     }
 
@@ -68,9 +72,6 @@ public class ClosureStore {
                 .param(c.notified()).param(c.due()).param(now).update();
         db.sql("update supervisor_assignments set ended_at=?,updated_at=? where project_id=? and ended_at is null")
                 .params(now,now,c.project()).update();
-        db.sql("""
-                update student_groups set membership_locked_at=coalesce(membership_locked_at,?),updated_at=? where id=?
-                """).params(now,now,c.groupId()).update();
         checkVersion(db.sql("""
                 update projects set status='NOT_COMPLETED',version=version+1,updated_at=? where id=? and version=?
                 """).params(now,c.project(),c.version()).update()==1);

@@ -1,6 +1,8 @@
 package vn.edu.ptit.courseproject.registration.assignment.presentation;
 
 import java.util.Map;
+import vn.edu.ptit.courseproject.shared.exception.ContractException;
+import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -14,16 +16,25 @@ import vn.edu.ptit.courseproject.registration.assignment.application.AssignmentS
 public record AssignmentController(StaffAccess access,AssignmentService service) {
     @GetMapping({"","/capacity"})
     public String list(@PathVariable long id,Model model) {
-        StaffPages.shell(model,access.check(id,false,false),"assignment",false);
+        var staff=access.check(id,false,false);
+        model.addAttribute("active",staff.course().status().name().equals("ACTIVE"));
+        StaffPages.shell(model,staff,"assignment",false);
         model.addAttribute("page",service.page(id));
         return "registration/assignment/list";
     }
 
     @PostMapping("/{action:assign|replace}")
     public String assign(@PathVariable long id,@PathVariable String action,@RequestParam Map<String,String> form,
-            RedirectAttributes redirect) {
-        String result=service.assign(id,action.equals("replace"),form);
-        redirect.addFlashAttribute("notice",result==null?"Đã cập nhật phân công.":result);
+            Model model,RedirectAttributes redirect) {
+        var result=service.assign(id,action.equals("replace"),form);
+        // The service has already committed the coordination request when no slots remain.
+        if (result.capacityExceeded()) throw new ContractException(ErrorCode.CAPACITY_EXCEEDED);
+        if (result.error()!=null) {
+            model.addAttribute("error",result.error());
+            model.addAttribute("input",form);
+            return list(id,model);
+        }
+        redirect.addFlashAttribute("notice",result.notice()==null?"Đã cập nhật phân công.":result.notice());
         return "redirect:/registration/classes/"+id+"/assignment";
     }
 }

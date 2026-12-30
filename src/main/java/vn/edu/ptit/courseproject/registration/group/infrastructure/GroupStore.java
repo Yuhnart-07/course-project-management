@@ -37,6 +37,14 @@ public class GroupStore {
     }
 
     public void lockRoster(long classroom) {
+        lockClass(sql,classroom);
+    }
+
+    public static void lockClass(JdbcClient sql,long classroom) {
+        // The transaction lock also covers an empty roster. Acquire it before
+        // locking any individual membership, project, assignment or exception.
+        sql.sql("select pg_advisory_xact_lock(hashtextextended('registration:' || cast(? as text),0))")
+                .param(classroom).query((rs,i) -> true).single();
         // All competing membership operations in the class lock the same rows in order.
         sql.sql("select student_id from class_students where class_id=? order by student_id for update")
                 .param(classroom).query(Long.class).list();

@@ -57,7 +57,7 @@ public class RequestService {
         };
         long available=topics.stream().filter(t -> !t.taken()).count();
         int unassigned=store.remaining(classroom);
-        long minimum=(unassigned+(long)student.max()-1)/student.max();
+        long minimum=store.waiting(classroom)+(unassigned+(long)student.max()-1)/student.max();
         return new Page(student,r,topics,editable,available<minimum);
     }
 
@@ -78,6 +78,8 @@ public class RequestService {
         long group = student.team().id();
         if (!Long.toString(r.id()).equals(fields.get("project")) || !Integer.toString(r.version()).equals(fields.get("version")))
             throw new ContractException(ErrorCode.VERSION_CONFLICT);
+        if (!Set.of("DRAFT","REJECTED","REVISION_REQUIRED").contains(r.status()))
+            throw new ContractException(ErrorCode.INVALID_STATE);
         if (!page.editable()) throw new ContractException(ErrorCode.DEADLINE_VIOLATION);
         String selected = text(fields,"topic");
         String title = text(fields,"title");
@@ -85,6 +87,7 @@ public class RequestService {
         String objectives = text(fields,"objectives");
         String scope = text(fields,"scope");
         Long topic = null;
+        if (selected.equals("unavailable")) return Result.error("Hãy chọn lại đề tài trước khi lưu hoặc gửi.");
         if (!selected.isEmpty()) {
             Topic choice = page.topics().stream().filter(t -> Long.toString(t.id()).equals(selected))
                     .findFirst().orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));

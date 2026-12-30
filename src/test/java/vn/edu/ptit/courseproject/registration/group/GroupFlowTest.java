@@ -455,6 +455,10 @@ class GroupFlowTest {
         decide(1,1,1,"REVISION_REQUIRED");
         assertThat(change(1,"remove",1,2)).isGreaterThanOrEqualTo(400);
         decide(2,2,1,"APPROVED");
+        assertThat(postAs(5,"review/extend","project","1","revision","1","version","2","reason","Gia hạn",
+                "until","2027-01-01T12:00").getResolvedException()).hasMessage("INVALID_STATE");
+        assertThat(number("select count(*) from registration_extensions")).isZero();
+        assertThat(number("select count(*) from business_exceptions where exception_type='RESUBMISSION_OPPORTUNITY' and resolved_at is null")).isOne();
         assertThat(decide(1,1,2,"REJECTED").getResponse().getStatus()).isEqualTo(302);
         var history=reader(1).getProjectHistory(1L,new PageRequest(0,5,"revisionNo",true));
         assertThat(history.items().get(0).decisions()).hasSize(2);
@@ -520,6 +524,10 @@ class GroupFlowTest {
                 .thenThrow(new ContractException(ErrorCode.VERSION_CONFLICT))
                 .thenReturn(new vn.edu.ptit.courseproject.assessment.contracts.dto.GradingContext(8L,5,3L,10L,
                         vn.edu.ptit.courseproject.assessment.contracts.dto.GradeSheetStatus.DRAFT,true));
+        var missing=postAs(5,"assignment/replace","project","1","version","3","lecturer","7","previous","1",
+                "sheet","4","reason","GVHD nghỉ");
+        assertThat(missing.getResponse().getStatus()).isEqualTo(200);
+        assertThat(missing.getResponse().getContentAsString()).contains("Cần xác nhận","GVHD nghỉ");
         String[] form={"project","1","version","3","lecturer","7","previous","1","sheet","4","confirmed","yes","reason","GVHD nghỉ"};
         assertThat(postAs(5,"assignment/replace",form).getResponse().getStatus()).isEqualTo(409);
         assertThat(number("select lecturer_id from supervisor_assignments where ended_at is null")).isEqualTo(5);
@@ -543,7 +551,17 @@ class GroupFlowTest {
         decide(1,1,1,"APPROVED");
         when(lecturers.getClassLecturers(1L)).thenReturn(List.of(new LecturerSummary(5L,"GV",true,10)));
         when(lecturers.getLecturerEligibility(1L,5L)).thenReturn(new Eligibility(true,true,10));
-        for(int n=10;n<20;n++) {
+        seedLoad(10);
+        assertThat(reader(5).getCapacitySummary(1L).availableSlots()).isZero();
+        assertThat(postAs(5,"assignment/assign","project","1","version","2","lecturer","5")
+                .getResolvedException()).hasMessage("CAPACITY_EXCEEDED");
+        assertThat(number("select count(*) from supervisor_assignments")).isEqualTo(10);
+        assertThat(number("select count(*) from business_exceptions where exception_type='SUPERVISOR_CAPACITY'")).isOne();
+        assertThat(reader(5).getProject(1L).status()).isEqualTo(ProjectStatus.APPROVED);
+    }
+
+    private void seedLoad(int count) {
+        for(int n=10;n<10+count;n++) {
             db.update("insert into users values(?,?,?,'STUDENT',now(),now())",n,n+"@test.local","SV"+n);
             db.update("insert into student_profiles values(?,?,now(),now())",n,"SV"+n);
             db.update("insert into class_students(class_id,student_id,created_at,updated_at) values(1,?,now(),now())",n);
@@ -553,11 +571,6 @@ class GroupFlowTest {
             db.update("insert into projects(id,group_id,topic_id,status,created_at,updated_at) values(?,?,?,'IN_PROGRESS',now(),now())",n,n,n);
             db.update("insert into supervisor_assignments(project_id,lecturer_id,assigned_by,started_at,created_at,updated_at) values(?,5,5,now(),now(),now())",n);
         }
-        assertThat(reader(5).getCapacitySummary(1L).availableSlots()).isZero();
-        postAs(5,"assignment/assign","project","1","version","2","lecturer","5");
-        assertThat(number("select count(*) from supervisor_assignments")).isEqualTo(10);
-        assertThat(number("select count(*) from business_exceptions where exception_type='SUPERVISOR_CAPACITY'")).isOne();
-        assertThat(reader(5).getProject(1L).status()).isEqualTo(ProjectStatus.APPROVED);
     }
 
     @Test void at22_5_and_7_closureStopsAssignmentAndPreventsDoubleAccounting() throws Exception {
@@ -591,6 +604,14 @@ class GroupFlowTest {
         assertThat(postAs(5,"closure/project",close).getResponse().getStatus()).isEqualTo(302);
         assertThat(reader(5).getProject(2L).status()).isEqualTo(ProjectStatus.NOT_COMPLETED);
         assertThat(change(3,"invite",2,1)).isBetween(400,499);
+        assertThat(reader(5).getGroup(2L).lockedAt()).isNull();
+        assertThatThrownBy(()->reader(5).getLockedMembers(2L)).hasMessage("INVALID_STATE");
+        assertThat(reader(5).isOfficialMember(2L,3L)).isFalse();
+        assertThat(reader(5).getEnrollmentSummary(1L).lockedCount()).isEqualTo(2);
+        assertThat(reader(5).getEnrollmentSummary(1L).remainingCount()).isZero();
+        assertThat(reader(5).getClosureReadiness(1L).unresolvedStudentIds()).doesNotContain(3L,4L);
+        when(accounts.getAccount(6L)).thenReturn(new AccountSummary(6L,"GVU",UserType.ADMIN,true));
+        assertThat(html(6,"enrollment")).doesNotContain("Đưa ra khỏi lớp","Người thay nếu bắt buộc");
         assertThat(number("select count(*) from registrations")).isOne();
     }
 
@@ -601,9 +622,17 @@ class GroupFlowTest {
         mvc.perform(get(ROOT+"review/queue").with(securityContext(TestSessions.forUser(5L))))
                 .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Đã quá hạn xét duyệt")));
         assertThat(reader(5).getClassProjectSummary(1L,new ReportFilter(null,null,null)).overdueCount()).isOne();
+        assertThat(html(5,"review/queue")).contains("review/decide").doesNotContain("Hạn riêng khi");
+        assertThat(postAs(5,"review/decide","project","1","revision","1","version","1","reason","Hết hạn",
+                "decision","REVISION_REQUIRED","until","2026-12-22T08:00").getResponse().getStatus()).isEqualTo(200);
+        assertThat(number("select count(*) from registration_extensions")).isZero();
+        for(int i=0;i<2;i++) assertThat(decide(1,1,1,"REVISION_REQUIRED").getResponse().getStatus()).isEqualTo(200);
+        assertThat(number("select count(*) from business_exceptions where exception_type='RESUBMISSION_OPPORTUNITY'")).isOne();
         assertThat(postAs(5,"closure/project","project","1","version","1","confirmed","yes","reason","Hết hạn")
                 .getResponse().getStatus()).isEqualTo(200);
         assertThat(reader(5).getProject(1L).status()).isEqualTo(ProjectStatus.SUBMITTED);
+        assertThat(decide(1,1,1,"APPROVED").getResponse().getStatus()).isEqualTo(302);
+        assertThat(reader(5).getOpenExceptions(1L)).isEmpty();
     }
 
     @Test void at20_6_9_10_onlyPriorRequirementsMaySupportClosure() throws Exception {
@@ -639,6 +668,9 @@ class GroupFlowTest {
         doReturn(now.plus(Duration.ofHours(20))).when(time).now();
         assertThat(postAs(5,"review/decide","project","1","revision","1","version","1","reason","Chọn lại",
                 "decision","REJECTED","until","2026-12-13T08:00").getResponse().getStatus()).isEqualTo(302);
+        assertThat(reader(5).getClosureReadiness(1L).effectiveRegistrationEnd()).isEqualTo(now.plus(Duration.ofHours(72)));
+        assertThat(html(5,"review/queue")).contains("13/12/2026 08:00");
+        assertThat(html(5,"closure")).contains("13/12/2026 08:00","SV3");
         doReturn(now.plus(Duration.ofHours(72))).when(time).now();
         assertThat(postAs(5,"closure/project","project","1","version","2","reason","Kiểm tra hạn","confirmed","yes")
                 .getResponse().getStatus()).isEqualTo(200);
@@ -712,6 +744,11 @@ class GroupFlowTest {
         doReturn(now.plus(Duration.ofHours(60)).plusSeconds(1)).when(time).now();
         assertThat(postAs(5,"closure/student",data).getResponse().getStatus()).isEqualTo(302);
         assertThat(reader(5).getClosureReadiness(1L).unresolvedStudentIds()).doesNotContain(2L);
+        assertThat(reader(5).getEnrollmentSummary(1L).remainingCount()).isEqualTo(3);
+        db.update("update class_students set in_scope=false where student_id in (3,4)");
+        assertThat(reader(5).getEnrollmentSummary(1L).remainingCount()).isOne();
+        var capacity=reader(5).getCapacitySummary(1L);
+        assertThat(capacity.minGroups()).isEqualTo(capacity.maxGroups()).isZero();
         assertThat(number("select count(*) from projects")).isOne();
         assertThat(number("select count(*) from class_students where student_id=2 and non_participation_at is not null")).isOne();
     }
@@ -728,6 +765,188 @@ class GroupFlowTest {
                 "basis","stopped","reason","Có quyết định dừng").getResponse().getStatus()).isEqualTo(302);
         assertThat(reader(5).getProject(1L).status()).isEqualTo(ProjectStatus.NOT_COMPLETED);
         assertThat(number("select count(*) from review_decisions")).isOne();
+    }
+
+    private String html(long user,String path) throws Exception {
+        return mvc.perform(get(ROOT+path).with(securityContext(TestSessions.forUser(user))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    }
+
+    @Test void rejectedCatalogDraftSwitchesToNewProposalAfterReload() throws Exception {
+        team(1,2);
+        assertThat(postAs(5,"topic/save","title","Cũ","description","Mô tả").getFlashMap().get("notice")).isNotNull();
+        send(1,1,0,"1");
+        assertThat(decide(1,1,1,"REJECTED").getFlashMap().get("notice")).isNotNull();
+        assertThat(postAs(1,"registration-request/draft","project","1","version","2","topic","",
+                "title","Ý tưởng mới","description","Nội dung mới").getResponse().getStatus()).isEqualTo(302);
+        var view=mvc.perform(get(ROOT+"registration-request").with(securityContext(TestSessions.forUser(1L))))
+                .andExpect(status().isOk()).andReturn();
+        var fields=(Map<?,?>)view.getModelAndView().getModel().get("fields");
+        assertThat(fields.get("topic")).isEqualTo("");
+        assertThat(fields.get("title")).isEqualTo("Ý tưởng mới");
+        assertThat(fields.get("description")).isEqualTo("Nội dung mới");
+        assertThat(send(1,1,3,"").getResponse().getStatus()).isEqualTo(302);
+        assertThat(number("select count(*) from projects p join topics t on p.topic_id=t.id where t.source='PROPOSED'")).isOne();
+    }
+
+    @Test void proposedRevisionUpdatesTopicButKeepsFirstSnapshot() throws Exception {
+        submitted();
+        assertThat(send(1,1,1,"").getResolvedException()).hasMessage("INVALID_STATE");
+        decide(1,1,1,"REVISION_REQUIRED");
+        assertThat(send(1,1,2,"").getResponse().getStatus()).isEqualTo(302);
+        assertThat(number("select count(*) from topics where title='Đề xuất 1' and description='Mô tả'")).isOne();
+        assertThat(number("select count(*) from registrations where revision_no=1 and title_snapshot='Đề tài riêng'")).isOne();
+    }
+
+    @Test void retiredTopicRequiresExplicitChoiceAndNewDecision() throws Exception {
+        var now=freeze();
+        allowExtensions(now);
+        team(1,2);
+        team(3,4);
+        postAs(5,"topic/save","title","Cũ","description","Mô tả");
+        send(1,1,0,"1");
+        assertThat(html(3,"registration-request")).contains("Số đề tài còn trống");
+        postAs(3,"registration-request/draft","project","2","version","0","topic","1");
+        decide(1,1,1,"REVISION_REQUIRED");
+        db.update("update topics set active=false where id=1");
+        assertThat(html(3,"registration-request")).contains("Chọn lại đề tài");
+        assertThat(send(3,2,1,"unavailable").getResponse().getStatus()).isEqualTo(200);
+        assertThat(postAs(5,"topic/save","topic","1","operation","retire").getResolvedException()).hasMessage("INVALID_STATE");
+        assertThat(html(5,"review/queue")).contains("Từ chối").doesNotContain("Gia hạn riêng");
+        assertThat(postAs(5,"review/decide","project","1","revision","1","version","2","reason","Ngừng dùng",
+                "decision","REJECTED","until","2026-12-12T08:00").getResponse().getStatus()).isEqualTo(302);
+        assertThat(number("select count(*) from registration_extensions where due_before is null")).isOne();
+    }
+
+    @Test void concurrentEmptyClassExceptionsPreserveJsonEvidence() throws Exception {
+        db.update("delete from class_students");
+        var event=new Evidence("Thiếu lịch",time.now(),"course_classes",1L,"cũ \"x\"","mới\n2026");
+        when(classes.getClassState(1L)).thenReturn(new ClassState(ClassStatus.ACTIVE,event.occurredAt(),null,null,null));
+        var commands=new ExceptionCommands(client,classes,time,audit,(s,t,r,e)->Optional.of(5L));
+        Callable<Long> open=()->tx.execute(t->commands.recordRegistrationOpeningBlock(1L,event).exceptionId());
+        var keys=race(open,open);
+        assertThat(keys.get(0)).isEqualTo(keys.get(1));
+        var at=time.now();
+        when(classes.getClassState(1L)).thenReturn(new ClassState(ClassStatus.ACTIVE,at,at,at,null));
+        tx.execute(t->commands.resolveRegistrationOpeningBlock(1L,at,event));
+        var events=org.mockito.ArgumentCaptor.forClass(AuditEvent.class);
+        verify(audit,times(2)).record(events.capture());
+        for (var entry:events.getAllValues()) {
+            var json=tools.jackson.databind.json.JsonMapper.builder().build().readValue(entry.details(),Evidence.class);
+            assertThat(json).isEqualTo(event);
+        }
+    }
+
+    @Test void finalLecturerSurvivesLaterProjectUpdateButPredecessorLosesAccess() throws Exception {
+        assigned();
+        when(accounts.getAccount(7L)).thenReturn(new AccountSummary(7L,"GV2",UserType.LECTURER,true));
+        assertThat(postAs(5,"assignment/replace","project","1","version","3","previous","1","lecturer","7",
+                "reason","Đổi GV").getResponse().getStatus()).isEqualTo(302);
+        db.update("update projects set status='COMPLETED',updated_at=now()+interval '2 days'");
+        assertThat(reader(5).getFinalAssignment(1L)).isEmpty();
+        db.update("update supervisor_assignments set ended_at=now() where ended_at is null");
+        when(lecturers.isCurrentCoordinator(1L,5L)).thenReturn(false);
+        var filter=new ReportFilter(null,null,null);
+        assertThat(reader(7).getFinalAssignment(1L).orElseThrow().lecturerId()).isEqualTo(7L);
+        assertThat(reader(7).getProject(1L).supervisorId()).isEqualTo(7L);
+        assertThat(reader(7).getProject(1L).currentAssignmentId()).isNull();
+        assertThat(reader(7).getClassProjectSummary(1L,filter).countsByStatus()).containsEntry(ProjectStatus.COMPLETED,1L);
+        assertThat(reader(5).getClassProjectSummary(1L,filter).countsByStatus()).isEmpty();
+        assertThatThrownBy(()->reader(5).getProject(1L)).hasMessage("ACCESS_DENIED");
+    }
+
+    @Test void concurrentAssignmentsCompeteForOneRemainingSlot() throws Exception {
+        submitted();
+        team(3,4);
+        send(3,2,0,"");
+        decide(1,1,1,"APPROVED");
+        decide(2,2,1,"APPROVED");
+        seedLoad(9);
+        when(lecturers.getClassLecturers(1L)).thenReturn(List.of(new LecturerSummary(5L,"GV",true,10)));
+        when(lecturers.getLecturerEligibility(1L,5L)).thenReturn(new Eligibility(true,true,10));
+        when(milestones.getSubmissionOpportunity(anyLong(),anyLong())).thenReturn(
+                new vn.edu.ptit.courseproject.assessment.contracts.dto.Opportunity(Instant.now(),List.of(),List.of(),true));
+        var slots=race(()->postAs(5,"assignment/assign","project","1","version","2","lecturer","5"),
+                ()->postAs(5,"assignment/assign","project","2","version","2","lecturer","5"));
+        assertThat(slots).extracting(r->r.getResponse().getStatus()).containsExactlyInAnyOrder(302,409);
+        assertThat(number("select count(*) from supervisor_assignments where lecturer_id=5 and ended_at is null")).isEqualTo(10);
+        assertThat(number("select count(*) from projects where status='APPROVED'")).isOne();
+    }
+
+    private String rosterStamp() throws Exception {
+        var view=mvc.perform(get(ROOT+"enrollment").with(securityContext(TestSessions.forUser(6L))))
+                .andExpect(status().isOk()).andReturn();
+        return ((vn.edu.ptit.courseproject.registration.enrollment.application.RosterService.Page)
+                view.getModelAndView().getModel().get("page")).stamp();
+    }
+
+    @Test void mandatoryRosterChangesReuseThenResolveException() throws Exception {
+        when(accounts.getAccount(6L)).thenReturn(new AccountSummary(6L,"GVU",UserType.ADMIN,true));
+        db.update("insert into users values(6,'admin@test.local','GVU','ADMIN',now(),now())");
+        var now=Instant.now();
+        when(classes.getRegistrationPolicy(1L)).thenReturn(new RegistrationPolicy(1L,4,4,now,
+                now.plusSeconds(600),now.plusSeconds(300000),now.plusSeconds(400000),now,Duration.ofHours(48)));
+        String open="select count(*) from business_exceptions where exception_type='ACADEMIC_ROSTER_CHANGE' and resolved_at is null";
+        for (String student:List.of("4","3")) {
+            var update=postAs(6,"enrollment/update","stamp",rosterStamp(),"mandatory","yes","reason","Điều chuyển","remove",student);
+            assertThat(update.getResponse().getStatus()).isEqualTo(302);
+            assertThat(update.getFlashMap().get("notice")).isNotNull();
+            assertThat(number(open)).isOne();
+        }
+        verify(audit,times(2)).record(argThat(e->e.action().equals("ROSTER_CHANGE")));
+        assertThat(postAs(6,"enrollment/update","stamp",rosterStamp(),"add","3,4").getResponse().getStatus()).isEqualTo(302);
+        assertThat(number(open)).isZero();
+    }
+
+    @Test void invalidReplacementPreservesInputAndClosedClassHidesForm() throws Exception {
+        assigned();
+        assertThat(postAs(5,"closure/project","project","1","version","3","basis","missing",
+                "confirmed","yes","reason","Thiếu minh chứng").getResponse().getStatus()).isEqualTo(200);
+        var response=postAs(5,"assignment/replace","project","1","version","3","previous","1","lecturer","7","reason"," ");
+        assertThat(response.getResponse().getStatus()).isEqualTo(200);
+        assertThat(response.getResponse().getContentAsString()).contains("cần ghi lý do","selected=\"selected\"");
+        assertThat(response.getFlashMap().get("notice")).isNull();
+        assertThat(number("select count(*) from supervisor_assignments")).isOne();
+        when(classes.getClassInfo(1L)).thenReturn(new ClassInfo(1L,"PTTK",1L,1L,ClassStatus.CLOSED));
+        assertThat(html(5,"assignment")).doesNotContain("assignment/replace");
+    }
+
+    @Test void disabledMemberCannotReplaceLeader() throws Exception {
+        submitted();
+        when(accounts.getAccount(6L)).thenReturn(new AccountSummary(6L,"GVU",UserType.ADMIN,true));
+        when(accounts.getAccount(2L)).thenReturn(new AccountSummary(2L,"SV2",UserType.STUDENT,false));
+        assertThat(html(6,"enrollment")).doesNotContain("Thay Trưởng nhóm đặc biệt");
+        assertThat(postAs(6,"group/replace-leader","stamp",rosterStamp(),"leader","1","next","2",
+                "reason","Thay đại diện").getResolvedException()).hasMessage("INVALID_STATE");
+        assertThat(number("select leader_id from student_groups")).isOne();
+    }
+
+    @Test void fullDraftAllowsDecliningPendingInvitationAfterPolicyChange() throws Exception {
+        team(1,2);
+        change(1,"invite",1,3);
+        var p=classes.getRegistrationPolicy(1L);
+        when(classes.getRegistrationPolicy(1L)).thenReturn(new RegistrationPolicy(1L,2,2,p.registrationOpensAt(),
+                p.registrationDueAt(),p.resubmissionDueAt(),p.reviewDueAt(),p.actualOpenAt(),p.resendDuration()));
+        assertThat(change(3,"decline",1,2)).isEqualTo(302);
+    }
+
+    @Test void newDecisionReplacesOldPrivateDeadlineWithoutErasingIt(
+            @Autowired vn.edu.ptit.courseproject.registration.closure.infrastructure.ClosureStore store) throws Exception {
+        var now=freeze();
+        allowExtensions(now);
+        team(1,2);
+        postAs(5,"topic/save","title","Danh mục","description","Mô tả");
+        send(1,1,0,"1");
+        assertThat(postAs(5,"review/decide","project","1","revision","1","version","1","reason","Sửa hồ sơ",
+                "decision","REVISION_REQUIRED","until","2026-12-14T08:00").getResponse().getStatus()).isEqualTo(302);
+        var later=java.sql.Timestamp.from(now.plus(Duration.ofHours(80)));
+        assertThat(store.blocked(1,3,later)).isTrue();
+        db.update("update topics set active=false where id=1");
+        assertThat(postAs(5,"review/decide","project","1","revision","1","version","2","reason","Chọn lại",
+                "decision","REJECTED","until","2026-12-13T08:00").getResponse().getStatus()).isEqualTo(302);
+        assertThat(store.blocked(1,3,later)).isFalse();
+        assertThat(reader(5).getClosureReadiness(1L).effectiveRegistrationEnd()).isEqualTo(now.plus(Duration.ofHours(72)));
+        assertThat(number("select count(*) from registration_extensions")).isEqualTo(2);
     }
 
     @Test void csrfScopeAndValidation() throws Exception {
