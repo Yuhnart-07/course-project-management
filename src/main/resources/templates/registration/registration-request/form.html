@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đồ án môn học', ${shell}, ~{::mainContent})}">
+<th:block th:fragment="mainContent">
+  <div class="alert" role="status" th:if="${notice != null}" th:text="${notice}"></div>
+  <div class="alert" role="alert" th:if="${error != null}" th:text="${error}"></div>
+  <header th:replace="~{fragments/ui/page-header :: render('Đăng ký đề tài', ${page.student.team.name}, ~{})}"></header>
+  <p class="alert" th:if="${page.shortage and page.editable}">Số đề tài còn trống ít hơn số nhóm tối thiểu cần bố trí. Nhóm vẫn có thể tự đề xuất đề tài.</p>
+  <p class="alert" th:if="${page.request.reason != null}" th:text="${page.request.reason}"></p>
+  <form class="card pad stack" method="post" th:action="@{${base + '/draft'}}">
+    <input type="hidden" name="project" th:value="${page.request.id}">
+    <input type="hidden" name="version" th:value="${page.request.version}">
+    <fieldset class="stack min-w-0" th:disabled="${!page.editable}">
+      <legend class="font-semibold">Thông tin hồ sơ</legend>
+      <label class="field">Đề tài trong lớp
+        <span role="alert" th:if="${unavailable}">Đề tài đã lưu không còn khả dụng. Hãy chọn lại đề tài.</span>
+        <select name="topic">
+          <option th:if="${unavailable}" value="unavailable" th:selected="${fields.get('topic') == 'unavailable'}">Chọn lại đề tài</option>
+          <option value="" th:selected="${fields.get('topic') == ''}">Tự đề xuất</option>
+          <option th:each="t : ${page.topics}" th:value="${t.id}" th:disabled="${t.taken}"
+            th:selected="${fields.get('topic') == t.id.toString()}" th:text="${t.title + (t.taken ? ' · Hết chỗ' : '')}"></option>
+        </select>
+      </label>
+      <p class="muted">Khi chọn đề tài trong lớp, hệ thống dùng tên và mô tả của danh mục.</p>
+      <div th:replace="~{fragments/form/input :: render('title','Tên đề xuất','text',${fields.get('title')},false,'Tối đa 200 ký tự.',null)}"></div>
+      <div th:replace="~{fragments/form/textarea :: render('description','Mô tả đề xuất',${fields.get('description')},false,'Tối đa 5.000 ký tự.',null)}"></div>
+      <div th:replace="~{fragments/form/textarea :: render('objectives','Mục tiêu',${fields.get('objectives')},false,'Tối đa 5.000 ký tự.',null)}"></div>
+      <div th:replace="~{fragments/form/textarea :: render('scope','Phạm vi',${fields.get('scope')},false,'Tối đa 5.000 ký tự.',null)}"></div>
+    </fieldset>
+    <div th:if="${page.editable}" class="stack">
+      <p>Lần gửi đầu tiên sẽ khóa thành viên và làm hết hiệu lực mọi lời mời đang chờ.</p>
+      <div class="row flex-wrap">
+        <button class="btn">Lưu nháp</button>
+        <button class="btn primary" th:formaction="@{${base + '/submit'}}" th:text="${page.request.status == 'DRAFT' ? 'Xác nhận gửi' : 'Gửi lại'}"></button>
+      </div>
+    </div>
+    <p th:unless="${page.editable}" th:text="${page.request.status == 'SUBMITTED' ? 'Đã gửi đăng ký · Chờ xét duyệt' : 'Hồ sơ không còn trong thời gian hoặc trạng thái cho phép chỉnh sửa.'}"></p>
+  </form>
+</th:block>
+</html>

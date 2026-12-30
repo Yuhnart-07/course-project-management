@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đồ án môn học', ${shell}, ~{::mainContent})}">
+<th:block th:fragment="mainContent">
+  <div class="alert" role="status" th:if="${notice != null}" th:text="${notice}"></div>
+  <div class="alert" role="alert" th:if="${error != null}" th:text="${error}"></div>
+  <header th:replace="~{fragments/ui/page-header :: render('Đề tài của lớp','Mỗi đề tài chỉ được duyệt cho một nhóm.',~{})}"></header>
+  <form class="card pad stack" th:unless="${closed}" method="post" th:action="@{${root+'topic/save'}}">
+    <h2>Thêm đề tài</h2>
+    <div th:replace="~{fragments/form/input :: render('title','Tên đề tài','text',${input != null and !input.containsKey('topic') ? input.get('title') : ''},true,'Tối đa 200 ký tự.',null)}"></div>
+    <div th:replace="~{fragments/form/textarea :: render('description','Mô tả',${input != null and !input.containsKey('topic') ? input.get('description') : ''},true,'Tối đa 5.000 ký tự.',null)}"></div>
+    <div><button class="btn primary">Thêm đề tài</button></div>
+  </form>
+  <p th:if="${topics.empty}" class="card pad">Lớp chưa có đề tài.</p>
+  <section class="card pad stack" th:each="t : ${topics}">
+    <h2 class="break-all" th:text="${t.title}"></h2>
+    <p class="muted" th:text="${t.approved ? 'Đã duyệt · Đã khóa' : (t.active ? 'Đang sử dụng' : 'Ngừng sử dụng')}"></p>
+    <p class="break-all" th:text="${t.description}"></p>
+    <details th:if="${!closed and t.active and !t.approved}" th:with="retry=${input != null and input.get('topic') == t.id.toString()}" th:open="${retry}">
+      <summary>Chỉnh sửa đề tài</summary>
+      <form class="stack" th:action="@{${root+'topic/save'}}" method="post">
+        <input type="hidden" name="topic" th:value="${t.id}">
+        <input type="hidden" name="stamp" th:value="${t.stamp}">
+        <label class="field">Tên đề tài<input name="title" required maxlength="200" th:value="${retry ? input.get('title') : t.title}"></label>
+        <label class="field">Mô tả<textarea name="description" required maxlength="5000" th:text="${retry ? input.get('description') : t.description}"></textarea></label>
+        <div class="row flex-wrap"><button class="btn primary">Lưu thay đổi</button>
+          <button class="btn" name="operation" value="retire">Ngừng sử dụng</button></div>
+      </form>
+    </details>
+  </section>
+</th:block>
+</html>

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/main :: page('Nhóm của tôi', ${shell}, ~{::mainContent})}">
+<th:block th:fragment="mainContent">
+  <header th:replace="~{fragments/ui/page-header :: render('Nhóm của tôi', ${v.code + ' · Sĩ số khi gửi từ ' + v.min + ' đến ' + v.max + ' thành viên'}, ~{})}"></header>
+  <th:block th:if="${notice != null}">
+    <div th:replace="~{fragments/ui/alert :: render('success', ${notice}, ~{})}"></div>
+  </th:block>
+  <div th:unless="${v.open}" class="alert" role="status"
+       th:text="${v.team != null and v.team.locked ? 'Danh sách thành viên đã khóa. Bạn chỉ có thể xem nhóm.' : 'Hiện ngoài thời gian lập nhóm. Bạn chỉ có thể xem thông tin.'}"></div>
+  <th:block th:if="${v.team == null}">
+    <section class="card pad stack">
+      <h2>Lời mời tham gia</h2>
+      <p class="muted" th:if="${v.invitations.empty}">Bạn chưa có lời mời đang chờ.</p>
+      <div class="between flex-wrap" th:each="item : ${v.invitations}">
+        <strong class="break-all" th:text="${item.name}"></strong>
+        <div class="row flex-wrap">
+          <form method="post" th:each="op : ${ {'accept','decline'} }" th:action="@{${base + '/' + op}}">
+            <input type="hidden" name="target" th:value="${item.id}">
+            <button class="btn" th:classappend="${op == 'accept' ? 'primary' : ''}" th:text="${op == 'accept' ? 'Tham gia' : 'Từ chối'}"></button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <form class="card pad stack" th:if="${v.open}" method="post" th:action="@{${base + '/create'}}">
+      <h2>Tạo nhóm nháp</h2>
+      <p class="muted">Bạn sẽ là Trưởng nhóm. Khi tạo nhóm, các lời mời khác trong lớp sẽ hết hiệu lực.</p>
+      <div th:replace="~{fragments/form/input :: render('name','Tên nhóm','text',${name},true,'Tối đa 100 ký tự, không trùng tên trong lớp.',${nameError})}"></div>
+      <div><button th:replace="~{fragments/ui/button :: render('Tạo nhóm','submit','primary',false,null)}"></button></div>
+    </form>
+  </th:block>
+  <th:block th:if="${v.team != null}">
+    <section class="card pad stack">
+      <div class="between flex-wrap">
+        <h2 class="break-all" th:text="${v.team.name}"></h2>
+        <span th:text="|${v.members.size()} / ${v.max} thành viên|"></span>
+      </div>
+      <div class="between flex-wrap" th:each="student : ${v.members}">
+        <div><strong th:text="${v.names.get(student) ?: 'Thành viên'}"></strong>
+          <p class="muted" th:text="${student == v.team.leaderId ? 'Trưởng nhóm' : 'Thành viên'}"></p>
+        </div>
+        <details th:if="${v.open and v.leader and student != v.actor}">
+          <summary class="btn">Quản lý thành viên</summary>
+          <p>Chuyển quyền sẽ kết thúc vai trò Trưởng nhóm của bạn. Loại thành viên sẽ đưa người này ra khỏi nhóm.</p>
+          <div class="row flex-wrap">
+            <form method="post" th:each="op : ${ {'transfer','remove'} }" th:action="@{${base + '/' + op}}">
+              <input type="hidden" name="group" th:value="${v.team.id}">
+              <input type="hidden" name="target" th:value="${student}">
+              <button class="btn" th:text="${op == 'transfer' ? 'Chuyển quyền' : 'Loại khỏi nhóm'}"></button>
+            </form>
+          </div>
+        </details>
+      </div>
+    </section>
+    <div th:if="${v.leader}"><a class="btn primary" th:href="@{/registration/classes/{id}/registration-request(id=${classId})}">Đăng ký đề tài</a></div>
+    <section class="card pad stack" th:if="${v.open and v.leader and v.members.size() < v.max}">
+      <h2>Mời thành viên</h2>
+      <p class="muted" th:if="${v.candidates.isEmpty()}">Không còn sinh viên đủ điều kiện để mời.</p>
+      <form th:unless="${v.candidates.isEmpty()}" class="stack" method="post" th:action="@{${base + '/invite'}}">
+        <input type="hidden" name="group" th:value="${v.team.id}">
+        <div th:replace="~{fragments/form/select :: render('target','Sinh viên',${v.candidates},null,true,'Chỉ mời sinh viên cùng lớp chưa có nhóm.',null)}"></div>
+        <div><button class="btn primary">Gửi lời mời</button></div>
+      </form>
+      <form class="between flex-wrap" th:each="item : ${v.invitations}" method="post" th:action="@{${base + '/cancel'}}">
+        <input type="hidden" name="group" th:value="${v.team.id}">
+        <input type="hidden" name="target" th:value="${item.id}">
+        <span th:text="|${v.names.get(item.studentId)} · Chờ phản hồi|"></span>
+        <button class="btn">Hủy lời mời</button>
+      </form>
+    </section>
+    <details class="card pad" th:if="${v.open}">
+      <summary th:text="${v.leader ? 'Giải tán nhóm' : 'Rời nhóm'}"></summary>
+      <form class="stack" method="post" th:action="@{${base + (v.leader ? '/dissolve' : '/leave')}}">
+        <input type="hidden" name="group" th:value="${v.team.id}">
+        <p th:text="${v.leader ? 'Tất cả thành viên sẽ rời nhóm và các lời mời hết hiệu lực.' : 'Bạn sẽ không còn quyền xem hồ sơ nhóm.'}"></p>
+        <button class="btn danger" th:text="${v.leader ? 'Xác nhận giải tán' : 'Xác nhận rời nhóm'}"></button>
+      </form>
+    </details>
+  </th:block>
+</th:block>
+</html>
