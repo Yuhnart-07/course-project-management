@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="vi">
+<div th:fragment="forms(page, detailPath)" class="grid gap-4 md:grid-cols-2">
+  <!-- Thẻ Công bố toàn bảng (BM11.4 · UC-038) -->
+  <section class="card pad stack">
+    <h2>Công bố toàn bộ bảng điểm</h2>
+    <p class="muted" th:text="|Công bố toàn bộ ${page.view.lockedMembers.size} sinh viên thuộc lần chốt #${page.view.activeSequenceNo}. Sau khi công bố, bảng điểm được lưu bất biến, phân công GVHD kết thúc và sinh viên xem được điểm cá nhân của chính mình.|"></p>
+    <p class="alert danger" th:if="${page.view.integrityReport != null and !page.view.integrityReport.passed}">
+      Bảng điểm chưa đạt đủ kiểm tra toàn vẹn bắt buộc nên chưa thể công bố.
+    </p>
+    <form id="publication-publish-form" method="post" th:action="@{${detailPath} + '/publish'}"
+          th:if="${page.view.integrityReport != null and page.view.integrityReport.passed and page.view.assignment != null}">
+      <input type="hidden" name="finalizationId" th:value="${page.view.activeFinalizationId}">
+      <input type="hidden" name="expectedAssignmentId" th:value="${page.view.assignment.assignmentId}">
+      <input type="hidden" name="expectedProjectVersion" th:value="${page.view.project.version}">
+      <input type="hidden" name="expectedSheetVersion" th:value="${page.view.sheetVersion}">
+      <input type="hidden" name="requestKey" th:value="${page.publishRequestKey}">
+      <button type="submit" class="btn primary" data-confirm="confirm-publish" data-publish-trigger>Công bố toàn bảng</button>
+    </form>
+    <th:block th:if="${page.view.integrityReport != null and page.view.integrityReport.passed and page.view.assignment != null}">
+      <th:block th:replace="~{fragments/ui/confirm-dialog :: render('confirm-publish','Xác nhận công bố kết quả',|${page.view.classInfo.code} · ${page.view.group.name} (${page.view.lockedMembers.size} sinh viên)|,'Bảng điểm sẽ chuyển sang Đã công bố bất biến, hồ sơ chuyển Hoàn thành, phân công hướng dẫn kết thúc và giải phóng định mức. Không thể hoàn tác hay chỉnh sửa sau khi công bố.','Xác nhận công bố')}"></th:block>
+    </th:block>
+  </section>
+
+  <!-- Thẻ Trả lại bảng điểm (BM11.3 · UC-056) -->
+  <section class="card pad stack">
+    <h2>Trả lại bảng điểm trước công bố</h2>
+    <p class="muted">Đưa bảng điểm về Nháp và hồ sơ về Đang chấm điểm để GVHD điều chỉnh và chốt lại. Phiên bản bài cuối kỳ đã khóa và phân công GVHD vẫn giữ nguyên.</p>
+    <form id="publication-return-form" method="post" th:action="@{${detailPath} + '/return'}" class="stack">
+      <input type="hidden" name="finalizationId" th:value="${page.view.activeFinalizationId}">
+      <input type="hidden" name="expectedProjectVersion" th:value="${page.view.project.version}">
+      <input type="hidden" name="expectedSheetVersion" th:value="${page.view.sheetVersion}">
+      <input type="hidden" name="requestKey" th:value="${page.returnRequestKey}">
+      <div class="field">
+        <label for="return-reason">Lý do trả lại (bắt buộc)</label>
+        <textarea id="return-reason" name="reason" rows="4" maxlength="2000" required
+                  th:attr="aria-invalid=${page.reasonInvalid ? 'true' : 'false'}"
+                  th:text="${page.enteredReason}"></textarea>
+        <div class="between">
+          <span class="error" th:if="${page.fieldErrors.get('return-reason') != null}"
+                th:text="${page.fieldErrors.get('return-reason')}"></span>
+          <span class="muted" id="return-reason-count">0 / 2.000</span>
+        </div>
+      </div>
+      <button type="button" class="btn danger" data-return-trigger>Trả lại bảng điểm</button>
+    </form>
+    <th:block th:replace="~{fragments/ui/confirm-dialog :: render('confirm-return','Xác nhận trả lại bảng điểm',|${page.view.classInfo.code} · ${page.view.group.name} · Lần chốt #${page.view.activeSequenceNo}|,'Bảng điểm sẽ quay về Nháp và hồ sơ quay về Đang chấm điểm. Khóa nộp bài và phân công hiện hành vẫn được giữ nguyên.','Xác nhận trả lại')}"></th:block>
+  </section>
+</div>
+</html>

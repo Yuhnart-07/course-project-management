@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Hồ sơ hướng dẫn',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render(${page.view.group.name},|Lớp ${page.view.classCode} · Chi tiết nhóm và hồ sơ được hướng dẫn|,~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/tabs :: render(${page.tabs},${supervisionPath})}"></th:block>
+
+  <div class="alert information" th:if="${page.view.historicalReadOnly}" role="status">
+    <span>Hồ sơ đã kết thúc — chế độ chỉ đọc theo quyền Giảng viên hướng dẫn cuối cùng.</span>
+  </div>
+  <div class="alert information" th:if="${page.view.classStatus.name() == 'CLOSED'}" role="status">
+    <span>Lớp học phần đã kết thúc — chỉ tra cứu lịch sử.</span>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+    <div class="stack">
+      <section class="card pad stack">
+        <th:block th:replace="~{fragments/ui/section-header :: render('Đề tài và hồ sơ hiện hành',null,~{})}"></th:block>
+        <th:block th:if="${page.view.latestRegistration == null}">
+          <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có bản gửi đăng ký','Không tìm thấy thông tin đề tài đã gửi cho hồ sơ này.',~{})}"></th:block>
+        </th:block>
+        <dl th:if="${page.view.latestRegistration != null}" class="stack">
+          <div><dt>Tên đề tài</dt><dd class="break-words" th:text="${page.view.latestRegistration.snapshot.title}"></dd></div>
+          <div><dt>Mô tả</dt><dd class="whitespace-pre-wrap break-words" th:text="${page.view.latestRegistration.snapshot.description}"></dd></div>
+          <div><dt>Mục tiêu</dt><dd class="whitespace-pre-wrap break-words" th:text="${page.view.latestRegistration.snapshot.objectives}"></dd></div>
+          <div><dt>Phạm vi</dt><dd class="whitespace-pre-wrap break-words" th:text="${page.view.latestRegistration.snapshot.scope}"></dd></div>
+        </dl>
+      </section>
+
+      <section class="card stack">
+        <div class="pad">
+          <th:block th:replace="~{fragments/ui/section-header :: render('Thành viên nhóm đã khóa',null,~{})}"></th:block>
+        </div>
+        <th:block th:if="${page.view.members.empty}">
+          <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có danh sách thành viên khóa','Nhóm chưa có bản ghi thành viên đã khóa.',~{})}"></th:block>
+        </th:block>
+        <th:block th:unless="${page.view.members.empty}">
+          <th:block th:replace="~{fragments/ui/table :: render('Thành viên nhóm đã khóa',~{::#member-head},~{::#member-row},~{},~{})}"></th:block>
+        </th:block>
+      </section>
+
+      <section class="card stack">
+        <div class="pad">
+          <th:block th:replace="~{fragments/ui/section-header :: render('Tóm tắt tiến độ bài nộp và phản hồi','Giờ Việt Nam (UTC+7)',~{})}"></th:block>
+        </div>
+        <th:block th:if="${page.view.milestones.empty}">
+          <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có mốc nộp','Lớp học phần chưa cấu hình mốc nộp báo cáo.',~{})}"></th:block>
+        </th:block>
+        <th:block th:unless="${page.view.milestones.empty}">
+          <th:block th:replace="~{fragments/ui/table :: render('Tóm tắt mốc nộp và phản hồi',~{::#ms-head},~{::#ms-row},~{},~{})}"></th:block>
+        </th:block>
+      </section>
+
+      <section class="stack" aria-label="Lịch sử đăng ký và xét duyệt">
+        <th:block th:replace="~{fragments/ui/section-header :: render('Lịch sử đăng ký và xét duyệt',null,~{})}"></th:block>
+        <th:block th:replace="~{assessment/feedback/fragments/registration-history :: history(${page.view.registrationHistory},${page.historyPaging})}"></th:block>
+      </section>
+    </div>
+
+    <aside class="stack" aria-label="Thông tin chung">
+      <section class="card pad stack">
+        <h2>Thông tin đồ án</h2>
+        <th:block th:replace="~{fragments/ui/detail-list :: render(${page.projectDetails})}"></th:block>
+        <span class="badge" th:classappend="${page.projectBadge.tone}" th:text="${page.projectBadge.label}"></span>
+      </section>
+
+      <section class="card pad stack">
+        <h2>Phân công hướng dẫn</h2>
+        <th:block th:replace="~{fragments/ui/detail-list :: render(${page.assignmentDetails})}"></th:block>
+      </section>
+
+      <section class="card pad stack" th:if="${page.view.gradingLock != null}">
+        <h2>Tình trạng khóa chấm</h2>
+        <dl class="stack">
+          <div><dt>Trạng thái bảng điểm</dt><dd><th:block th:replace="~{fragments/ui/badge :: render(${page.sheetBadge})}"></th:block></dd></div>
+          <div><dt>Bắt đầu chấm lúc</dt><dd th:text="|${display.format(page.view.gradingLock.gradingStartedAt)} (UTC+7)|"></dd></div>
+          <div><dt>Đóng nhận cuối kỳ đã khóa</dt><dd th:text="|${display.format(page.view.gradingLock.finalEffectiveClosesAt)} (UTC+7)|"></dd></div>
+        </dl>
+      </section>
+
+      <section class="card pad stack" th:unless="${page.view.extensions.empty}">
+        <h2>Lịch sử gia hạn áp dụng</h2>
+        <details th:each="ext : ${page.view.extensions}">
+          <summary th:text="|${ext.milestoneName} · ${display.format(ext.changedAt)}|"></summary>
+          <p th:text="|${ext.classWide ? 'Toàn lớp' : 'Riêng nhóm'} · ${ext.author}|"></p>
+          <p th:text="|Hạn đúng hạn: ${display.format(ext.dueBefore)} → ${display.format(ext.dueAfter)}|"></p>
+          <p th:text="|Đóng nhận: ${display.format(ext.closesBefore)} → ${display.format(ext.closesAfter)}|"></p>
+          <p class="break-words" th:text="${ext.reason}"></p>
+        </details>
+      </section>
+    </aside>
+  </div>
+</article>
+
+<table hidden>
+  <thead>
+    <tr id="member-head">
+      <th scope="col">Mã Sinh viên</th>
+      <th scope="col">Họ tên</th>
+      <th scope="col">Vai trò</th>
+      <th scope="col">Tình trạng học vụ</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="member-row" th:each="m : ${page.view.members}" th:attr="id=null">
+      <td th:text="${m.studentCode}"></td>
+      <td th:text="${m.fullName}"></td>
+      <td th:text="${m.leader ? 'Trưởng nhóm' : 'Thành viên'}"></td>
+      <td>
+        <span class="badge" th:classappend="${m.inScope ? 'success' : 'warning'}"
+              th:text="${m.inScope ? 'Đang tham gia' : 'Không còn trong diện thực hiện'}"></span>
+      </td>
+    </tr>
+  </tbody>
+  <thead>
+    <tr id="ms-head">
+      <th scope="col">Mốc nộp</th>
+      <th scope="col">Loại</th>
+      <th scope="col">Hạn / Đóng</th>
+      <th scope="col">Cửa sổ</th>
+      <th scope="col">Bản mới nhất</th>
+      <th scope="col">Phản hồi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="ms-row" th:each="ms : ${page.view.milestones}" th:attr="id=null">
+      <td th:text="${ms.name}"></td>
+      <td th:text="${ms.schedule.milestoneType.name() == 'FINAL' ? 'Cuối kỳ' : 'Tiến độ'}"></td>
+      <td>
+        <div th:text="|Hạn: ${display.format(ms.schedule.dueAt)}|"></div>
+        <div class="muted" th:text="|Đóng: ${display.format(ms.schedule.closesAt)}|"></div>
+      </td>
+      <td><span class="badge" th:classappend="${ms.windowTone}" th:text="${ms.windowLabel}"></span></td>
+      <td>
+        <span th:if="${ms.latestVersionNo == null}">Chưa nộp</span>
+        <span th:if="${ms.latestVersionNo != null}"
+              th:text="|v${ms.latestVersionNo} · ${ms.latestLate ? 'Nộp trễ' : 'Đúng hạn'}|"></span>
+      </td>
+      <td>
+        <a th:if="${ms.latestSubmissionId != null and page.submissionAvailable}"
+           th:href="@{/projects/{pid}/submissions/{sid}/feedbacks(pid=${page.view.project.projectId},sid=${ms.latestSubmissionId})}"
+           th:text="|v${ms.latestVersionNo}: ${ms.latestFeedbackCount} phản hồi|"></a>
+        <span th:if="${ms.latestSubmissionId != null and !page.submissionAvailable}"
+              th:text="|v${ms.latestVersionNo}: ${ms.latestFeedbackCount} phản hồi|"></span>
+        <span th:if="${ms.latestSubmissionId == null}"
+              th:text="|${ms.feedbackCount} phản hồi|"></span>
+        <div class="muted" th:if="${ms.latestSubmissionId != null and ms.feedbackCount > ms.latestFeedbackCount}"
+             th:text="|Tổng mốc: ${ms.feedbackCount} phản hồi|"></div>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</html>

@@ -1,0 +1,20 @@
+<form th:fragment="form(row)" class="stack" method="post" enctype="multipart/form-data"
+      th:action="@{${submissionPath}}" data-submission-form
+      th:attr="data-csrf-header=${_csrf.headerName},data-csrf-token=${_csrf.token}">
+  <h3>Nộp bài</h3>
+  <input type="hidden" name="milestoneId" th:value="${row.history.schedule.milestoneId}">
+  <input type="hidden" name="milestoneType" th:value="${row.history.schedule.milestoneType}">
+  <input type="hidden" name="expectedAssignmentId" th:value="${page.history.assignmentId}">
+  <input type="hidden" name="projectVersion" th:value="${page.history.project.version}">
+  <input type="hidden" name="milestoneVersion" th:value="${row.history.currentVersion}">
+  <input type="hidden" name="requestKey" th:value="${row.requestKey}">
+  <th:block th:with="suffix=${row.history.schedule.milestoneId}">
+    <th:block th:replace="~{fragments/form/file-upload :: render(|file-${suffix}|,'Tệp báo cáo',true,null,null)}"></th:block>
+    <th:block th:replace="~{fragments/form/textarea :: render(|description-${suffix}|,'Mô tả',null,false,'Tối đa 5.000 ký tự.',null)}"></th:block>
+    <th:block th:replace="~{fragments/form/input :: render(|repositoryUrl-${suffix}|,'Đường dẫn kho mã nguồn','text',null,false,'Tối đa 2.048 ký tự.',null)}"></th:block>
+  </th:block>
+  <p class="alert danger" role="alert" tabindex="-1" data-submission-error hidden></p>
+  <p role="status" data-submission-status></p>
+  <th:block th:replace="~{fragments/form/form-actions :: render(~{fragments/ui/button :: render('Nộp bài','submit','primary',false,null)},~{})}"></th:block>
+  <noscript><p>Bật JavaScript để gửi biểu mẫu nộp bài.</p></noscript>
+</form>

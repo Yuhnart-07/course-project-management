@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page(${heading},${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render(${heading},|Lớp ${classInfo.code} · Hiển thị theo giờ Việt Nam (Asia/Ho_Chi_Minh)|,~{})}"></th:block>
+
+  <th:block th:if="${hasSubmissions}">
+    <th:block th:replace="~{fragments/ui/alert :: render('warning','Mốc này đã có bài nộp. Không thể đổi loại mốc, thời điểm mở hoặc sửa trực tiếp hạn/đóng. Vui lòng dùng chức năng Gia hạn nếu cần kéo dài thời gian.',~{})}"></th:block>
+  </th:block>
+  <th:block th:if="${!hasSubmissions && hasExtensions}">
+    <th:block th:replace="~{fragments/ui/alert :: render('information','Mốc này đã có lịch sử gia hạn. Không thể đổi loại mốc hoặc rút ngắn hạn nộp/thời điểm đóng.',~{})}"></th:block>
+  </th:block>
+
+  <form class="card stack pad" method="post" th:action="@{${submitPath}}" data-milestone-form>
+    <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>
+
+    <th:block th:replace="~{fragments/form/input :: render('name','Tên mốc nộp','text',${form.name},true,'Tối đa 150 ký tự.',${errors['name']})}"></th:block>
+
+    <th:block th:replace="~{fragments/form/select :: render('type','Loại mốc nộp',${typeOptions},${form.type != null ? form.type.name() : 'PROGRESS'},true,'Mỗi lớp cần ít nhất một mốc tiến độ và đúng một mốc cuối kỳ.',${errors['type']})}"></th:block>
+
+    <th:block th:replace="~{fragments/form/date-time :: render('opensAt','Thời điểm mở nộp','datetime-local',${opensAtText},true,'Định dạng YYYY-MM-DD HH:mm (giờ Việt Nam).',${errors['opensAt']})}"></th:block>
+
+    <th:block th:replace="~{fragments/form/date-time :: render('dueAt','Hạn nộp đúng hạn','datetime-local',${dueAtText},true,'Nộp từ lúc mở đến hết hạn đúng hạn được ghi nhận đúng hạn.',${errors['dueAt']})}"></th:block>
+
+    <fieldset class="field">
+      <legend>Chế độ nhận bài trễ</legend>
+      <label>
+        <input type="checkbox" id="allowLate" name="allowLate" value="true"
+               th:checked="${form.isAllowLate()}" data-allow-late-toggle>
+        <span>Cho phép nhận bài trễ sau hạn đúng hạn</span>
+      </label>
+      <small>Nếu tắt, hệ thống đặt thời điểm đóng bằng đúng hạn nộp đúng hạn.</small>
+    </fieldset>
+
+    <div data-closes-at-group>
+      <th:block th:replace="~{fragments/form/date-time :: render('closesAt','Thời điểm đóng nhận bài','datetime-local',${closesAtText},false,'Phải bằng hoặc sau hạn nộp đúng hạn và nằm trong kế hoạch lớp.',${errors['closesAt']})}"></th:block>
+    </div>
+
+    <th:block th:replace="~{fragments/form/form-actions :: render(~{fragments/ui/button :: render('Lưu mốc nộp','submit','primary',false,null)},~{::#cancel})}"></th:block>
+  </form>
+
+  <script type="module" th:src="@{/js/assessment/milestone-form.js}"></script>
+</article>
+<a id="cancel" class="btn" th:href="@{${basePath}}">Hủy</a>
+</html>

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi">
+<section th:fragment="history(entries, criteria, display)" class="card pad stack">
+  <h2>Lịch sử các lần chốt và trả lại</h2>
+  <div class="stack">
+    <article th:each="entry : ${entries}" class="card pad stack">
+      <div class="between flex-wrap gap-2">
+        <div>
+          <strong th:text="|Lần chốt #${entry.sequenceNo} · ${entry.finalizedByName}|"></strong>
+          <div class="muted" th:text="|Thời điểm chốt: ${display.format(entry.finalizedAt)} (UTC+7)|"></div>
+        </div>
+        <div class="row gap-1 flex-wrap">
+          <span class="badge success" th:if="${entry.published}">Đã công bố</span>
+          <span class="badge information" th:if="${entry.current and !entry.published}">Hiện hành</span>
+          <span class="badge warning" th:if="${entry.returnInfo != null}">Đã trả lại</span>
+        </div>
+      </div>
+
+      <div class="alert warning" th:if="${entry.returnInfo != null}">
+        <div>
+          <strong th:text="|Trả lại bởi ${entry.returnInfo.returnedByName} · ${display.format(entry.returnInfo.returnedAt)} (UTC+7)|"></strong>
+          <p class="whitespace-pre-wrap break-words" th:text="${entry.returnInfo.reason}"></p>
+        </div>
+      </div>
+
+      <div class="stack" th:if="${!entry.diffsFromPrevious.empty}">
+        <h3>Đối chiếu thay đổi so với lần chốt trước</h3>
+        <div class="table-wrap" tabindex="0">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Sinh viên</th>
+                <th>Tiêu chí</th>
+                <th>Điểm trước</th>
+                <th>Điểm sau</th>
+                <th>Người nhập trước / sau</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="diff : ${entry.diffsFromPrevious}">
+                <td th:text="|${diff.studentName} (${diff.studentCode})|"></td>
+                <td th:text="${diff.criterionName}"></td>
+                <td th:text="${diff.previousScore != null ? diff.previousScore.toPlainString() : '—'}"></td>
+                <td><strong th:text="${diff.currentScore.toPlainString()}"></strong></td>
+                <td th:text="|${diff.previousEnteredByName != null ? diff.previousEnteredByName : '—'} → ${diff.currentEnteredByName}|"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="table-wrap" tabindex="0" th:if="${!entry.rows.empty}">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Sinh viên</th>
+              <th th:each="c : ${criteria}" th:text="${c.name}"></th>
+              <th>Tổng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="row : ${entry.rows}">
+              <td th:text="|${row.fullName} (${row.studentCode})|"></td>
+              <td th:each="c : ${criteria}" th:text="${row.scoresByCriterionId.get(c.criterionId) != null ? row.scoresByCriterionId.get(c.criterionId).toPlainString() : '—'}"></td>
+              <td><strong th:text="${row.weightedTotal != null ? row.weightedTotal.toPlainString() : '—'}"></strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </article>
+  </div>
+</section>
+</html>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Kiểm tra và công bố điểm',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Kiểm tra và công bố điểm','Hàng chờ thẩm định các bảng điểm đã chốt và lịch sử trả lại, công bố trên toàn hệ thống',~{})}"></th:block>
+
+  <div class="grid gap-4 sm:grid-cols-3">
+    <th:block th:replace="~{fragments/ui/stat-card :: render('Chờ kiểm tra & công bố',${queue.view.pendingCount},'&#xf328;','information')}"></th:block>
+    <th:block th:replace="~{fragments/ui/stat-card :: render('Đã công bố',${queue.view.publishedCount},'&#xf00c;','success')}"></th:block>
+    <th:block th:replace="~{fragments/ui/stat-card :: render('Đã trả lại (đang chấm lại)',${queue.view.returnedCount},'&#xf0e2;','warning')}"></th:block>
+  </div>
+
+  <section class="card stack">
+    <div class="pad between flex-wrap gap-3">
+      <th:block th:replace="~{fragments/ui/tabs :: render(${queue.tabs},${queue.activeTabUrl})}"></th:block>
+
+      <form method="get" th:action="@{/publications}" class="row gap-2" th:unless="${queue.view.availableClasses.empty}">
+        <input type="hidden" name="tab" th:value="${queue.view.tab}">
+        <label for="filter-class" class="muted">Lớp học phần</label>
+        <select id="filter-class" name="classId" class="input">
+          <option value="">Tất cả lớp</option>
+          <option th:each="c : ${queue.view.availableClasses}"
+                  th:value="${c.classId}"
+                  th:selected="${c.classId == queue.view.selectedClassId}"
+                  th:text="${c.code}"></option>
+        </select>
+        <button type="submit" class="btn">Lọc</button>
+      </form>
+    </div>
+
+    <div class="table-wrap" tabindex="0" th:unless="${queue.rows.empty}">
+      <table class="table">
+        <thead>
+          <tr>
+            <th>Lớp</th>
+            <th>Nhóm</th>
+            <th>Lần chốt</th>
+            <th>Trạng thái hồ sơ</th>
+            <th>Trạng thái bảng điểm</th>
+            <th>Mốc cập nhật gần nhất</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="row : ${queue.rows}">
+            <td th:text="${row.classCode}"></td>
+            <td th:text="${row.groupName}"></td>
+            <td th:text="${row.sequenceNo != null ? '#' + row.sequenceNo : '—'}"></td>
+            <td><span class="badge" th:classappend="${row.projectBadge.tone}" th:text="${row.projectBadge.label}"></span></td>
+            <td>
+              <div class="row gap-1 flex-wrap">
+                <span class="badge" th:classappend="${row.sheetBadge.tone}" th:text="${row.sheetBadge.label}"></span>
+                <span class="badge warning" th:if="${row.hasReturnHistory and row.sheetBadge.tone != 'success'}">Từng trả lại</span>
+              </div>
+            </td>
+            <td>
+              <div th:if="${row.publishedLabel != null}">
+                <div th:text="|Công bố: ${row.publishedLabel}|"></div>
+                <div class="muted" th:if="${row.publishedByName != null}" th:text="${row.publishedByName}"></div>
+              </div>
+              <div th:if="${row.publishedLabel == null and row.sheetBadge.tone == 'neutral' and row.returnedLabel != null}">
+                <div th:text="|Trả lại: ${row.returnedLabel}|"></div>
+                <div class="muted" th:if="${row.returnedByName != null}" th:text="${row.returnedByName}"></div>
+              </div>
+              <div th:if="${row.publishedLabel == null and row.sheetBadge.tone == 'information' and row.finalizedLabel != null}">
+                <div th:text="|Chốt: ${row.finalizedLabel}|"></div>
+                <div class="muted" th:if="${row.finalizedByName != null}" th:text="${row.finalizedByName}"></div>
+              </div>
+            </td>
+            <td>
+              <a class="btn" th:classappend="${row.actionLabel == 'Kiểm tra & xử lý' ? 'primary' : ''}"
+                 th:href="${row.detailUrl}" th:text="${row.actionLabel}"></a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pad" th:if="${queue.rows.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có bảng điểm phù hợp','Các bảng điểm Nháp chưa từng chốt sẽ không xuất hiện tại đây.',~{})}"></th:block>
+    </div>
+
+    <th:block th:unless="${queue.rows.empty}">
+      <th:block th:replace="~{fragments/ui/pagination :: render(${queue.pagination})}"></th:block>
+    </th:block>
+  </section>
+</article>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<div th:fragment="section(view, display)" class="stack">
+  <section class="card pad stack" th:if="${view.integrityReport != null}">
+    <div class="between flex-wrap gap-2">
+      <h2>Kiểm tra toàn vẹn bắt buộc</h2>
+      <span class="badge" th:classappend="${view.integrityReport.passed ? 'success' : 'danger'}"
+            th:text="${view.integrityReport.passed ? 'Đạt 6/6 điều kiện' : 'Chưa đạt — chặn công bố'}"></span>
+    </div>
+    <ul class="stack" aria-label="Danh mục 6 kiểm tra toàn vẹn bắt buộc">
+      <li th:each="item : ${view.integrityReport.checks}" class="between gap-3 flex-wrap">
+        <div>
+          <strong th:text="${item.label}"></strong>
+          <p class="muted" th:text="${item.detail}"></p>
+        </div>
+        <span class="badge" th:classappend="${item.passed ? 'success' : 'danger'}"
+              th:text="${item.passed ? 'Đạt' : 'Chưa đạt'}"></span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="card pad stack">
+    <div class="between flex-wrap gap-2">
+      <h2>Dấu hiệu bất thường cần lưu ý</h2>
+      <span class="badge" th:classappend="${view.anomalies.empty ? 'success' : 'warning'}"
+            th:text="${view.anomalies.empty ? 'Không có cảnh báo' : view.anomalies.size + ' cảnh báo'}"></span>
+    </div>
+    <p class="muted">Các dấu hiệu dưới đây chỉ mang tính cảnh báo để Phòng Giáo vụ xác minh với Giảng viên hướng dẫn — không tự động chặn công bố.</p>
+    <p class="muted" th:if="${view.anomalies.empty}">Không phát hiện chênh lệch mạnh, điểm biên, điểm đồng nhất, nộp trễ hay biến động học vụ.</p>
+    <ul class="stack" th:unless="${view.anomalies.empty}">
+      <li th:each="flag : ${view.anomalies}" class="alert warning">
+        <div>
+          <strong th:text="${flag.title}"></strong>
+          <p th:text="${flag.detail}"></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+</div>
+</html>

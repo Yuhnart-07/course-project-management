@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Lịch nộp và gia hạn',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:if="${classClosed}">
+    <th:block th:replace="~{fragments/ui/page-header :: render('Lịch nộp và gia hạn',|Lớp ${classInfo.code} · Múi giờ Việt Nam (UTC+7)|,~{})}"></th:block>
+  </th:block>
+  <th:block th:unless="${classClosed}">
+    <th:block th:replace="~{fragments/ui/page-header :: render('Lịch nộp và gia hạn',|Lớp ${classInfo.code} · Múi giờ Việt Nam (UTC+7)|,~{::#create-btn})}"></th:block>
+  </th:block>
+
+  <th:block th:if="${structureWarning}">
+    <th:block th:replace="~{fragments/ui/alert :: render('warning','Cấu hình mốc nộp chưa đầy đủ: cần ít nhất một mốc tiến độ và đúng một mốc cuối kỳ.',~{})}"></th:block>
+  </th:block>
+
+  <th:block th:if="${classClosed}">
+    <th:block th:replace="~{fragments/ui/alert :: render('neutral','Lớp đã kết thúc. Dữ liệu lịch nộp chỉ được xem.',~{})}"></th:block>
+  </th:block>
+
+  <section class="card">
+    <th:block th:if="${milestones.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có mốc nộp nào','Tạo ít nhất một mốc tiến độ và một mốc cuối kỳ để cấu hình lịch nộp cho lớp.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${milestones.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh sách mốc nộp',~{::#head-row},~{::#milestone-row},~{},~{})}"></th:block>
+    </th:block>
+  </section>
+
+  <th:block th:each="m : ${milestones}" th:if="${!classClosed && !m.hasSubmissions && !m.hasExtensions}">
+    <th:block th:replace="~{fragments/ui/confirm-dialog :: render(|del-${m.id}|,'Xóa mốc nộp',${m.name},'Chỉ mốc chưa có bài nộp và chưa có lịch sử gia hạn mới được xóa. Thao tác này sẽ được ghi nhật ký.','Xóa mốc')}"></th:block>
+  </th:block>
+</article>
+
+<a id="create-btn" class="btn primary" th:href="@{${basePath + '/new'}}">Tạo mốc nộp</a>
+
+<table hidden>
+  <thead>
+    <tr id="head-row">
+      <th scope="col">Tên mốc</th>
+      <th scope="col">Loại</th>
+      <th scope="col">Mở nộp</th>
+      <th scope="col">Hạn hiệu lực</th>
+      <th scope="col">Đóng hiệu lực</th>
+      <th scope="col">Nhận trễ</th>
+      <th scope="col">Trạng thái dữ liệu</th>
+      <th scope="col">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="milestone-row" th:each="m : ${milestones}" th:attr="id=null">
+      <td>
+        <a th:href="@{${basePath + '/' + m.id}}" th:text="${m.name}"></a>
+      </td>
+      <td>
+        <span class="badge" th:classappend="${m.type.name() == 'FINAL' ? 'information' : 'neutral'}"
+              th:text="${m.type.name() == 'FINAL' ? 'Cuối kỳ' : 'Tiến độ'}"></span>
+      </td>
+      <td th:text="${displayFmt.format(m.opensAt.atZone(zone))}"></td>
+      <td th:text="${displayFmt.format(m.effectiveDueAt.atZone(zone))}"></td>
+      <td th:text="${displayFmt.format(m.effectiveClosesAt.atZone(zone))}"></td>
+      <td th:text="${m.allowLate ? 'Có' : 'Không'}"></td>
+      <td>
+        <span class="badge" th:if="${m.hasSubmissions}" th:classappend="'processing'">Đã có bài nộp</span>
+        <span class="badge" th:if="${!m.hasSubmissions && m.hasExtensions}" th:classappend="'warning'">Đã gia hạn</span>
+        <span class="badge" th:if="${!m.hasSubmissions && !m.hasExtensions}" th:classappend="'neutral'">Chưa có bài nộp</span>
+      </td>
+      <td class="row">
+        <a class="btn" th:href="@{${basePath + '/' + m.id}}">Theo dõi</a>
+        <a class="btn" th:if="${!classClosed}" th:href="@{${basePath + '/' + m.id + '/edit'}}">Sửa</a>
+        <a class="btn" th:if="${!classClosed}" th:href="@{${basePath + '/' + m.id + '/extend'}}">Gia hạn</a>
+        <form method="post" th:if="${!classClosed && !m.hasSubmissions && !m.hasExtensions}"
+              th:action="@{${basePath + '/' + m.id + '/delete'}}">
+          <button type="submit" class="btn danger" th:attr="data-confirm=|del-${m.id}|">Xóa</button>
+        </form>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</html>

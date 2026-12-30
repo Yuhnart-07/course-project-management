@@ -1,0 +1,36 @@
+<div th:fragment="render(extensions,displayFmt,zone)">
+  <th:block th:if="${extensions.empty}">
+    <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có lịch sử gia hạn','Mốc này đang áp dụng lịch gốc.',~{})}"></th:block>
+  </th:block>
+  <th:block th:unless="${extensions.empty}">
+    <div class="scroll" role="region" tabindex="0" aria-label="Lịch sử gia hạn">
+      <table aria-label="Lịch sử gia hạn">
+        <thead>
+          <tr>
+            <th scope="col">Thời điểm</th>
+            <th scope="col">Phạm vi</th>
+            <th scope="col">Hình thức</th>
+            <th scope="col">Hạn trước → sau</th>
+            <th scope="col">Đóng trước → sau</th>
+            <th scope="col">Người thực hiện</th>
+            <th scope="col">Lý do</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="ext : ${extensions}">
+            <td th:text="${displayFmt.format(ext.changedAt.atZone(zone))}"></td>
+            <td th:text="${ext.scopeLabel}"></td>
+            <td>
+              <span class="badge" th:classappend="${ext.kind.name() == 'ON_TIME' ? 'success' : 'warning'}"
+                    th:text="${ext.kind.name() == 'ON_TIME' ? 'Đúng hạn' : 'Nhận trễ'}"></span>
+            </td>
+            <td th:text="|${displayFmt.format(ext.dueBefore.atZone(zone))} → ${displayFmt.format(ext.dueAfter.atZone(zone))}|"></td>
+            <td th:text="|${displayFmt.format(ext.closesBefore.atZone(zone))} → ${displayFmt.format(ext.closesAfter.atZone(zone))}|"></td>
+            <td th:text="${ext.changedByName}"></td>
+            <td th:text="${ext.reason}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </th:block>
+</div>

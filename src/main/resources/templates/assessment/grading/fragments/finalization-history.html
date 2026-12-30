@@ -1,0 +1,65 @@
+<section th:fragment="history(historyList, criteria, display)" class="card pad stack" th:unless="${historyList.empty}">
+  <h2>Lịch sử các lần chốt và trả lại</h2>
+  <details th:each="fin : ${historyList}" th:open="${fin.current or fin.published or fin.returnInfo != null}">
+    <summary class="row gap-2 items-center">
+      <strong th:text="|Lần chốt #${fin.sequenceNo}|"></strong>
+      <span class="badge success" th:if="${fin.published}">Đã công bố</span>
+      <span class="badge information" th:if="${fin.current and !fin.published}">Hiện hành</span>
+      <span class="badge warning" th:if="${fin.returnInfo != null}">Đã trả lại</span>
+      <span class="muted" th:text="|${fin.finalizedByName} · ${display.format(fin.finalizedAt)} (UTC+7)|"></span>
+    </summary>
+    <div class="stack pad">
+      <div class="alert warning" th:if="${fin.returnInfo != null}">
+        <strong th:text="|Trả lại bởi ${fin.returnInfo.returnedByName} lúc ${display.format(fin.returnInfo.returnedAt)} (UTC+7):|"></strong>
+        <p class="whitespace-pre-wrap break-words" th:text="${fin.returnInfo.reason}"></p>
+      </div>
+      <div class="scroll" role="region" tabindex="0" th:attr="aria-label=|Chi tiết lần chốt ${fin.sequenceNo}|">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th scope="col">Sinh viên</th>
+              <th scope="col" th:each="c : ${criteria}" th:text="${c.name}"></th>
+              <th scope="col">Tổng điểm</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="row : ${fin.rows}">
+              <th scope="row" th:text="|${row.studentCode} · ${row.fullName}|"></th>
+              <td th:each="c : ${criteria}">
+                <div th:text="${row.scoresByCriterionId[c.criterionId] != null ? row.scoresByCriterionId[c.criterionId].toPlainString() : '—'}"></div>
+                <small class="muted" th:if="${row.enteredByNames[c.criterionId] != null}"
+                       th:text="${row.enteredByNames[c.criterionId]}"></small>
+              </td>
+              <td class="text-right font-semibold" th:text="${row.weightedTotal.toPlainString()}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div th:unless="${fin.diffsFromPrevious.empty}" class="stack">
+        <h3>Đối chiếu điểm thay đổi so với lần chốt trước</h3>
+        <div class="scroll" role="region" tabindex="0" aria-label="Đối chiếu điểm thay đổi">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Sinh viên</th>
+                <th scope="col">Tiêu chí</th>
+                <th scope="col">Trước</th>
+                <th scope="col">Sau</th>
+                <th scope="col">Người nhập</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="d : ${fin.diffsFromPrevious}">
+                <td th:text="|${d.studentCode} · ${d.studentName}|"></td>
+                <td th:text="${d.criterionName}"></td>
+                <td th:text="${d.previousScore != null ? d.previousScore.toPlainString() : '—'}"></td>
+                <td th:text="${d.currentScore != null ? d.currentScore.toPlainString() : '—'}"></td>
+                <td th:text="${d.currentEnteredByName ?: '—'}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </details>
+</section>

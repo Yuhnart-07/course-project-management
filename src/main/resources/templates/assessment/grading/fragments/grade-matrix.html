@@ -1,0 +1,146 @@
+<div th:fragment="matrix(page, gradingPath, display)" class="stack">
+  <div class="card stack">
+    <div class="pad between">
+      <div>
+        <h2>Ma trận điểm cá nhân</h2>
+        <p class="muted" th:text="|Đã nhập ${page.view.enteredCellCount} / ${page.view.totalCellCount} ô · Tổng điểm tính theo trọng số và làm tròn nửa lên 2 chữ số thập phân.|"></p>
+      </div>
+      <div th:if="${page.view.sheet != null and page.view.sheet.reviewRequired}">
+        <span class="badge warning"
+              th:text="|Rà soát bàn giao: ${page.view.reviewedCellCount} / ${page.view.totalCellCount} ô|"></span>
+      </div>
+    </div>
+
+    <form id="grading-draft-form" method="post"
+          th:if="${page.view.canEditDraft}"
+          th:action="@{${gradingPath} + '/draft'}"
+          class="stack"
+          data-grading-draft-form
+          th:attr="data-review-required=${page.view.sheet.reviewRequired}">
+      <input type="hidden" name="assignmentId" th:value="${page.view.assignment.assignmentId}">
+      <input type="hidden" name="expectedSheetVersion" th:value="${page.view.sheet.version}">
+
+      <div class="scroll" role="region" tabindex="0" aria-label="Bảng điểm cá nhân">
+        <table class="matrix">
+          <thead>
+            <tr>
+              <th scope="col">Sinh viên</th>
+              <th scope="col" th:each="c : ${page.view.criteria}"
+                  th:attr="data-criterion-id=${c.criterionId},data-weight=${c.weightPercent}"
+                  th:text="|${c.name} (${c.weightPercent.stripTrailingZeros().toPlainString()}%)|"></th>
+              <th scope="col">Tổng dự kiến</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="row : ${page.view.studentRows}" th:attr="data-student-id=${row.studentId}">
+              <th scope="row">
+                <div th:text="${row.fullName}"></div>
+                <div class="muted" th:text="${row.studentCode}"></div>
+                <span class="badge neutral" th:if="${row.leader}">Trưởng nhóm</span>
+                <span class="badge warning" th:if="${!row.inScope}">Không còn trong diện thực hiện</span>
+              </th>
+              <td th:each="c : ${page.view.criteria}"
+                  th:with="cell=${row.cellsByCriterionId[c.criterionId]},fid=|score_${row.studentId}_${c.criterionId}|,cid=|comment_${row.studentId}_${c.criterionId}|,cfid=|confirm_${row.studentId}_${c.criterionId}|">
+                <div class="stack gap-1">
+                  <input type="number" min="0" max="10" step="0.01"
+                         th:id="${fid}"
+                         th:name="${fid}"
+                         th:value="${page.scoreValue(row.studentId, c.criterionId, cell.score != null ? cell.score.toPlainString() : null)}"
+                         th:attr="aria-label=|${row.fullName} · ${c.name}|,aria-invalid=${page.isCellInvalid(row.studentId, c.criterionId) ? 'true' : null},data-score-input='true',data-weight=${c.weightPercent},data-student-id=${row.studentId},data-criterion-id=${c.criterionId}">
+                  <small class="error" th:if="${page.cellError(row.studentId, c.criterionId) != null}"
+                         th:text="${page.cellError(row.studentId, c.criterionId)}"></small>
+                  <small class="muted" th:if="${cell.enteredByName != null}"
+                         th:text="|Người nhập: ${cell.enteredByName}|"></small>
+                  <small class="muted" th:if="${cell.previousFinalizedScore != null and cell.score != null and cell.score.compareTo(cell.previousFinalizedScore) != 0}"
+                         th:text="|Lần chốt #${cell.previousFinalizedSequenceNo}: ${cell.previousFinalizedScore.toPlainString()}|"></small>
+                  <label class="row gap-1 items-center text-xs"
+                         th:if="${page.view.sheet.reviewRequired and cell.score != null}">
+                    <input type="checkbox" th:id="${cfid}" th:name="${cfid}" value="1"
+                           th:checked="${page.confirmChecked(row.studentId, c.criterionId, cell.reviewedByCurrent)}">
+                    <span th:text="${cell.reviewedByCurrent ? 'Đã rà soát' : 'Xác nhận điểm này'}"></span>
+                  </label>
+                  <details th:open="${page.commentValue(row.studentId, c.criterionId, cell.comment) != ''}">
+                    <summary class="muted text-xs cursor-pointer">Ghi chú</summary>
+                    <textarea rows="2" maxlength="2000"
+                              th:id="${cid}"
+                              th:name="${cid}"
+                              th:attr="aria-label=|Ghi chú ${row.fullName} · ${c.name}|"
+                              th:text="${page.commentValue(row.studentId, c.criterionId, cell.comment)}"></textarea>
+                  </details>
+                </div>
+              </td>
+              <td class="text-right font-semibold" data-weighted-total
+                  th:text="${row.weightedTotal != null ? row.weightedTotal.toPlainString() : '—'}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="unsaved-warning" class="alert warning" hidden role="alert">
+        Bạn có thay đổi chưa lưu nháp. Vui lòng bấm <strong>Lưu nháp</strong> trước khi chốt bảng điểm để đảm bảo hệ thống chốt đúng điểm mới nhất.
+      </div>
+
+      <div class="between pad">
+        <button type="submit" class="btn secondary" data-save-draft-btn>Lưu nháp</button>
+        <div class="row gap-2">
+          <button type="button" class="btn primary" data-finalize-trigger
+                  data-modal="confirm-finalize"
+                  th:disabled="${!page.view.canFinalize}"
+                  th:text="${!page.view.finalizationHistory.empty ? 'Chốt lại bảng điểm' : 'Chốt bảng điểm'}"></button>
+        </div>
+      </div>
+    </form>
+
+    <form id="grading-finalize-form" method="post" hidden
+          th:if="${page.view.canEditDraft}"
+          th:action="@{${gradingPath} + '/finalize'}">
+      <input type="hidden" name="assignmentId" th:value="${page.view.assignment.assignmentId}">
+      <input type="hidden" name="expectedProjectVersion" th:value="${page.view.project.version}">
+      <input type="hidden" name="expectedSheetVersion" th:value="${page.view.sheet.version}">
+      <input type="hidden" name="requestKey" th:value="${page.finalizeRequestKey}">
+      <button type="submit" id="finalize-hidden-submit" data-confirm="confirm-finalize">Chốt</button>
+    </form>
+
+    <dialog id="confirm-finalize" th:if="${page.view.canEditDraft}" aria-labelledby="confirm-finalize-title">
+      <div class="pad stack">
+        <h2 id="confirm-finalize-title"
+            th:text="${!page.view.finalizationHistory.empty ? 'Xác nhận chốt lại bảng điểm' : 'Xác nhận chốt bảng điểm'}"></h2>
+        <strong th:text="|${page.view.classCode} · ${page.view.group.name}|"></strong>
+        <p>Sau khi chốt, bạn không thể chỉnh sửa điểm hoặc tự hủy chốt. Bảng điểm sẽ chuyển sang Phòng Giáo vụ kiểm tra trước khi công bố.</p>
+        <div class="row">
+          <button class="btn secondary" type="button" data-close autofocus>Hủy</button>
+          <button class="btn primary" type="button" data-finalize-accept>Xác nhận chốt</button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Chế độ chỉ đọc khi bảng điểm đã chốt hoặc đã công bố -->
+    <div th:if="${!page.view.canEditDraft}" class="scroll" role="region" tabindex="0" aria-label="Bảng điểm chỉ đọc">
+      <table class="matrix">
+        <thead>
+          <tr>
+            <th scope="col">Sinh viên</th>
+            <th scope="col" th:each="c : ${page.view.criteria}"
+                th:text="|${c.name} (${c.weightPercent.stripTrailingZeros().toPlainString()}%)|"></th>
+            <th scope="col">Tổng điểm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="row : ${page.view.studentRows}">
+            <th scope="row">
+              <div th:text="${row.fullName}"></div>
+              <div class="muted" th:text="${row.studentCode}"></div>
+            </th>
+            <td th:each="c : ${page.view.criteria}"
+                th:with="cell=${row.cellsByCriterionId[c.criterionId]}">
+              <div th:text="${cell.score != null ? cell.score.toPlainString() : '—'}"></div>
+              <small class="muted" th:if="${cell.enteredByName != null}" th:text="|Người nhập: ${cell.enteredByName}|"></small>
+            </td>
+            <td class="text-right font-semibold"
+                th:text="${row.weightedTotal != null ? row.weightedTotal.toPlainString() : '—'}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

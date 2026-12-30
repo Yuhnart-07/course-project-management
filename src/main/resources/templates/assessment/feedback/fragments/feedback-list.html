@@ -1,0 +1,15 @@
+<div th:fragment="list(items)" class="stack">
+  <th:block th:if="${items.empty}">
+    <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có phản hồi','Phiên bản bài nộp này chưa có nhận xét từ Giảng viên hướng dẫn.',~{})}"></th:block>
+  </th:block>
+  <article th:each="item : ${items}" class="card pad stack">
+    <header class="between">
+      <div class="row">
+        <strong th:text="${item.lecturerName}"></strong>
+        <span class="badge warning" th:if="${item.formerSupervisor}">Giảng viên hướng dẫn trước đó</span>
+      </div>
+      <span class="muted" th:text="|${display.format(item.createdAt)} (UTC+7)|"></span>
+    </header>
+    <p class="whitespace-pre-wrap break-words" th:text="${item.content}"></p>
+  </article>
+</div>

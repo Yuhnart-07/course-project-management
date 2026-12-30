@@ -27,6 +27,17 @@ class StorageTest {
         store = new LocalSubmissionStorage(root);
     }
 
+    @Test void unicodeFilenameBoundaryAndZipMimeAliases() throws Exception {
+        byte[] zip = SubmissionFiles.zip(1024, 1);
+        for (String mime : Arrays.asList(null, "application/octet-stream", "application/x-zip-compressed")) {
+            String name = "😀".repeat(251) + ".zip";
+            try (var staged = store.stage(new ByteArrayInputStream(zip), name, mime)) {
+                assertThat(staged.metadata().originalFilename()).isEqualTo(name);
+            }
+            invalid(zip, "x" + name, mime);
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"pdf", "zip"})
     void exactLimitsAndMetadata(String type) throws Exception {

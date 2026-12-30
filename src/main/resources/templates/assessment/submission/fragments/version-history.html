@@ -1,0 +1,38 @@
+<div th:fragment="versions(entries)" class="stack">
+  <p th:if="${entries.empty}">Chưa nộp</p>
+  <div th:unless="${entries.empty}" class="overflow-x-auto" tabindex="0" aria-label="Lịch sử phiên bản">
+    <table class="table w-full">
+      <caption>Lịch sử phiên bản (giờ Việt Nam)</caption>
+      <thead>
+        <tr><th scope="col">Phiên bản</th><th scope="col">Người nộp</th><th scope="col">Thời điểm</th>
+          <th scope="col">Phân loại</th><th scope="col">Tệp</th><th scope="col" th:if="${page.feedbackAvailable}">Phản hồi</th></tr>
+      </thead>
+      <tbody>
+        <th:block th:each="entry : ${entries}">
+          <tr>
+            <td th:text="|v${entry.receipt.version}|"></td>
+            <td th:text="${entry.author}"></td>
+            <td th:text="${display.format(entry.receipt.submittedAt)}"></td>
+            <td th:text="${entry.receipt.late ? 'Nộp trễ' : 'Đúng hạn'}"></td>
+            <td><a class="break-all" th:href="@{${submissionPath + '/' + entry.receipt.submissionId + '/download'}}"
+                   th:text="|Tải ${entry.filename}|"></a></td>
+            <td th:if="${page.feedbackAvailable}">
+              <a th:href="@{${submissionPath + '/' + entry.receipt.submissionId + '/feedbacks'}}"
+                 th:text="|${page.student ? 'Xem phản hồi' : 'Phản hồi'} (${page.feedbackCount(entry.receipt.submissionId)})|"></a>
+            </td>
+          </tr>
+          <tr>
+            <td th:attr="colspan=${page.feedbackAvailable ? 6 : 5}">
+              <details>
+                <summary th:text="|Chi tiết v${entry.receipt.version}|"></summary>
+                <p th:text="|Lịch lúc nộp · Mở ${display.format(entry.opensAt)} · Hạn ${display.format(entry.dueAt)} · Đóng ${display.format(entry.closesAt)}|"></p>
+                <p th:unless="${entry.description.empty}" class="whitespace-pre-wrap break-words" th:text="${entry.description}"></p>
+                <p th:if="${entry.repositoryUrl != null}" class="break-all" th:text="|Kho mã nguồn: ${entry.repositoryUrl}|"></p>
+              </details>
+            </td>
+          </tr>
+        </th:block>
+      </tbody>
+    </table>
+  </div>
+</div>

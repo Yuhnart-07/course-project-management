@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Chấm điểm',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render(${page.view.group.name},|Lớp ${page.view.classCode} · Chấm điểm đồ án|,~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/tabs :: render(${page.tabs},${gradingPath})}"></th:block>
+
+  <div class="alert success" th:if="${page.successMessage != null}" role="status">
+    <span th:text="${page.successMessage}"></span>
+  </div>
+  <div class="alert danger" th:if="${page.errorBanner != null}" role="alert">
+    <span th:text="${page.errorBanner}"></span>
+  </div>
+  <th:block th:if="${!page.fieldErrors.empty}">
+    <th:block th:replace="~{fragments/form/error-summary :: render(${page.fieldErrors})}"></th:block>
+  </th:block>
+
+  <div class="alert information" th:if="${page.view.historicalReadOnly}" role="status">
+    <span>Hồ sơ đã kết thúc — chế độ chỉ đọc theo quyền Giảng viên hướng dẫn cuối cùng.</span>
+  </div>
+  <div class="alert warning" th:if="${page.view.latestReturn != null and page.view.sheet != null and page.view.sheet.status.name() == 'DRAFT'}" role="alert">
+    <strong th:text="|Phòng Giáo vụ đã trả lại bảng điểm (${page.view.latestReturn.returnedByName} · ${display.format(page.view.latestReturn.returnedAt)} UTC+7):|"></strong>
+    <p class="whitespace-pre-wrap break-words" th:text="${page.view.latestReturn.reason}"></p>
+  </div>
+  <div class="alert warning" th:if="${page.view.sheet != null and page.view.sheet.reviewRequired}" role="alert">
+    <strong>Yêu cầu rà soát sau khi thay giảng viên hướng dẫn:</strong>
+    <span>Không được xóa trắng điểm cũ. Tích xác nhận để giữ nguyên điểm (giữ tên người nhập gốc) hoặc sửa giá trị điểm để điều chỉnh (ghi nhận tên bạn) cho toàn bộ các ô trước khi chốt.</span>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+    <div class="stack">
+      <section class="card pad stack" th:if="${page.view.project.status.name() == 'NOT_COMPLETED'}">
+        <h2>Không có bảng điểm</h2>
+        <p>Hồ sơ đã kết thúc ở trạng thái Không hoàn thành — không phát sinh bảng điểm hay điểm 0.</p>
+      </section>
+
+      <th:block th:if="${page.view.submissionInfo != null}">
+        <th:block th:replace="~{assessment/grading/fragments/locked-submission :: card(${page.view.submissionInfo}, ${page.view.project.projectId}, ${page.submissionAvailable}, ${display})}"></th:block>
+      </th:block>
+
+      <!-- Trạng thái A: Chưa có bảng điểm -->
+      <section class="card pad stack" th:if="${page.view.sheet == null and page.view.project.status.name() != 'NOT_COMPLETED'}">
+        <h2>Bắt đầu chấm điểm</h2>
+        <div class="alert information" th:if="${page.view.startBlocker != null}">
+          <span th:text="${page.view.startBlocker}"></span>
+        </div>
+        <div th:if="${page.view.canStartGrading}" class="stack">
+          <p>Bắt đầu chấm sẽ khóa cố định phiên bản cuối kỳ mới nhất nêu trên và đóng hoàn toàn quyền nộp bài của nhóm.</p>
+          <form method="post" th:action="@{${gradingPath} + '/start'}">
+            <input type="hidden" name="assignmentId" th:value="${page.view.assignment.assignmentId}">
+            <input type="hidden" name="expectedProjectVersion" th:value="${page.view.project.version}">
+            <input type="hidden" name="requestKey" th:value="${page.startRequestKey}">
+            <button type="submit" class="btn primary" data-confirm="confirm-start-grading">Bắt đầu chấm</button>
+          </form>
+          <th:block th:replace="~{fragments/ui/confirm-dialog :: render('confirm-start-grading','Bắt đầu chấm điểm',|${page.view.classCode} · ${page.view.group.name}|,'Khóa phiên bản cuối kỳ mới nhất làm căn cứ chấm và đóng quyền nộp bài của nhóm.','Bắt đầu chấm')}"></th:block>
+        </div>
+      </section>
+
+      <!-- Trạng thái B/C: Đã có bảng điểm -->
+      <th:block th:if="${page.view.sheet != null}">
+        <th:block th:replace="~{assessment/grading/fragments/grade-matrix :: matrix(${page}, ${gradingPath}, ${display})}"></th:block>
+      </th:block>
+
+      <!-- Lịch sử các lần chốt và trả lại -->
+      <th:block th:if="${!page.view.finalizationHistory.empty}">
+        <th:block th:replace="~{assessment/grading/fragments/finalization-history :: history(${page.view.finalizationHistory}, ${page.view.criteria}, ${display})}"></th:block>
+      </th:block>
+    </div>
+
+    <aside class="stack" aria-label="Thông tin bảng điểm">
+      <section class="card pad stack">
+        <h2>Thông tin chung</h2>
+        <th:block th:replace="~{fragments/ui/detail-list :: render(${page.projectDetails})}"></th:block>
+        <div class="row gap-2">
+          <span class="badge" th:classappend="${page.projectBadge.tone}" th:text="${page.projectBadge.label}"></span>
+          <span th:if="${page.sheetBadge != null}" class="badge" th:classappend="${page.sheetBadge.tone}" th:text="${page.sheetBadge.label}"></span>
+          <span th:if="${page.sheetBadge == null and page.view.project.status.name() != 'NOT_COMPLETED'}" class="badge neutral">Bảng điểm: Chưa có</span>
+        </div>
+      </section>
+
+      <section class="card pad stack" th:unless="${page.view.criteria.empty}">
+        <h2>Tiêu chí và trọng số</h2>
+        <dl class="stack">
+          <div th:each="c : ${page.view.criteria}">
+            <dt th:text="${c.name}"></dt>
+            <dd th:text="|${c.weightPercent.stripTrailingZeros().toPlainString()}%|"></dd>
+          </div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+  <script type="module" th:src="@{/js/assessment/grading-form.js}"></script>
+</article>
+</html>

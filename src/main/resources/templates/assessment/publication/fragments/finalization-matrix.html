@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<section th:fragment="matrix(view)" class="card pad stack">
+  <div class="between flex-wrap gap-2">
+    <h2 th:text="${view.publishedReadOnly ? 'Bảng điểm đã công bố (Lần chốt #' + view.activeSequenceNo + ')' : 'Ma trận điểm lần chốt #' + view.activeSequenceNo}"></h2>
+    <span class="muted">Làm tròn nửa lên (HALF_UP) 2 chữ số sau khi cộng trọng số</span>
+  </div>
+
+  <div class="table-wrap" tabindex="0">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Sinh viên</th>
+          <th th:each="c : ${view.criteria}" th:text="|${c.name} (${c.weightPercent.stripTrailingZeros().toPlainString()}%)|"></th>
+          <th>Tổng kết</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${view.activeRows}">
+          <td>
+            <div th:text="${row.fullName}"></div>
+            <div class="muted" th:text="${row.studentCode}"></div>
+            <span class="badge warning" th:if="${!row.inScope}">Ngoài phạm vi hiện hành</span>
+          </td>
+          <td th:each="c : ${view.criteria}">
+            <div th:text="${row.scoresByCriterionId.get(c.criterionId) != null ? row.scoresByCriterionId.get(c.criterionId).toPlainString() : '—'}"></div>
+            <div class="muted" th:if="${row.enteredByNames.get(c.criterionId) != null}"
+                 th:text="|Nhập: ${row.enteredByNames.get(c.criterionId)}|"></div>
+          </td>
+          <td><strong th:text="${row.weightedTotal != null ? row.weightedTotal.toPlainString() : '—'}"></strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</html>

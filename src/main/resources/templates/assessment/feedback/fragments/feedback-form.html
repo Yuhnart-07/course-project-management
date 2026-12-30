@@ -1,0 +1,13 @@
+<div th:fragment="form(page)" class="stack">
+  <th:block th:replace="~{fragments/form/error-summary :: render(${page.errors})}"></th:block>
+  <form method="post" th:action="@{${feedbackPath}}" class="stack" data-feedback-form novalidate>
+    <input type="hidden" name="assignmentId" th:value="${page.view.currentAssignmentId}">
+    <input type="hidden" name="requestKey" th:value="${page.requestKey}">
+    <th:block th:replace="~{fragments/form/textarea :: render('content','Nội dung nhận xét',${page.formContent},true,'Tối đa 2.000 ký tự. Phản hồi đã lưu không thể sửa hoặc xóa.',${page.contentError})}"></th:block>
+    <p class="muted" id="content-counter" aria-live="polite" data-max="2000">0 / 2.000 ký tự</p>
+    <div class="row">
+      <button type="submit" class="btn primary" data-submit-feedback>Gửi phản hồi</button>
+      <a class="btn secondary" th:href="@{${submissionsPath}}">Quay lại bài nộp</a>
+    </div>
+  </form>
+</div>

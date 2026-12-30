@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page(${tracking.milestone.name},${shell},~{::article})}">
+<article class="stack">
+  <th:block th:if="${classClosed}">
+    <th:block th:replace="~{fragments/ui/page-header :: render(${tracking.milestone.name},|Lớp ${classInfo.code} · ${tracking.milestone.type.name() == 'FINAL' ? 'Báo cáo cuối kỳ' : 'Báo cáo tiến độ'}|,~{})}"></th:block>
+  </th:block>
+  <th:block th:unless="${classClosed}">
+    <th:block th:replace="~{fragments/ui/page-header :: render(${tracking.milestone.name},|Lớp ${classInfo.code} · ${tracking.milestone.type.name() == 'FINAL' ? 'Báo cáo cuối kỳ' : 'Báo cáo tiến độ'}|,~{::#header-actions})}"></th:block>
+  </th:block>
+
+  <div class="grid-3">
+    <th:block th:replace="~{fragments/ui/stat-card :: render('Nộp đúng hạn',${tracking.submittedOnTimeCount},'&#xf00c;','success')}"></th:block>
+    <th:block th:replace="~{fragments/ui/stat-card :: render('Nộp trễ',${tracking.submittedLateCount},'&#xf017;','warning')}"></th:block>
+    <th:block th:replace="~{fragments/ui/stat-card :: render('Chưa nộp',${tracking.missingCount},'&#xf071;','neutral')}"></th:block>
+  </div>
+
+  <section class="card pad stack">
+    <th:block th:replace="~{fragments/ui/section-header :: render('Thông tin lịch chung hiện hành',null,~{})}"></th:block>
+    <dl class="detail-list">
+      <div><dt>Mở nộp</dt><dd th:text="${displayFmt.format(tracking.milestone.opensAt.atZone(zone))}"></dd></div>
+      <div><dt>Hạn gốc / Hiệu lực chung</dt>
+        <dd><span th:text="${displayFmt.format(tracking.milestone.baseDueAt.atZone(zone))}"></span>
+            → <strong th:text="${displayFmt.format(tracking.milestone.effectiveDueAt.atZone(zone))}"></strong></dd>
+      </div>
+      <div><dt>Đóng gốc / Hiệu lực chung</dt>
+        <dd><span th:text="${displayFmt.format(tracking.milestone.baseClosesAt.atZone(zone))}"></span>
+            → <strong th:text="${displayFmt.format(tracking.milestone.effectiveClosesAt.atZone(zone))}"></strong></dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="card">
+    <div class="pad">
+      <th:block th:replace="~{fragments/ui/section-header :: render('Tình trạng nộp theo nhóm','Áp dụng lịch hiệu lực riêng của từng nhóm và phân loại đã ghi tại thời điểm nộp.',~{})}"></th:block>
+    </div>
+    <th:block th:if="${tracking.rows.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có nhóm nào trong lớp','Các nhóm chưa giải tán sẽ hiển thị tại đây.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${tracking.rows.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Tình trạng nộp theo nhóm',~{::#group-head},~{::#group-row},~{},~{})}"></th:block>
+    </th:block>
+  </section>
+
+  <section class="card">
+    <div class="pad">
+      <th:block th:replace="~{fragments/ui/section-header :: render('Lịch sử gia hạn','Tất cả các lần gia hạn đúng hạn và mở rộng nhận bài trễ.',~{})}"></th:block>
+    </div>
+    <th:block th:replace="~{assessment/milestone/fragments/extension-history :: render(${tracking.extensions},${displayFmt},${zone})}"></th:block>
+  </section>
+</article>
+
+<div id="header-actions" class="row">
+  <a class="btn" th:href="@{${basePath + '/' + tracking.milestone.id + '/edit'}}">Sửa mốc</a>
+  <a class="btn primary" th:href="@{${basePath + '/' + tracking.milestone.id + '/extend'}}">Gia hạn</a>
+</div>
+
+<table hidden>
+  <thead>
+    <tr id="group-head">
+      <th scope="col">Nhóm</th>
+      <th scope="col">Hạn hiệu lực</th>
+      <th scope="col">Đóng hiệu lực</th>
+      <th scope="col">Phiên bản mới nhất</th>
+      <th scope="col">Thời điểm nộp</th>
+      <th scope="col">Phân loại</th>
+      <th scope="col">Lưu ý</th>
+      <th scope="col">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="group-row" th:each="r : ${tracking.rows}" th:attr="id=null">
+      <td th:text="${r.groupName}"></td>
+      <td th:text="${displayFmt.format(r.effectiveSchedule.dueAt.atZone(zone))}"></td>
+      <td th:text="${displayFmt.format(r.effectiveSchedule.closesAt.atZone(zone))}"></td>
+      <td th:text="${r.latestVersionNo != null ? 'v' + r.latestVersionNo : '—'}"></td>
+      <td th:text="${r.latestSubmittedAt != null ? displayFmt.format(r.latestSubmittedAt.atZone(zone)) : '—'}"></td>
+      <td>
+        <span class="badge" th:classappend="${r.statusTone}" th:text="${r.statusLabel}"></span>
+      </td>
+      <td>
+        <span class="badge neutral" th:if="${r.gradingLocked}">Đã khóa chấm</span>
+        <span class="badge danger" th:if="${r.hasOpenOpportunityException}">Chờ xác minh lịch</span>
+      </td>
+      <td>
+        <a class="btn" th:if="${!classClosed && !r.gradingLocked && r.hasOpenOpportunityException
+                && (r.projectStatus.name() == 'IN_PROGRESS' || r.projectStatus.name() == 'FINAL_SUBMITTED')}"
+           th:href="@{${basePath + '/' + tracking.milestone.id + '/projects/' + r.projectId + '/verify-opportunity'}}">Xác minh lịch hiện hành</a>
+        <a class="btn" th:if="${!classClosed && !r.gradingLocked}"
+           th:href="@{${basePath + '/' + tracking.milestone.id + '/extend'}(projectId=${r.projectId})}">Gia hạn riêng</a>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</html>

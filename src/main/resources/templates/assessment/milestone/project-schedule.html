@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Mốc nộp của nhóm',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Mốc nộp của nhóm',|Lớp ${view.classCode} · Lịch hiệu lực đã bao gồm gia hạn áp dụng (UTC+7)|,~{})}"></th:block>
+  <a th:if="${submissionAvailable}" th:href="@{/projects/{id}/submissions(id=${view.projectId})}">Xem bài nộp</a>
+
+  <section class="card">
+    <th:block th:if="${view.milestones.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có mốc nộp nào','Giảng viên phụ trách lớp chưa cấu hình lịch nộp.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${view.milestones.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh sách mốc nộp của nhóm',~{::#stud-head},~{::#stud-row},~{},~{})}"></th:block>
+    </th:block>
+  </section>
+
+  <section class="card" th:if="${!view.applicableExtensions.empty}">
+    <div class="pad">
+      <th:block th:replace="~{fragments/ui/section-header :: render('Lịch sử gia hạn áp dụng cho nhóm',null,~{})}"></th:block>
+    </div>
+    <th:block th:replace="~{assessment/milestone/fragments/extension-history :: render(${view.applicableExtensions},${displayFmt},${zone})}"></th:block>
+  </section>
+</article>
+
+<table hidden>
+  <thead>
+    <tr id="stud-head">
+      <th scope="col">Tên mốc</th>
+      <th scope="col">Loại</th>
+      <th scope="col">Mở nộp</th>
+      <th scope="col">Hạn đúng hạn</th>
+      <th scope="col">Đóng nhận bài</th>
+      <th scope="col">Tình trạng</th>
+      <th scope="col">Bài nộp gần nhất</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="stud-row" th:each="m : ${view.milestones}" th:attr="id=null">
+      <td>
+        <span th:text="${m.name}"></span>
+        <span class="badge information" th:if="${m.extended}">Đã gia hạn</span>
+      </td>
+      <td th:text="${m.type.name() == 'FINAL' ? 'Cuối kỳ' : 'Tiến độ'}"></td>
+      <td th:text="${displayFmt.format(m.effectiveSchedule.opensAt.atZone(zone))}"></td>
+      <td th:text="${displayFmt.format(m.effectiveSchedule.dueAt.atZone(zone))}"></td>
+      <td th:text="${displayFmt.format(m.effectiveSchedule.closesAt.atZone(zone))}"></td>
+      <td><span class="badge" th:classappend="${m.windowTone}" th:text="${m.windowLabel}"></span></td>
+      <td>
+        <span th:if="${m.latestVersionNo == null}">Chưa nộp</span>
+        <span th:if="${m.latestVersionNo != null}"
+              th:text="|v${m.latestVersionNo} · ${m.latestIsLate ? 'Trễ' : 'Đúng hạn'}|"></span>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</html>

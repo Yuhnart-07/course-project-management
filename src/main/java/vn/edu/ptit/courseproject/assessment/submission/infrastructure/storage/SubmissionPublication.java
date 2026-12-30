@@ -40,7 +40,16 @@ public final class SubmissionPublication {
                     .digest(idempotencyKey.getBytes(StandardCharsets.UTF_8)));
         }
 
+        String scope() {
+            return scopeDigest(actor, operation, keyDigest());
+        }
+
         @Override public String toString() { return "Submission request"; }
+    }
+
+    private static String scopeDigest(long actor, String operation, String keyDigest) {
+        var identity = actor + ":" + operation.length() + ":" + operation + ":" + keyDigest;
+        return HexFormat.of().formatHex(LocalSubmissionStorage.sha256().digest(identity.getBytes(StandardCharsets.UTF_8)));
     }
 
     private record Evidence(String xid, long actor, String operation, String keyDigest,
@@ -75,7 +84,14 @@ public final class SubmissionPublication {
         var evidence = new Evidence(xid, request.actor(), request.operation(), request.keyDigest(),
                 request.requestHash(), file.checksumSha256());
         try {
-            evidence.write(storage.path(key, ".pending"));
+            if (request.idempotencyKey().startsWith("v2.")) {
+                Path draft = storage.path(key, ".evidence");
+                evidence.write(draft);
+                Files.createLink(draft.resolveSibling(request.scope() + "." + key + ".pending-v2"), draft);
+                Files.delete(draft);
+            } else {
+                evidence.write(storage.path(key, ".pending"));
+            }
         } catch (IOException ex) {
             throw LocalSubmissionStorage.failed();
         }
@@ -85,7 +101,7 @@ public final class SubmissionPublication {
                 Result result = recover(key);
                 if (result == Result.PENDING || (status == STATUS_COMMITTED && result != Result.REFERENCED)
                         || (status == STATUS_ROLLED_BACK && result != Result.REMOVED)) {
-                    LOG.warn("Check submission publication key={} transactionStatus={}", key, status);
+                    LOG.warn("Check submission publication transactionStatus={}", status);
                 }
             }
         });
@@ -95,11 +111,56 @@ public final class SubmissionPublication {
         return file;
     }
 
+    /** Refuse a new write while an earlier attempt with this key has an unverified outcome. */
+    public synchronized void requireResolved(Request request) {
+        // Called under the request lock. There is usually no pending evidence to examine.
+        Path probe = storage.pathForPendingScan();
+        boolean scoped = request.idempotencyKey().startsWith("v2.");
+        String pattern = scoped ? request.scope() + ".*.pending-v2" : "*.pending";
+        try {
+            if (scoped && SubmissionPendingEvidence.unique(probe, pattern).isEmpty()) return;
+        } catch (IOException failure) {
+            throw LocalSubmissionStorage.failed();
+        }
+        try (var markers = Files.newDirectoryStream(probe, pattern)) {
+            for (Path marker : markers) {
+                if (Files.notExists(marker, NOFOLLOW_LINKS)) {
+                    continue;
+                }
+                Evidence evidence = Evidence.read(marker);
+                if (scoped && !request.scope().equals(scopeDigest(evidence.actor(), evidence.operation(), evidence.keyDigest()))) {
+                    throw LocalSubmissionStorage.failed();
+                }
+                if (evidence.actor() == request.actor() && evidence.operation().equals(request.operation())
+                        && evidence.keyDigest().equals(request.keyDigest())) {
+                    String name = marker.getFileName().toString();
+                    String key = scoped ? name.substring(request.scope().length() + 1, name.length() - ".pending-v2".length())
+                            : name.substring(0, name.length() - ".pending".length());
+                    Result result = recover(key);
+                    if (result != Result.REMOVED) {
+                        throw LocalSubmissionStorage.failed();
+                    }
+                }
+            }
+        } catch (IOException failure) {
+            throw LocalSubmissionStorage.failed();
+        }
+    }
+
     /** Safe to invoke with the UUID from a .pending marker after a restart. */
     public synchronized Result recover(String key) {
         try {
             Path marker = storage.path(key, ".pending");
+            var candidate = SubmissionPendingEvidence.unique(marker.getParent(), "*." + key + ".pending-v2");
+            if (candidate.isPresent()) {
+                if (!Files.notExists(marker, NOFOLLOW_LINKS)) return Result.PENDING;
+                marker = candidate.get();
+            }
             Evidence evidence = Evidence.read(marker);
+            if (marker.toString().endsWith(".pending-v2") && !marker.getFileName().toString().equals(
+                    scopeDigest(evidence.actor(), evidence.operation(), evidence.keyDigest()) + "." + key + ".pending-v2")) {
+                return Result.PENDING;
+            }
             Result result = independent.execute(tx -> inspect(key, evidence));
             if (result == null || result == Result.PENDING) return Result.PENDING;
             Path file = storage.path(key, "");

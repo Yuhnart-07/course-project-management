@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Kiểm tra bảng điểm',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render(${page.view.group.name},|Lớp ${page.view.classInfo.code} · Kiểm tra và công bố bảng điểm|,~{::headerActions})}">
+    <div th:fragment="headerActions" class="row gap-2">
+      <a class="btn" th:href="@{/publications}">Quay lại danh sách</a>
+    </div>
+  </th:block>
+
+  <div class="alert success" th:if="${page.successMessage != null}" role="status">
+    <span th:text="${page.successMessage}"></span>
+  </div>
+  <div class="alert danger" th:if="${page.errorBanner != null}" role="alert">
+    <span th:text="${page.errorBanner}"></span>
+  </div>
+  <th:block th:if="${!page.fieldErrors.empty}">
+    <th:block th:replace="~{fragments/form/error-summary :: render(${page.fieldErrors})}"></th:block>
+  </th:block>
+
+  <div class="alert information" th:if="${page.view.publishedReadOnly}" role="status">
+    <span>Bảng điểm đã công bố và lưu bất biến trong hệ thống — chế độ chỉ đọc.</span>
+  </div>
+  <div class="alert warning" th:if="${page.view.returnedDraftOnly}" role="status">
+    <span>Bảng điểm đang ở trạng thái Nháp sau khi trả lại — tuyệt đối không hiển thị điểm nháp đang sửa. Dưới đây chỉ là lịch sử các lần chốt trước đó và lý do trả lại.</span>
+  </div>
+  <div class="alert warning" th:if="${page.view.actionBlocker != null and !page.view.returnedDraftOnly and !page.view.publishedReadOnly}" role="alert">
+    <span th:text="${page.view.actionBlocker}"></span>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+    <div class="stack">
+      <th:block th:if="${!page.view.returnedDraftOnly}">
+        <th:block th:replace="~{assessment/publication/fragments/verification-summary :: section(${page.view}, ${display})}"></th:block>
+        <th:block th:replace="~{assessment/publication/fragments/finalization-matrix :: matrix(${page.view})}"></th:block>
+      </th:block>
+
+      <th:block th:if="${page.view.canDecide}">
+        <th:block th:replace="~{assessment/publication/fragments/decision-forms :: forms(${page}, ${detailPath})}"></th:block>
+      </th:block>
+
+      <th:block th:if="${!page.view.history.empty}">
+        <th:block th:replace="~{assessment/publication/fragments/publication-history :: history(${page.view.history}, ${page.view.criteria}, ${display})}"></th:block>
+      </th:block>
+    </div>
+
+    <aside class="stack" aria-label="Thông tin hồ sơ và bảng điểm">
+      <section class="card pad stack">
+        <h2>Thông tin chung</h2>
+        <th:block th:replace="~{fragments/ui/detail-list :: render(${page.projectDetails})}"></th:block>
+        <div class="row gap-2 flex-wrap">
+          <span class="badge" th:classappend="${page.projectBadge.tone}" th:text="${page.projectBadge.label}"></span>
+          <span class="badge" th:classappend="${page.sheetBadge.tone}" th:text="${page.sheetBadge.label}"></span>
+        </div>
+      </section>
+
+      <section class="card pad stack" th:unless="${page.view.criteria.empty}">
+        <h2>Trọng số đã khóa</h2>
+        <dl class="stack">
+          <div th:each="c : ${page.view.criteria}">
+            <dt th:text="${c.name}"></dt>
+            <dd th:text="|${c.weightPercent.stripTrailingZeros().toPlainString()}%|"></dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="card pad stack" th:if="${page.view.lockedSubmission != null}">
+        <h2>Báo cáo cuối kỳ đã khóa</h2>
+        <p class="muted">Phòng Giáo vụ đối chiếu siêu dữ liệu bằng chứng; quyền tải tệp nhị phân thuộc GVHD và thành viên nhóm.</p>
+        <dl class="stack">
+          <div><dt>Phiên bản</dt><dd th:text="|v${page.view.lockedSubmission.versionNo} (#${page.view.lockedSubmission.submissionId})|"></dd></div>
+          <div><dt>Người nộp</dt><dd th:text="${page.view.lockedSubmission.submittedByName}"></dd></div>
+          <div><dt>Thời điểm nộp</dt><dd th:text="|${display.format(page.view.lockedSubmission.submittedAt)} (UTC+7)|"></dd></div>
+          <div><dt>Giờ đóng hiệu lực</dt><dd th:text="|${display.format(page.view.lockedSubmission.effectiveClosesAt)} (UTC+7)|"></dd></div>
+          <div>
+            <dt>Phân loại lúc nộp</dt>
+            <dd><span class="badge" th:classappend="${page.view.lockedSubmission.late ? 'warning' : 'success'}"
+                      th:text="${page.view.lockedSubmission.late ? 'Nộp trễ (không trừ điểm)' : 'Đúng hạn'}"></span></dd>
+          </div>
+          <div><dt>Tên tệp gốc</dt><dd class="break-words" th:text="${page.view.lockedSubmission.originalFilename}"></dd></div>
+          <div><dt>Định dạng & dung lượng</dt><dd th:text="|${page.view.lockedSubmission.mediaType} · ${page.view.lockedSubmission.sizeBytes} byte|"></dd></div>
+          <div><dt>SHA-256 rút gọn</dt><dd th:text="${page.view.lockedSubmission.checksumShort}"></dd></div>
+          <div th:if="${page.view.lockedSubmission.description != null and !page.view.lockedSubmission.description.isBlank()}">
+            <dt>Mô tả</dt><dd class="whitespace-pre-wrap break-words" th:text="${page.view.lockedSubmission.description}"></dd>
+          </div>
+          <div th:if="${page.view.lockedSubmission.repositoryUrl != null and !page.view.lockedSubmission.repositoryUrl.isBlank()}">
+            <dt>Kho mã nguồn</dt><dd class="break-words" th:text="${page.view.lockedSubmission.repositoryUrl}"></dd>
+          </div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+  <script type="module" th:src="@{/js/assessment/publication-form.js}"></script>
+</article>
+</html>

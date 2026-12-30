@@ -1,6 +1,8 @@
 package vn.edu.ptit.courseproject.assessment.submission.infrastructure.storage;
 
 import java.io.*;
+import java.nio.channels.Channels;
+import java.nio.channels.FileChannel;
 import java.nio.file.*;
 import java.security.*;
 import java.util.*;
@@ -79,6 +81,14 @@ public final class LocalSubmissionStorage {
             throw failed();
         }
         return directory(suffix.isEmpty() ? "submissions" : "temporary").resolve(key + suffix);
+    }
+
+    Path pathForPendingScan() {
+        try {
+            return directory("temporary");
+        } catch (IOException failure) {
+            throw failed();
+        }
     }
 
     public StagedFile stage(InputStream source, String name) {
@@ -171,7 +181,7 @@ public final class LocalSubmissionStorage {
         try {
             Files.deleteIfExists(path(key, ".part"));
         } catch (IOException | ContractException ex) {
-            LOG.warn("Temporary file cleanup pending key={}", key);
+            LOG.warn("Temporary file cleanup pending");
         }
     }
 
@@ -181,6 +191,48 @@ public final class LocalSubmissionStorage {
             if (!Files.isRegularFile(file, NOFOLLOW_LINKS) || !file.toRealPath().equals(file)) throw failed();
             return Files.newInputStream(file, NOFOLLOW_LINKS);
         } catch (IOException ex) {
+            throw failed();
+        }
+    }
+
+    public void verify(String key, long size, String checksum) {
+        try (InputStream input = openVerified(key, size, checksum)) {
+            // The verified stream is needed only for downloads.
+        } catch (IOException failure) {
+            throw failed();
+        }
+    }
+
+    public InputStream openVerified(String key, long size, String checksum) {
+        try {
+            Path file = path(key, "");
+            if (size < 1 || size > LIMIT || !Files.isRegularFile(file, NOFOLLOW_LINKS)
+                    || !file.toRealPath().equals(file)) {
+                throw failed();
+            }
+            FileChannel channel = FileChannel.open(file, StandardOpenOption.READ, NOFOLLOW_LINKS);
+            try {
+                var digest = sha256();
+                var input = Channels.newInputStream(channel);
+                byte[] buffer = new byte[16384];
+                long read = 0;
+                for (int count; (count = input.read(buffer)) != -1;) {
+                    read += count;
+                    if (read > size) {
+                        throw failed();
+                    }
+                    digest.update(buffer, 0, count);
+                }
+                if (read != size || !HexFormat.of().formatHex(digest.digest()).equals(checksum)) {
+                    throw failed();
+                }
+                channel.position(0);
+                return input;
+            } catch (IOException | RuntimeException failure) {
+                channel.close();
+                throw failure;
+            }
+        } catch (IOException failure) {
             throw failed();
         }
     }

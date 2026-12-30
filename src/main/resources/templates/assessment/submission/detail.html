@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Bài nộp',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Bài nộp',${page.history.groupName},~{})}"></th:block>
+  <nav th:replace="~{fragments/ui/tabs :: render(${submissionTabs},${submissionPath})}"></nav>
+  <div class="alert success" th:if="${page.received != null}" role="status">
+    <th:block th:each="row : ${page.milestones}" th:if="${row.history.schedule.milestoneId == page.received.receipt.milestoneId}">
+      <span th:text="|Đã tiếp nhận phiên bản ${page.received.receipt.version} · ${row.history.name} · ${page.received.filename} · ${display.format(page.received.receipt.submittedAt)} (giờ Việt Nam).|"></span>
+      <span th:if="${page.received.receipt.version != row.history.currentVersion}" th:text="|Phiên bản mới nhất của mốc là v${row.history.currentVersion}.|"></span>
+    </th:block>
+  </div>
+  <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+    <div class="stack">
+      <th:block th:if="${page.milestones.empty}">
+        <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có mốc nộp',null,~{})}"></th:block>
+      </th:block>
+      <section class="card stack pad" th:each="row : ${page.milestones}">
+        <h2 th:text="${row.history.name}"></h2>
+        <p th:text="${row.history.schedule.milestoneType.name() == 'FINAL' ? 'Cuối kỳ' : 'Tiến độ'}"></p>
+        <p class="badge information" th:text="${row.window}"></p>
+        <th:block th:replace="~{assessment/submission/fragments/version-history :: versions(${row.history.versions})}"></th:block>
+        <th:block th:if="${row.requestKey != null}">
+          <th:block th:replace="~{assessment/submission/fragments/submission-form :: form(${row})}"></th:block>
+        </th:block>
+      </section>
+    </div>
+    <aside class="stack" aria-label="Thông tin đồ án và lịch nộp">
+      <section class="card stack pad">
+        <h2>Đồ án</h2>
+        <dl class="stack">
+          <div><dt>Lớp</dt><dd th:text="${page.history.classCode}"></dd></div>
+          <div><dt>Trạng thái hồ sơ</dt><dd><span th:replace="~{fragments/ui/badge :: render(${projectBadge})}"></span></dd></div>
+          <div><dt>Giảng viên hướng dẫn</dt><dd th:text="${page.history.advisor ?: 'Chưa có giảng viên hướng dẫn'}"></dd></div>
+        </dl>
+
+      </section>
+      <section class="card stack pad" th:unless="${page.milestones.empty}">
+        <h2>Lịch hiệu lực</h2>
+        <p>Giờ Việt Nam (UTC+7)</p>
+        <div th:each="row : ${page.milestones}">
+          <h3 th:text="${row.history.name}"></h3>
+          <dl>
+            <div><dt>Mở nộp</dt><dd th:text="${display.format(row.history.schedule.opensAt)}"></dd></div>
+            <div><dt>Hạn đúng hạn</dt><dd th:text="${display.format(row.history.schedule.dueAt)}"></dd></div>
+            <div><dt>Đóng nhận</dt><dd th:text="${display.format(row.history.schedule.closesAt)}"></dd></div>
+          </dl>
+        </div>
+      </section>
+      <section class="card stack pad" th:unless="${page.history.extensions.empty}">
+        <h2>Lịch sử gia hạn</h2>
+        <details th:each="extension : ${page.history.extensions}">
+          <summary th:text="|${extension.milestoneName} · ${display.format(extension.changedAt)}|"></summary>
+          <p th:text="|${extension.classWide ? 'Toàn lớp' : 'Riêng nhóm'} · ${extension.author}|"></p>
+          <p th:text="|Hạn đúng hạn ${display.format(extension.dueBefore)} → ${display.format(extension.dueAfter)}|"></p>
+          <p th:text="|Đóng nhận ${display.format(extension.closesBefore)} → ${display.format(extension.closesAfter)}|"></p>
+          <p class="break-words" th:text="${extension.reason}"></p>
+        </details>
+      </section>
+    </aside>
+  </div>
+  <script type="module" th:src="@{/js/assessment/submission-form.js}"></script>
+</article>
+</html>

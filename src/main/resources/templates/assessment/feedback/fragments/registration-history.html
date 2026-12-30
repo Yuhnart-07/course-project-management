@@ -1,0 +1,33 @@
+<div th:fragment="history(historyPage, paging)" class="stack">
+  <th:block th:if="${historyPage.items.empty}">
+    <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có lịch sử đăng ký','Hồ sơ này chưa có bản sao lần gửi đăng ký nào.',~{})}"></th:block>
+  </th:block>
+  <div th:unless="${historyPage.items.empty}" class="stack">
+    <article th:each="item : ${historyPage.items}" class="card pad stack">
+      <header class="between">
+        <strong th:text="|Lần gửi #${item.revisionNo} · ${item.snapshot.title}|"></strong>
+        <span class="muted" th:text="|${display.format(item.submittedAt)} (UTC+7)|"></span>
+      </header>
+      <p class="whitespace-pre-wrap break-words" th:text="${item.snapshot.description}"></p>
+      <p class="muted" th:if="${item.effectiveDueAt != null}"
+         th:text="|Hạn gửi lại hiệu lực: ${display.format(item.effectiveDueAt)} (UTC+7)|"></p>
+      <div th:unless="${item.decisions.empty}" class="stack">
+        <h3>Quyết định xét duyệt</h3>
+        <div th:each="decision : ${item.decisions}" class="stack">
+          <div class="row">
+            <span class="badge"
+                  th:classappend="${decision.decision.name() == 'APPROVED' ? 'success' : (decision.decision.name() == 'REVISION_REQUIRED' ? 'warning' : 'danger')}"
+                  th:text="${decision.decision.name() == 'APPROVED' ? 'Đã duyệt' : (decision.decision.name() == 'REVISION_REQUIRED' ? 'Yêu cầu sửa' : 'Từ chối')}"></span>
+            <span class="muted" th:text="|${display.format(decision.decidedAt)} (UTC+7)|"></span>
+          </div>
+          <p th:if="${decision.reason != null}" class="whitespace-pre-wrap break-words" th:text="${decision.reason}"></p>
+          <p th:if="${decision.notifiedAt != null}" class="muted"
+             th:text="|Thông báo lúc ${display.format(decision.notifiedAt)} (UTC+7)|"></p>
+          <p th:if="${decision.resubmitDueAt != null}" class="muted"
+             th:text="|Hạn gửi lại: ${display.format(decision.resubmitDueAt)} (UTC+7)|"></p>
+        </div>
+      </div>
+    </article>
+    <th:block th:replace="~{fragments/ui/pagination :: render(${paging})}"></th:block>
+  </div>
+</div>
