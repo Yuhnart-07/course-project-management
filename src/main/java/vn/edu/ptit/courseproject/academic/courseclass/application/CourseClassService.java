@@ -1,12 +1,15 @@
 package vn.edu.ptit.courseproject.academic.courseclass.application;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
+import vn.edu.ptit.courseproject.academic.audit.application.AcademicJson;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +19,14 @@ import vn.edu.ptit.courseproject.academic.audit.application.DatabaseAuditLogWrit
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AuditEvent;
 import vn.edu.ptit.courseproject.academic.contracts.dto.ClassStatus;
+import vn.edu.ptit.courseproject.academic.contracts.dto.CriterionCode;
 import vn.edu.ptit.courseproject.academic.course.domain.Course;
 import vn.edu.ptit.courseproject.academic.course.domain.CourseRepository;
 import vn.edu.ptit.courseproject.academic.courseclass.application.dto.CourseClassCommand;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassRepository;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary;
+import vn.edu.ptit.courseproject.academic.rubric.domain.RubricPolicy;
+import vn.edu.ptit.courseproject.academic.rubric.domain.RubricRepository;
 import vn.edu.ptit.courseproject.academic.semester.domain.SemesterRepository;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
 import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
@@ -37,6 +43,7 @@ public class CourseClassService {
     private final CourseClassRepository repository;
     private final CourseRepository courseRepository;
     private final SemesterRepository semesterRepository;
+    private final RubricRepository rubricRepository;
     private final AccountManagementService accountService;
     private final ServerTime serverTime;
     private final DatabaseAuditLogWriter auditLogWriter;
@@ -45,12 +52,14 @@ public class CourseClassService {
             CourseClassRepository repository,
             CourseRepository courseRepository,
             SemesterRepository semesterRepository,
+            RubricRepository rubricRepository,
             AccountManagementService accountService,
             ServerTime serverTime,
             DatabaseAuditLogWriter auditLogWriter) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.courseRepository = Objects.requireNonNull(courseRepository, "courseRepository");
         this.semesterRepository = Objects.requireNonNull(semesterRepository, "semesterRepository");
+        this.rubricRepository = Objects.requireNonNull(rubricRepository, "rubricRepository");
         this.accountService = Objects.requireNonNull(accountService, "accountService");
         this.serverTime = Objects.requireNonNull(serverTime, "serverTime");
         this.auditLogWriter = Objects.requireNonNull(auditLogWriter, "auditLogWriter");
@@ -65,7 +74,11 @@ public class CourseClassService {
     public PageResult<CourseClassSummary> list(@Nullable Long semesterId, PageRequest page) {
         requireAdmin();
         long total = repository.count(semesterId);
-        var items = repository.findPage(semesterId, page.size(), page.page() * page.size());
+        long offset = (long) page.page() * page.size();
+        if (offset < 0 || offset > Integer.MAX_VALUE) {
+            return new PageResult<>(List.of(), total);
+        }
+        var items = repository.findPage(semesterId, page.size(), (int) offset);
         return new PageResult<>(items, total);
     }
 
@@ -113,8 +126,13 @@ public class CourseClassService {
         Long id = repository.insert(code, Objects.requireNonNull(command.courseId()),
                 Objects.requireNonNull(command.semesterId()), now);
 
-        String details = "{\"code\":\"" + escapeJson(code)
-                + "\",\"courseId\":" + command.courseId()
+        // BR15: khởi tạo khung rubric mặc định 20% / 50% / 30% cho lớp mới.
+        rubricRepository.upsertCriterion(id, CriterionCode.PROGRESS, RubricPolicy.defaultName(CriterionCode.PROGRESS), new BigDecimal("20.00"), now);
+        rubricRepository.upsertCriterion(id, CriterionCode.PRODUCT, RubricPolicy.defaultName(CriterionCode.PRODUCT), new BigDecimal("50.00"), now);
+        rubricRepository.upsertCriterion(id, CriterionCode.REPORT, RubricPolicy.defaultName(CriterionCode.REPORT), new BigDecimal("30.00"), now);
+
+        String details = "{\"code\":" + AcademicJson.quote(code)
+                + ",\"courseId\":" + command.courseId()
                 + ",\"semesterId\":" + command.semesterId() + "}";
         auditLogWriter.record(new AuditEvent(
                 "CREATE_CLASS",
@@ -167,6 +185,13 @@ public class CourseClassService {
             } else {
                 targetSemesterId = command.semesterId();
             }
+        } else {
+            if (command.courseId() != null && !command.courseId().equals(existing.courseId())) {
+                errors.put("courseId", "Không thể thay đổi môn học khi lớp đã kích hoạt.");
+            }
+            if (command.semesterId() != null && !command.semesterId().equals(existing.semesterId())) {
+                errors.put("semesterId", "Không thể thay đổi học kỳ khi lớp đã kích hoạt.");
+            }
         }
 
         if (!errors.isEmpty()) {
@@ -176,11 +201,11 @@ public class CourseClassService {
         Instant now = serverTime.now();
         repository.update(id, code, targetCourseId, targetSemesterId, now);
 
-        String details = "{\"before\":{\"code\":\"" + escapeJson(existing.code())
-                + "\",\"courseId\":" + existing.courseId()
+        String details = "{\"before\":{\"code\":" + AcademicJson.quote(existing.code())
+                + ",\"courseId\":" + existing.courseId()
                 + ",\"semesterId\":" + existing.semesterId()
-                + "},\"after\":{\"code\":\"" + escapeJson(code)
-                + "\",\"courseId\":" + targetCourseId
+                + "},\"after\":{\"code\":" + AcademicJson.quote(code)
+                + ",\"courseId\":" + targetCourseId
                 + ",\"semesterId\":" + targetSemesterId + "}}";
         auditLogWriter.record(new AuditEvent(
                 "UPDATE_CLASS",
@@ -190,9 +215,5 @@ public class CourseClassService {
                 existing.status().name(),
                 null,
                 details));
-    }
-
-    private static String escapeJson(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }

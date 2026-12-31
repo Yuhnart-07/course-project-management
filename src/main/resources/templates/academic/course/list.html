@@ -34,7 +34,8 @@
       </td>
       <td class="row">
         <a class="btn" th:href="@{${basePath + '/' + course.id + '/edit'}}">Sửa</a>
-        <form th:if="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/deactivate'}}">
+        <form th:if="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/deactivate'}}"
+              onsubmit="return confirm('Xác nhận ngừng sử dụng môn học này?');">
           <button class="btn danger" type="submit">Ngừng sử dụng</button>
         </form>
         <form th:unless="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/activate'}}">

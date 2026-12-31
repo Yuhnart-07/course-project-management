@@ -114,6 +114,12 @@ class AuthenticationIntegrationTest {
         assertThat(normal.principal()).isNotNull();
         assertThat(normal.principal().userId()).isEqualTo(studentId);
 
+        // H-03: Case-insensitive username login
+        var upperCase = authenticationService.authenticate("SV01", INITIAL_PASSWORD);
+        assertThat(upperCase.authenticated()).isTrue();
+        assertThat(upperCase.principal()).isNotNull();
+        assertThat(upperCase.principal().userId()).isEqualTo(studentId);
+
         var temporary = authenticationService.authenticate("sv09", INITIAL_PASSWORD);
         assertThat(temporary.authenticated()).isTrue();
         assertThat(temporary.mustChangePassword()).isTrue();

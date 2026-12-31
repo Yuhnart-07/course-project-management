@@ -11,14 +11,16 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Conditional;
+import vn.edu.ptit.courseproject.academic.audit.application.AcademicJson;
+import vn.edu.ptit.courseproject.academic.audit.application.SystemAuditContext;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.courseproject.academic.account.application.AccountManagementService;
 import vn.edu.ptit.courseproject.academic.account.application.dto.FieldValidationException;
 import vn.edu.ptit.courseproject.academic.audit.application.DatabaseAuditLogWriter;
+import vn.edu.ptit.courseproject.academic.authentication.application.AcademicActorGuard;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
-import vn.edu.ptit.courseproject.academic.authentication.domain.AuthAccountRepository;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AuditEvent;
 import vn.edu.ptit.courseproject.academic.contracts.dto.ClassStatus;
 import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
@@ -34,6 +36,7 @@ import vn.edu.ptit.courseproject.academic.lecturer.domain.LecturerAllocationRepo
 import vn.edu.ptit.courseproject.academic.rubric.domain.RubricCriterionRecord;
 import vn.edu.ptit.courseproject.academic.rubric.domain.RubricPolicy;
 import vn.edu.ptit.courseproject.academic.rubric.domain.RubricRepository;
+import vn.edu.ptit.courseproject.assessment.contracts.dto.GradeSheetStatus;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.GradingSummary;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.ProposedPlan;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.ScheduleCheck;
@@ -45,6 +48,7 @@ import vn.edu.ptit.courseproject.registration.contracts.dto.ClosureReadiness;
 import vn.edu.ptit.courseproject.registration.contracts.dto.EnrollmentSummary;
 import vn.edu.ptit.courseproject.registration.contracts.dto.Evidence;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ExceptionSummary;
+import vn.edu.ptit.courseproject.registration.contracts.dto.ExceptionType;
 import vn.edu.ptit.courseproject.registration.contracts.dto.Scope;
 import vn.edu.ptit.courseproject.registration.contracts.query.AssignmentQuery;
 import vn.edu.ptit.courseproject.registration.contracts.query.BusinessExceptionQuery;
@@ -53,7 +57,6 @@ import vn.edu.ptit.courseproject.registration.contracts.query.ProjectQuery;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
 import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
 import vn.edu.ptit.courseproject.shared.pagination.ReportFilter;
-import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 import vn.edu.ptit.courseproject.shared.time.ServerTime;
 
 @NullMarked
@@ -66,8 +69,7 @@ public class ClassLifecycleService {
     private final RubricRepository rubricRepository;
     private final LecturerAllocationRepository lecturerRepository;
     private final AccountManagementService accountService;
-    private final AuthAccountRepository authAccountRepository;
-    private final CurrentUser currentUser;
+    private final AcademicActorGuard actorGuard;
     private final ServerTime serverTime;
     private final DatabaseAuditLogWriter auditLogWriter;
     private final ObjectProvider<EnrollmentQuery> enrollmentQueryProvider;
@@ -83,8 +85,7 @@ public class ClassLifecycleService {
             RubricRepository rubricRepository,
             LecturerAllocationRepository lecturerRepository,
             AccountManagementService accountService,
-            AuthAccountRepository authAccountRepository,
-            CurrentUser currentUser,
+            AcademicActorGuard actorGuard,
             ServerTime serverTime,
             DatabaseAuditLogWriter auditLogWriter,
             ObjectProvider<EnrollmentQuery> enrollmentQueryProvider,
@@ -98,8 +99,7 @@ public class ClassLifecycleService {
         this.rubricRepository = Objects.requireNonNull(rubricRepository, "rubricRepository");
         this.lecturerRepository = Objects.requireNonNull(lecturerRepository, "lecturerRepository");
         this.accountService = Objects.requireNonNull(accountService, "accountService");
-        this.authAccountRepository = Objects.requireNonNull(authAccountRepository, "authAccountRepository");
-        this.currentUser = Objects.requireNonNull(currentUser, "currentUser");
+        this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
         this.serverTime = Objects.requireNonNull(serverTime, "serverTime");
         this.auditLogWriter = Objects.requireNonNull(auditLogWriter, "auditLogWriter");
         this.enrollmentQueryProvider = Objects.requireNonNull(enrollmentQueryProvider, "enrollmentQueryProvider");
@@ -172,22 +172,31 @@ public class ClassLifecycleService {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
 
+        // C-02: GV phụ trách không được tự sửa biên kế hoạch lớp (plan_starts_at/plan_ends_at chỉ do Phòng Giáo vụ điều chỉnh qua UC-059)
+        if ((command.planStartsAt() != null && !Objects.equals(command.planStartsAt(), existing.planStartsAt()))
+                || (command.planEndsAt() != null && !Objects.equals(command.planEndsAt(), existing.planEndsAt()))) {
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
+        }
+
         int targetMin = command.minMembers() != null ? command.minMembers() : existing.minMembers();
         int targetMax = command.maxMembers() != null ? command.maxMembers() : existing.maxMembers();
         Instant opensAt = command.registrationOpensAt() != null ? command.registrationOpensAt() : existing.registrationOpensAt();
         Instant dueAt = command.registrationDueAt() != null ? command.registrationDueAt() : existing.registrationDueAt();
         Instant resubAt = command.resubmissionDueAt() != null ? command.resubmissionDueAt() : existing.resubmissionDueAt();
         Instant reviewAt = command.reviewDueAt() != null ? command.reviewDueAt() : existing.reviewDueAt();
-        Instant planStart = command.planStartsAt() != null ? command.planStartsAt() : existing.planStartsAt();
-        Instant planEnd = command.planEndsAt() != null ? command.planEndsAt() : existing.planEndsAt();
+        Instant planStart = existing.planStartsAt();
+        Instant planEnd = existing.planEndsAt();
         Duration resendDuration = command.resendDuration() != null ? command.resendDuration() : existing.resendDuration();
 
-        // AT18.2: Sau khi đã mở đăng ký thực tế, khóa sĩ số và lịch mở lần đầu
+        // C-02 & AT18.2: Sau khi đã mở đăng ký thực tế, khóa toàn bộ sĩ số và 4 mốc lịch đăng ký + thời lượng gửi lại
         if (existing.registrationActualOpenAt() != null) {
             if (targetMin != existing.minMembers()
                     || targetMax != existing.maxMembers()
                     || !Objects.equals(opensAt, existing.registrationOpensAt())
-                    || !Objects.equals(dueAt, existing.registrationDueAt())) {
+                    || !Objects.equals(dueAt, existing.registrationDueAt())
+                    || !Objects.equals(resubAt, existing.resubmissionDueAt())
+                    || !Objects.equals(reviewAt, existing.reviewDueAt())
+                    || !Objects.equals(resendDuration, existing.resendDuration())) {
                 throw new ContractException(ErrorCode.INVALID_STATE);
             }
         }
@@ -260,11 +269,23 @@ public class ClassLifecycleService {
     /**
      * UC-062 (Luồng 2), AT18.6, AT18.10, AT18.11: Mở đăng ký thực tế.
      * Nếu bị chặn thì ghi ngoại lệ cấp lớp (REGISTRATION_NOT_OPENED) và trả kết quả bị chặn (không rollback).
-     * Nếu đạt thì ghi đồng thời registration_actual_open_at, rubric_locked_at và giải quyết ngoại lệ chưa mở.
+     * Nếu đạt thì ghi đồng thời registration_actual_open_at, rubric_locked_at và giải quyết ngoại lệ chưa mở (nếu có).
      */
     @Transactional
     public OpenRegistrationResult openRegistration(Long classId) {
         requireAdminOrCoordinator(classId);
+        return openRegistrationInternal(classId);
+    }
+
+    /** H-06: Tác vụ hệ thống tự mở đăng ký khi đến hạn (actor_id = null với SystemAuditContext). */
+    @Transactional
+    public OpenRegistrationResult openRegistrationBySystem(Long classId) {
+        return SystemAuditContext.callAsSystem(
+                "SYSTEM_REGISTRATION_OPENING",
+                () -> openRegistrationInternal(classId));
+    }
+
+    private OpenRegistrationResult openRegistrationInternal(Long classId) {
         CourseClassDetail detail = classRepository.findDetailByIdForUpdate(classId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
         if (detail.status() != ClassStatus.ACTIVE || detail.registrationActualOpenAt() != null) {
@@ -285,11 +306,12 @@ public class ClassLifecycleService {
 
         BusinessExceptionCommand exceptionCommand = exceptionCommandProvider.getIfAvailable();
         if (!blockers.isEmpty()) {
-            String reason = String.join("; ", blockers);
-            if (exceptionCommand != null) {
-                exceptionCommand.recordRegistrationOpeningBlock(classId, new Evidence(
-                        reason, now, "COURSE_CLASS", classId, detail.status().name(), "OPEN_BLOCKED"));
+            if (exceptionCommand == null) {
+                throw new ContractException(ErrorCode.INVALID_STATE);
             }
+            String reason = String.join("; ", blockers);
+            exceptionCommand.recordRegistrationOpeningBlock(classId, new Evidence(
+                    reason, now, "COURSE_CLASS", classId, detail.status().name(), "OPEN_BLOCKED"));
             auditLogWriter.record(new AuditEvent(
                     "OPEN_REGISTRATION_BLOCKED",
                     "COURSE_CLASS",
@@ -302,10 +324,15 @@ public class ClassLifecycleService {
         }
 
         classRepository.markRegistrationOpened(classId, now, now);
-        if (exceptionCommand != null) {
-            exceptionCommand.resolveRegistrationOpeningBlock(classId, now, new Evidence(
-                    "Lớp đủ điều kiện và đã mở đăng ký thực tế.", now, "COURSE_CLASS", classId,
-                    "OPEN_BLOCKED", "OPENED"));
+        BusinessExceptionQuery exceptionQuery = exceptionQueryProvider.getIfAvailable();
+        if (exceptionQuery != null && exceptionCommand != null) {
+            boolean hasOpenNotOpenedException = exceptionQuery.getOpenExceptions(classId).stream()
+                    .anyMatch(ex -> ex.exceptionType() == ExceptionType.REGISTRATION_NOT_OPENED);
+            if (hasOpenNotOpenedException) {
+                exceptionCommand.resolveRegistrationOpeningBlock(classId, now, new Evidence(
+                        "Lớp đủ điều kiện và đã mở đăng ký thực tế.", now, "COURSE_CLASS", classId,
+                        "OPEN_BLOCKED", "OPENED"));
+            }
         }
         auditLogWriter.record(new AuditEvent(
                 "OPEN_REGISTRATION",
@@ -318,6 +345,29 @@ public class ClassLifecycleService {
         return new OpenRegistrationResult(true, now, List.of(), warnings);
     }
 
+    /** H-06: Ghi nhận yêu cầu ngoại lệ điều chỉnh kế hoạch (PLAN_ADJUSTMENT) qua M2 BusinessExceptionCommand. */
+    @Transactional
+    public ExceptionSummary recordPlanAdjustmentRequest(Long classId, @Nullable Long projectId, String reason) {
+        requireAdminOrCoordinator(classId);
+        CourseClassDetail existing = classRepository.findDetailByIdForUpdate(classId)
+                .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+        if (existing.status() == ClassStatus.CLOSED) {
+            throw new ContractException(ErrorCode.INVALID_STATE);
+        }
+        String trimmed = reason == null ? "" : reason.trim();
+        if (trimmed.isEmpty() || trimmed.length() > MAX_REASON_LENGTH) {
+            throw new FieldValidationException(Map.of("reason", "Lý do yêu cầu điều chỉnh phải từ 1 đến 2.000 ký tự."));
+        }
+        BusinessExceptionCommand exceptionCommand = exceptionCommandProvider.getIfAvailable();
+        if (exceptionCommand == null) {
+            throw new ContractException(ErrorCode.INVALID_STATE);
+        }
+        Instant now = serverTime.now();
+        return exceptionCommand.recordPlanAdjustment(
+                new Scope(classId, projectId, null),
+                new Evidence(trimmed, now, "COURSE_CLASS", classId, existing.status().name(), "PLAN_ADJUSTMENT_REQUESTED"));
+    }
+
     /** UC-059, AT18.12, AT18.13, AT07.13, AT20.4: Phòng Giáo vụ điều chỉnh kế hoạch lớp theo ngoại lệ. */
     @Transactional
     public void adjustPlanByException(Long classId, PlanAdjustmentCommand command) {
@@ -327,11 +377,13 @@ public class ClassLifecycleService {
         if (existing.status() == ClassStatus.CLOSED) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
-        // AT18.13: Từ chối áp dụng nhánh điều chỉnh đợt chưa mở cho lớp đã mở thực tế
-        if (command.rescheduleUnopenedRegistration() && existing.registrationActualOpenAt() != null) {
+        // AT18.13: Từ chối áp dụng nhánh điều chỉnh đợt chưa mở cho lớp đã mở thực tế hoặc chưa ACTIVE
+        if (command.rescheduleUnopenedRegistration()
+                && (existing.registrationActualOpenAt() != null || existing.status() != ClassStatus.ACTIVE)) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
 
+        Instant now = serverTime.now();
         Map<String, String> errors = new LinkedHashMap<>();
         String reason = command.reason() == null ? "" : command.reason().trim();
         if (reason.isEmpty()) {
@@ -350,6 +402,9 @@ public class ClassLifecycleService {
         if (command.rescheduleUnopenedRegistration()) {
             opensAt = command.registrationOpensAt() != null ? command.registrationOpensAt() : existing.registrationOpensAt();
             dueAt = command.registrationDueAt() != null ? command.registrationDueAt() : existing.registrationDueAt();
+            if (dueAt != null && dueAt.isBefore(now)) {
+                errors.put("registrationDueAt", "Hạn đăng ký lần đầu mới không được nằm trong quá khứ.");
+            }
         }
 
         errors.putAll(validatePolicyFields(
@@ -362,7 +417,6 @@ public class ClassLifecycleService {
         checkMilestoneScheduleOrThrow(classId, new ProposedPlan(
                 planStart, planEnd, opensAt, dueAt, resubAt, reviewAt, List.of()));
 
-        Instant now = serverTime.now();
         classRepository.updatePolicy(
                 classId, existing.minMembers(), existing.maxMembers(),
                 opensAt, dueAt, resubAt, reviewAt, planStart, planEnd, existing.resendDuration(), now);
@@ -382,13 +436,21 @@ public class ClassLifecycleService {
 
         // Chỉ giải quyết ngoại lệ PLAN_ADJUSTMENT nếu có mã ngoại lệ kèm theo (không tự giải quyết REGISTRATION_NOT_OPENED)
         BusinessExceptionCommand exceptionCommand = exceptionCommandProvider.getIfAvailable();
-        if (command.exceptionId() != null && exceptionCommand != null) {
+        if (command.exceptionId() != null) {
+            if (exceptionCommand == null) {
+                throw new ContractException(ErrorCode.INVALID_STATE);
+            }
             exceptionCommand.resolvePlanAdjustment(
                     new Scope(classId, command.projectId(), null),
                     command.exceptionId(),
                     new Evidence(reason, now, "COURSE_CLASS", classId, beforeJson, afterJson));
         }
 
+        String details = "{\"exceptionId\":" + (command.exceptionId() == null ? "null" : command.exceptionId())
+                + ",\"projectId\":" + (command.projectId() == null ? "null" : command.projectId())
+                + ",\"rescheduleUnopenedRegistration\":" + command.rescheduleUnopenedRegistration()
+                + ",\"before\":" + beforeJson
+                + ",\"after\":" + afterJson + "}";
         auditLogWriter.record(new AuditEvent(
                 "ADJUST_CLASS_PLAN",
                 "COURSE_CLASS",
@@ -396,7 +458,7 @@ public class ClassLifecycleService {
                 existing.status().name(),
                 existing.status().name(),
                 reason,
-                "{\"before\":" + beforeJson + ",\"after\":" + afterJson + "}"));
+                details));
     }
 
     /** UC-060, AT22.4, AT22.8, AT22.9, AT22.10, AT22.12: Đối chiếu và kết thúc lớp (ACTIVE -> CLOSED). */
@@ -409,56 +471,67 @@ public class ClassLifecycleService {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
 
+        // H-05: Fail-closed nếu thiếu các provider đối chiếu bắt buộc của M1/M2
+        ProjectQuery projectQuery = projectQueryProvider.getIfAvailable();
+        BusinessExceptionQuery exceptionQuery = exceptionQueryProvider.getIfAvailable();
+        GradingQuery gradingQuery = gradingQueryProvider.getIfAvailable();
+        if (projectQuery == null || exceptionQuery == null || gradingQuery == null) {
+            throw new ContractException(ErrorCode.INVALID_STATE);
+        }
+
+        Instant now = serverTime.now();
         List<String> blockers = new ArrayList<>();
         // AT22.12: Phải có mốc mở đăng ký thực tế mới được kết thúc lớp
         if (detail.registrationActualOpenAt() == null) {
             blockers.add("Lớp chưa từng mở đăng ký thực tế nên không thể kết thúc.");
         }
 
-        ProjectQuery projectQuery = projectQueryProvider.getIfAvailable();
-        if (projectQuery != null) {
-            ClosureReadiness readiness = projectQuery.getClosureReadiness(classId);
-            if (!readiness.pendingProjectIds().isEmpty()) {
-                blockers.add("Còn " + readiness.pendingProjectIds().size() + " hồ sơ đồ án chưa kết thúc.");
-            }
-            if (!readiness.unresolvedStudentIds().isEmpty()) {
-                blockers.add("Còn " + readiness.unresolvedStudentIds().size() + " sinh viên chưa được đối chiếu.");
-            }
-            if (!readiness.duplicateStudentIds().isEmpty()) {
-                blockers.add("Phát hiện " + readiness.duplicateStudentIds().size() + " sinh viên bị đối chiếu trùng.");
-            }
-            if (!readiness.activeAssignmentIds().isEmpty()) {
-                blockers.add("Còn " + readiness.activeAssignmentIds().size() + " phân công hướng dẫn chưa kết thúc.");
-            }
-            if (!readiness.exceptionIds().isEmpty()) {
-                blockers.add("Còn " + readiness.exceptionIds().size() + " ngoại lệ nghiệp vụ liên quan chưa giải quyết.");
-            }
+        ClosureReadiness readiness = projectQuery.getClosureReadiness(classId);
+        // C-04: Phải qua mốc effectiveRegistrationEnd mới được kết thúc lớp
+        if (!now.isAfter(readiness.effectiveRegistrationEnd())) {
+            blockers.add("Chưa qua thời hạn đăng ký hiệu lực của lớp nên chưa thể kết thúc.");
+        }
+        if (!readiness.pendingProjectIds().isEmpty()) {
+            blockers.add("Còn " + readiness.pendingProjectIds().size() + " hồ sơ đồ án chưa kết thúc.");
+        }
+        if (!readiness.unresolvedStudentIds().isEmpty()) {
+            blockers.add("Còn " + readiness.unresolvedStudentIds().size() + " sinh viên chưa được đối chiếu.");
+        }
+        if (!readiness.duplicateStudentIds().isEmpty()) {
+            blockers.add("Phát hiện " + readiness.duplicateStudentIds().size() + " sinh viên bị đối chiếu trùng.");
+        }
+        if (!readiness.activeAssignmentIds().isEmpty()) {
+            blockers.add("Còn " + readiness.activeAssignmentIds().size() + " phân công hướng dẫn chưa kết thúc.");
+        }
+        if (!readiness.exceptionIds().isEmpty()) {
+            blockers.add("Còn " + readiness.exceptionIds().size() + " ngoại lệ nghiệp vụ liên quan chưa giải quyết.");
         }
 
-        BusinessExceptionQuery exceptionQuery = exceptionQueryProvider.getIfAvailable();
-        if (exceptionQuery != null) {
-            List<ExceptionSummary> openExceptions = exceptionQuery.getOpenExceptions(classId);
-            if (!openExceptions.isEmpty()) {
-                blockers.add("Còn " + openExceptions.size() + " ngoại lệ cấp lớp/hồ sơ chưa xử lý xong.");
-            }
+        List<ExceptionSummary> openExceptions = exceptionQuery.getOpenExceptions(classId);
+        if (!openExceptions.isEmpty()) {
+            blockers.add("Còn " + openExceptions.size() + " ngoại lệ cấp lớp/hồ sơ chưa xử lý xong.");
         }
 
-        GradingQuery gradingQuery = gradingQueryProvider.getIfAvailable();
-        if (gradingQuery != null) {
-            GradingSummary grading = gradingQuery.getClassGradingSummary(classId, new ReportFilter(null, null, null));
-            if (grading.waitingForGrading() > 0) {
-                blockers.add("Còn " + grading.waitingForGrading() + " hồ sơ đã nộp cuối kỳ chưa chấm xong.");
-            }
-            if (grading.waitingForPublication() > 0) {
-                blockers.add("Còn " + grading.waitingForPublication() + " bảng điểm đã chốt chưa công bố.");
-            }
+        GradingSummary grading = gradingQuery.getClassGradingSummary(classId, new ReportFilter(null, null, null));
+        if (grading.waitingForGrading() > 0) {
+            blockers.add("Còn " + grading.waitingForGrading() + " hồ sơ đã nộp cuối kỳ chưa chấm xong.");
+        }
+        if (grading.waitingForPublication() > 0) {
+            blockers.add("Còn " + grading.waitingForPublication() + " bảng điểm đã chốt chưa công bố.");
+        }
+        long draftSheets = grading.countsByStatus().getOrDefault(GradeSheetStatus.DRAFT, 0L);
+        if (draftSheets > 0) {
+            blockers.add("Còn " + draftSheets + " bảng điểm ở trạng thái nháp chưa hoàn tất.");
+        }
+        long finalizedSheets = grading.countsByStatus().getOrDefault(GradeSheetStatus.FINALIZED, 0L);
+        if (finalizedSheets > 0 && grading.waitingForPublication() == 0) {
+            blockers.add("Còn " + finalizedSheets + " bảng điểm đã chốt nhưng chưa công bố.");
         }
 
         if (!blockers.isEmpty()) {
             throw new LifecycleBlockException(blockers);
         }
 
-        Instant now = serverTime.now();
         classRepository.markClosed(classId, now, now);
         auditLogWriter.record(new AuditEvent(
                 "CLOSE_CLASS",
@@ -471,8 +544,11 @@ public class ClassLifecycleService {
     }
 
     private void evaluateReadiness(CourseClassDetail detail, List<String> blockers, List<String> warnings) {
-        if (detail.coordinatorId() == null) {
-            blockers.add("Lớp chưa được chỉ định Giảng viên phụ trách.");
+        if (!detail.courseActive()) {
+            blockers.add("Môn học của lớp học phần đã ngừng kích hoạt.");
+        }
+        if (detail.coordinatorId() == null || !detail.coordinatorEnabled() || !detail.coordinatorClassActive()) {
+            blockers.add("Lớp chưa có Giảng viên phụ trách hợp lệ và đang hoạt động.");
         }
         if (detail.registrationOpensAt() == null
                 || detail.registrationDueAt() == null
@@ -493,47 +569,46 @@ public class ClassLifecycleService {
             blockers.add("Bộ tiêu chí đánh giá chưa đủ 3 tiêu chí (Tiến độ, Sản phẩm, Báo cáo) hoặc tổng trọng số khác 100%.");
         }
 
+        // H-05: Fail-closed nếu thiếu các provider bắt buộc từ M1/M2
         EnrollmentQuery enrollmentQuery = enrollmentQueryProvider.getIfAvailable();
-        if (enrollmentQuery != null) {
-            EnrollmentSummary enrollment = enrollmentQuery.getEnrollmentSummary(detail.id());
-            if (enrollment.inScopeCount() <= 0) {
-                blockers.add("Lớp chưa có danh sách Sinh viên tham gia.");
-            } else if (!enrollment.feasible()
-                    || !GroupSizeFeasibility.isFeasible(enrollment.inScopeCount(), detail.minMembers(), detail.maxMembers())) {
-                blockers.add("Sĩ số lớp (" + enrollment.inScopeCount() + " sinh viên) không thể chia hết với cấu hình nhóm "
-                        + detail.minMembers() + "–" + detail.maxMembers() + " sinh viên.");
-            }
-            warnings.addAll(enrollment.warnings());
-        }
-
         AssignmentQuery assignmentQuery = assignmentQueryProvider.getIfAvailable();
-        if (assignmentQuery != null) {
-            CapacitySummary capacity = assignmentQuery.getCapacitySummary(detail.id());
-            if (capacity.availableSlots() < capacity.minGroups()) {
-                blockers.add("Thiếu năng lực hướng dẫn: hiện chỉ có " + capacity.availableSlots()
-                        + " suất trống, thấp hơn số nhóm tối thiểu (" + capacity.minGroups() + ").");
-            } else if (capacity.availableSlots() < capacity.maxGroups()) {
-                warnings.add("Cảnh báo nguồn lực hướng dẫn: có " + capacity.availableSlots()
-                        + " suất trống cho khoảng " + capacity.minGroups() + "–" + capacity.maxGroups() + " nhóm.");
-            }
-            warnings.addAll(capacity.warnings());
+        MilestoneQuery milestoneQuery = milestoneQueryProvider.getIfAvailable();
+        if (enrollmentQuery == null || assignmentQuery == null || milestoneQuery == null) {
+            throw new ContractException(ErrorCode.INVALID_STATE);
         }
 
-        MilestoneQuery milestoneQuery = milestoneQueryProvider.getIfAvailable();
-        if (milestoneQuery != null) {
-            ScheduleCheck check = milestoneQuery.checkScheduleConsistency(
-                    detail.id(),
-                    new ProposedPlan(
-                            detail.planStartsAt(), detail.planEndsAt(),
-                            detail.registrationOpensAt(), detail.registrationDueAt(),
-                            detail.resubmissionDueAt(), detail.reviewDueAt(),
-                            List.of()));
-            if (!check.valid()) {
-                if (check.blockers().isEmpty()) {
-                    blockers.add("Lịch mốc nộp bài của lớp không hợp lệ hoặc mâu thuẫn với lịch đăng ký.");
-                } else {
-                    blockers.addAll(check.blockers());
-                }
+        EnrollmentSummary enrollment = enrollmentQuery.getEnrollmentSummary(detail.id());
+        if (enrollment.inScopeCount() <= 0) {
+            blockers.add("Lớp chưa có danh sách Sinh viên tham gia.");
+        } else if (!enrollment.feasible()
+                || !GroupSizeFeasibility.isFeasible(enrollment.inScopeCount(), detail.minMembers(), detail.maxMembers())) {
+            blockers.add("Sĩ số lớp (" + enrollment.inScopeCount() + " sinh viên) không thể chia hết với cấu hình nhóm "
+                    + detail.minMembers() + "–" + detail.maxMembers() + " sinh viên.");
+        }
+        warnings.addAll(enrollment.warnings());
+
+        CapacitySummary capacity = assignmentQuery.getCapacitySummary(detail.id());
+        if (capacity.availableSlots() < capacity.minGroups()) {
+            blockers.add("Thiếu năng lực hướng dẫn: hiện chỉ có " + capacity.availableSlots()
+                    + " suất trống, thấp hơn số nhóm tối thiểu (" + capacity.minGroups() + ").");
+        } else if (capacity.availableSlots() < capacity.maxGroups()) {
+            warnings.add("Cảnh báo nguồn lực hướng dẫn: có " + capacity.availableSlots()
+                    + " suất trống cho khoảng " + capacity.minGroups() + "–" + capacity.maxGroups() + " nhóm.");
+        }
+        warnings.addAll(capacity.warnings());
+
+        ScheduleCheck check = milestoneQuery.checkScheduleConsistency(
+                detail.id(),
+                new ProposedPlan(
+                        detail.planStartsAt(), detail.planEndsAt(),
+                        detail.registrationOpensAt(), detail.registrationDueAt(),
+                        detail.resubmissionDueAt(), detail.reviewDueAt(),
+                        List.of()));
+        if (!check.valid()) {
+            if (check.blockers().isEmpty()) {
+                blockers.add("Lịch mốc nộp bài của lớp không hợp lệ hoặc mâu thuẫn với lịch đăng ký.");
+            } else {
+                blockers.addAll(check.blockers());
             }
         }
     }
@@ -575,6 +650,12 @@ public class ClassLifecycleService {
         if (planStart != null && planEnd != null && planStart.isAfter(planEnd)) {
             errors.put("planEndsAt", "Thời điểm kết thúc kế hoạch phải từ thời điểm bắt đầu trở đi.");
         }
+        if (planStart != null && opensAt != null && opensAt.isBefore(planStart)) {
+            errors.put("registrationOpensAt", "Thời điểm mở đăng ký không được trước thời điểm bắt đầu kế hoạch lớp.");
+        }
+        if (planEnd != null && reviewAt != null && reviewAt.isAfter(planEnd)) {
+            errors.put("reviewDueAt", "Hạn xét duyệt không được vượt quá thời điểm kết thúc kế hoạch lớp.");
+        }
         if (opensAt != null && dueAt != null && !opensAt.isBefore(dueAt)) {
             errors.put("registrationDueAt", "Hạn đăng ký lần đầu phải sau thời điểm mở đăng ký.");
         }
@@ -597,16 +678,10 @@ public class ClassLifecycleService {
     }
 
     private AccountRecord requireActiveAccount() {
-        Long userId = currentUser.requireUserId();
-        AccountRecord account = authAccountRepository.findByUserId(userId)
-                .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
-        if (!account.enabled() || account.mustChangePassword()) {
-            throw new ContractException(ErrorCode.ACCESS_DENIED);
-        }
-        return account;
+        return actorGuard.requireActiveActor();
     }
 
     private static String jsonString(@Nullable Instant instant) {
-        return instant == null ? "null" : "\"" + instant + "\"";
+        return instant == null ? "null" : AcademicJson.quote(instant.toString());
     }
 }

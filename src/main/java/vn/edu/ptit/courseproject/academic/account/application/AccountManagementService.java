@@ -2,11 +2,15 @@ package vn.edu.ptit.courseproject.academic.account.application;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
+import vn.edu.ptit.courseproject.academic.audit.application.AcademicJson;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -38,6 +42,7 @@ public class AccountManagementService {
     private static final int MAX_EMAIL = 100;
     private static final int MAX_FULL_NAME = 100;
     private static final int MAX_STUDENT_CODE = 30;
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
 
     private final AccountManagementRepository repository;
     private final AuthenticationService authenticationService;
@@ -71,7 +76,11 @@ public class AccountManagementService {
     public PageResult<ManagedAccount> list(@Nullable String keyword, @Nullable UserType userType, PageRequest page) {
         requireAdmin();
         long total = repository.count(keyword, userType);
-        var items = repository.findPage(keyword, userType, page.size(), page.page() * page.size());
+        long offset = (long) page.page() * page.size();
+        if (offset < 0 || offset > Integer.MAX_VALUE) {
+            return new PageResult<>(List.of(), total);
+        }
+        var items = repository.findPage(keyword, userType, page.size(), (int) offset);
         return new PageResult<>(items, total);
     }
 
@@ -87,19 +96,19 @@ public class AccountManagementService {
         requireAdmin();
         Map<String, String> errors = new LinkedHashMap<>();
 
-        String username = trim(command.username());
+        String username = trim(command.username()).toLowerCase(Locale.ROOT);
         if (username.isEmpty()) {
             errors.put("username", "Vui lòng nhập tên đăng nhập.");
-        } else if (username.length() > MAX_USERNAME || !username.matches("^[A-Za-z0-9._-]+$")) {
+        } else if (username.length() > MAX_USERNAME || !username.matches("^[a-z0-9._-]+$")) {
             errors.put("username", "Tên đăng nhập chỉ gồm chữ, số, '.', '_', '-' và tối đa 50 ký tự.");
         } else if (repository.existsByUsername(username)) {
             errors.put("username", "Tên đăng nhập đã tồn tại.");
         }
 
-        String email = trim(command.email());
+        String email = trim(command.email()).toLowerCase(Locale.ROOT);
         if (email.isEmpty()) {
             errors.put("email", "Vui lòng nhập email.");
-        } else if (email.length() > MAX_EMAIL || !email.contains("@")) {
+        } else if (email.length() > MAX_EMAIL || hasControlChars(email) || !EMAIL_PATTERN.matcher(email).matches()) {
             errors.put("email", "Email không hợp lệ hoặc vượt quá 100 ký tự.");
         } else if (repository.existsByEmail(email, null)) {
             errors.put("email", "Email đã tồn tại.");
@@ -108,8 +117,8 @@ public class AccountManagementService {
         String fullName = trim(command.fullName());
         if (fullName.isEmpty()) {
             errors.put("fullName", "Vui lòng nhập họ và tên.");
-        } else if (fullName.length() > MAX_FULL_NAME) {
-            errors.put("fullName", "Họ và tên tối đa 100 ký tự.");
+        } else if (fullName.length() > MAX_FULL_NAME || hasControlChars(fullName)) {
+            errors.put("fullName", "Họ và tên không hợp lệ hoặc vượt quá 100 ký tự.");
         }
 
         UserType userType = parseUserType(command.userType());
@@ -121,8 +130,8 @@ public class AccountManagementService {
         if (userType == UserType.STUDENT) {
             if (studentCode.isEmpty()) {
                 errors.put("studentCode", "Mã sinh viên là bắt buộc đối với tài khoản Sinh viên.");
-            } else if (studentCode.length() > MAX_STUDENT_CODE) {
-                errors.put("studentCode", "Mã sinh viên tối đa 30 ký tự.");
+            } else if (studentCode.length() > MAX_STUDENT_CODE || hasControlChars(studentCode)) {
+                errors.put("studentCode", "Mã sinh viên không hợp lệ hoặc vượt quá 30 ký tự.");
             } else if (repository.existsByStudentCode(studentCode, null)) {
                 errors.put("studentCode", "Mã sinh viên đã tồn tại.");
             }
@@ -146,9 +155,9 @@ public class AccountManagementService {
                 passwordHash,
                 now);
 
-        String details = "{\"username\":\"" + escapeJson(username)
-                + "\",\"userType\":\"" + userType.name()
-                + "\",\"mustChangePassword\":true}";
+        String details = "{\"username\":" + AcademicJson.quote(username)
+                + ",\"userType\":" + AcademicJson.quote(userType.name())
+                + ",\"mustChangePassword\":true}";
         auditLogWriter.record(new AuditEvent(
                 "CREATE_ACCOUNT",
                 "ACCOUNT",
@@ -168,10 +177,10 @@ public class AccountManagementService {
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
 
         Map<String, String> errors = new LinkedHashMap<>();
-        String email = trim(command.email());
+        String email = trim(command.email()).toLowerCase(Locale.ROOT);
         if (email.isEmpty()) {
             errors.put("email", "Vui lòng nhập email.");
-        } else if (email.length() > MAX_EMAIL || !email.contains("@")) {
+        } else if (email.length() > MAX_EMAIL || hasControlChars(email) || !EMAIL_PATTERN.matcher(email).matches()) {
             errors.put("email", "Email không hợp lệ hoặc vượt quá 100 ký tự.");
         } else if (repository.existsByEmail(email, userId)) {
             errors.put("email", "Email đã tồn tại.");
@@ -180,16 +189,16 @@ public class AccountManagementService {
         String fullName = trim(command.fullName());
         if (fullName.isEmpty()) {
             errors.put("fullName", "Vui lòng nhập họ và tên.");
-        } else if (fullName.length() > MAX_FULL_NAME) {
-            errors.put("fullName", "Họ và tên tối đa 100 ký tự.");
+        } else if (fullName.length() > MAX_FULL_NAME || hasControlChars(fullName)) {
+            errors.put("fullName", "Họ và tên không hợp lệ hoặc vượt quá 100 ký tự.");
         }
 
         String studentCode = existing.userType() == UserType.STUDENT ? trim(command.studentCode()) : null;
         if (existing.userType() == UserType.STUDENT) {
             if (studentCode == null || studentCode.isEmpty()) {
                 errors.put("studentCode", "Mã sinh viên là bắt buộc đối với tài khoản Sinh viên.");
-            } else if (studentCode.length() > MAX_STUDENT_CODE) {
-                errors.put("studentCode", "Mã sinh viên tối đa 30 ký tự.");
+            } else if (studentCode.length() > MAX_STUDENT_CODE || hasControlChars(studentCode)) {
+                errors.put("studentCode", "Mã sinh viên không hợp lệ hoặc vượt quá 30 ký tự.");
             } else if (repository.existsByStudentCode(studentCode, userId)) {
                 errors.put("studentCode", "Mã sinh viên đã tồn tại.");
             }
@@ -202,16 +211,19 @@ public class AccountManagementService {
         Instant now = serverTime.now();
         repository.updateProfile(userId, email, fullName, studentCode, existing.userType(), now);
 
-        String details = "{\"before\":{\"email\":\"" + escapeJson(existing.email())
-                + "\",\"fullName\":\"" + escapeJson(existing.fullName())
-                + "\"},\"after\":{\"email\":\"" + escapeJson(email)
-                + "\",\"fullName\":\"" + escapeJson(fullName) + "\"}}";
+        String details = "{\"before\":{\"email\":" + AcademicJson.quote(existing.email())
+                + ",\"fullName\":" + AcademicJson.quote(existing.fullName())
+                + ",\"studentCode\":" + AcademicJson.quote(existing.studentCode())
+                + "},\"after\":{\"email\":" + AcademicJson.quote(email)
+                + ",\"fullName\":" + AcademicJson.quote(fullName)
+                + ",\"studentCode\":" + AcademicJson.quote(studentCode) + "}}";
+        String currentStatus = accountStatus(existing.enabled(), existing.mustChangePassword());
         auditLogWriter.record(new AuditEvent(
                 "UPDATE_ACCOUNT",
                 "ACCOUNT",
                 userId,
-                existing.enabled() ? "ACTIVE" : "LOCKED",
-                existing.enabled() ? "ACTIVE" : "LOCKED",
+                currentStatus,
+                currentStatus,
                 null,
                 details));
 
@@ -238,17 +250,23 @@ public class AccountManagementService {
                 enabled ? "UNLOCK_ACCOUNT" : "LOCK_ACCOUNT",
                 "ACCOUNT",
                 userId,
-                existing.enabled() ? "ACTIVE" : "LOCKED",
-                enabled ? "ACTIVE" : "LOCKED",
+                accountStatus(existing.enabled(), existing.mustChangePassword()),
+                accountStatus(enabled, existing.mustChangePassword()),
                 null,
                 "{\"credentialsVersion\":" + newVersion + "}"));
     }
 
     @Transactional
     public PasswordResetResult resetTemporaryPassword(Long userId) {
-        requireAdmin();
+        AccountRecord actor = requireAdmin();
+        if (actor.userId().equals(userId)) {
+            throw new ContractException(ErrorCode.INVALID_STATE);
+        }
         ManagedAccount existing = repository.findByIdForUpdate(userId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+        if (!existing.enabled()) {
+            throw new ContractException(ErrorCode.INVALID_STATE);
+        }
 
         String temporaryPassword = TemporaryPasswordGenerator.generate();
         String passwordHash = Objects.requireNonNull(passwordEncoder.encode(temporaryPassword));
@@ -269,12 +287,19 @@ public class AccountManagementService {
         return new PasswordResetResult(userId, existing.username(), temporaryPassword);
     }
 
+    private static String accountStatus(boolean enabled, boolean mustChangePassword) {
+        if (!enabled) {
+            return "LOCKED";
+        }
+        return mustChangePassword ? "TEMPORARY_PASSWORD" : "ACTIVE";
+    }
+
     private static @Nullable UserType parseUserType(@Nullable String raw) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
         try {
-            return UserType.valueOf(raw.trim().toUpperCase());
+            return UserType.valueOf(raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException ignored) {
             return null;
         }
@@ -284,7 +309,13 @@ public class AccountManagementService {
         return value == null ? "" : value.trim();
     }
 
-    private static String escapeJson(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
+    private static boolean hasControlChars(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c < 0x20 || c == 0x7F) {
+                return true;
+            }
+        }
+        return false;
     }
 }

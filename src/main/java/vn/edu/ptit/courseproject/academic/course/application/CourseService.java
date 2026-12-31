@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.courseproject.academic.account.application.AccountManagementService;
 import vn.edu.ptit.courseproject.academic.account.application.dto.FieldValidationException;
+import vn.edu.ptit.courseproject.academic.audit.application.AcademicJson;
 import vn.edu.ptit.courseproject.academic.audit.application.DatabaseAuditLogWriter;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AuditEvent;
@@ -57,7 +58,11 @@ public class CourseService {
     public PageResult<Course> list(PageRequest page) {
         requireAdmin();
         long total = repository.count();
-        var items = repository.findPage(page.size(), page.page() * page.size());
+        long offset = (long) page.page() * page.size();
+        if (offset < 0 || offset > Integer.MAX_VALUE) {
+            return new PageResult<>(List.of(), total);
+        }
+        var items = repository.findPage(page.size(), (int) offset);
         return new PageResult<>(items, total);
     }
 
@@ -93,7 +98,7 @@ public class CourseService {
                 null,
                 "ACTIVE",
                 null,
-                "{\"code\":\"" + escapeJson(valid.code()) + "\",\"name\":\"" + escapeJson(valid.name()) + "\"}"));
+                "{\"code\":" + AcademicJson.quote(valid.code()) + ",\"name\":" + AcademicJson.quote(valid.name()) + "}"));
         return id;
     }
 
@@ -105,10 +110,10 @@ public class CourseService {
         ValidatedCourse valid = validate(command, id);
         Instant now = serverTime.now();
         repository.update(id, valid.code(), valid.name(), now);
-        String details = "{\"before\":{\"code\":\"" + escapeJson(existing.code())
-                + "\",\"name\":\"" + escapeJson(existing.name())
-                + "\"},\"after\":{\"code\":\"" + escapeJson(valid.code())
-                + "\",\"name\":\"" + escapeJson(valid.name()) + "\"}}";
+        String details = "{\"before\":{\"code\":" + AcademicJson.quote(existing.code())
+                + ",\"name\":" + AcademicJson.quote(existing.name())
+                + "},\"after\":{\"code\":" + AcademicJson.quote(valid.code())
+                + ",\"name\":" + AcademicJson.quote(valid.name()) + "}}";
         auditLogWriter.record(new AuditEvent(
                 "UPDATE_COURSE",
                 "COURSE",
@@ -164,9 +169,5 @@ public class CourseService {
     }
 
     private record ValidatedCourse(String code, String name) {
-    }
-
-    private static String escapeJson(String value) {
-        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }

@@ -37,6 +37,9 @@ public record CourseClassDetail(
         Duration resendDuration,
         @Nullable Long coordinatorId,
         @Nullable String coordinatorName,
+        boolean courseActive,
+        boolean coordinatorEnabled,
+        boolean coordinatorClassActive,
         Instant createdAt,
         Instant updatedAt) {
 

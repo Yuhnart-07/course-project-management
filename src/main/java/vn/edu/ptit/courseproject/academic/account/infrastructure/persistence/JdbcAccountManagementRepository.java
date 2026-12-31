@@ -8,6 +8,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import org.jspecify.annotations.NullMarked;
@@ -251,8 +252,9 @@ public class JdbcAccountManagementRepository implements AccountManagementReposit
             @Nullable UserType userType) {
         var clauses = new ArrayList<String>();
         if (keyword != null && !keyword.isBlank()) {
-            String like = "%" + keyword.trim().toLowerCase() + "%";
-            clauses.add("(LOWER(a.username) LIKE ? OR LOWER(u.full_name) LIKE ? OR LOWER(u.email) LIKE ? OR LOWER(COALESCE(sp.student_code, '')) LIKE ?)");
+            String escaped = escapeLike(keyword.trim().toLowerCase(Locale.ROOT));
+            String like = "%" + escaped + "%";
+            clauses.add("(LOWER(a.username) LIKE ? ESCAPE '\\' OR LOWER(u.full_name) LIKE ? ESCAPE '\\' OR LOWER(u.email) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(sp.student_code, '')) LIKE ? ESCAPE '\\')");
             params.add(like);
             params.add(like);
             params.add(like);
@@ -265,6 +267,12 @@ public class JdbcAccountManagementRepository implements AccountManagementReposit
         if (!clauses.isEmpty()) {
             sql.append(" WHERE ").append(String.join(" AND ", clauses));
         }
+    }
+
+    private static String escapeLike(String raw) {
+        return raw.replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
     }
 
     private static ManagedAccount mapRow(ResultSet rs, int rowNum) throws SQLException {

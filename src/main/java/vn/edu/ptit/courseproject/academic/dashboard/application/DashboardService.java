@@ -1,7 +1,9 @@
 package vn.edu.ptit.courseproject.academic.dashboard.application;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.function.Supplier;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
@@ -9,8 +11,8 @@ import org.springframework.context.annotation.Conditional;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.ptit.courseproject.academic.authentication.application.AcademicActorGuard;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
-import vn.edu.ptit.courseproject.academic.authentication.domain.AuthAccountRepository;
 import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassDetail;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassRepository;
@@ -18,13 +20,16 @@ import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary;
 import vn.edu.ptit.courseproject.academic.dashboard.application.dto.DashboardView;
 import vn.edu.ptit.courseproject.academic.lecturer.domain.LecturerAllocationRepository;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.ClassSubmissionSummary;
+import vn.edu.ptit.courseproject.assessment.contracts.dto.GradeSheetStatus;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.GradingSummary;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.PublishedSummary;
 import vn.edu.ptit.courseproject.assessment.contracts.query.GradingQuery;
 import vn.edu.ptit.courseproject.assessment.contracts.query.PublishedResultQuery;
 import vn.edu.ptit.courseproject.assessment.contracts.query.SubmissionQuery;
 import vn.edu.ptit.courseproject.registration.contracts.dto.CapacitySummary;
+import vn.edu.ptit.courseproject.registration.contracts.dto.EnrollmentSummary;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ExceptionSummary;
+import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectStatus;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectSummary;
 import vn.edu.ptit.courseproject.registration.contracts.query.AssignmentQuery;
 import vn.edu.ptit.courseproject.registration.contracts.query.BusinessExceptionQuery;
@@ -33,7 +38,6 @@ import vn.edu.ptit.courseproject.registration.contracts.query.ProjectQuery;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
 import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
 import vn.edu.ptit.courseproject.shared.pagination.ReportFilter;
-import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 
 @NullMarked
 @Service
@@ -41,8 +45,7 @@ import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 public class DashboardService {
     private final CourseClassRepository classRepository;
     private final LecturerAllocationRepository lecturerRepository;
-    private final AuthAccountRepository authAccountRepository;
-    private final CurrentUser currentUser;
+    private final AcademicActorGuard actorGuard;
     private final ObjectProvider<EnrollmentQuery> enrollmentQueryProvider;
     private final ObjectProvider<ProjectQuery> projectQueryProvider;
     private final ObjectProvider<AssignmentQuery> assignmentQueryProvider;
@@ -54,8 +57,7 @@ public class DashboardService {
     public DashboardService(
             CourseClassRepository classRepository,
             LecturerAllocationRepository lecturerRepository,
-            AuthAccountRepository authAccountRepository,
-            CurrentUser currentUser,
+            AcademicActorGuard actorGuard,
             ObjectProvider<EnrollmentQuery> enrollmentQueryProvider,
             ObjectProvider<ProjectQuery> projectQueryProvider,
             ObjectProvider<AssignmentQuery> assignmentQueryProvider,
@@ -65,8 +67,7 @@ public class DashboardService {
             ObjectProvider<PublishedResultQuery> publishedResultQueryProvider) {
         this.classRepository = Objects.requireNonNull(classRepository, "classRepository");
         this.lecturerRepository = Objects.requireNonNull(lecturerRepository, "lecturerRepository");
-        this.authAccountRepository = Objects.requireNonNull(authAccountRepository, "authAccountRepository");
-        this.currentUser = Objects.requireNonNull(currentUser, "currentUser");
+        this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
         this.enrollmentQueryProvider = Objects.requireNonNull(enrollmentQueryProvider, "enrollmentQueryProvider");
         this.projectQueryProvider = Objects.requireNonNull(projectQueryProvider, "projectQueryProvider");
         this.assignmentQueryProvider = Objects.requireNonNull(assignmentQueryProvider, "assignmentQueryProvider");
@@ -78,13 +79,7 @@ public class DashboardService {
 
     @Transactional(readOnly = true)
     public AccountRecord requireActiveAccount() {
-        Long userId = currentUser.requireUserId();
-        AccountRecord account = authAccountRepository.findByUserId(userId)
-                .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
-        if (!account.enabled() || account.mustChangePassword()) {
-            throw new ContractException(ErrorCode.ACCESS_DENIED);
-        }
-        return account;
+        return actorGuard.requireActiveActor();
     }
 
     /** UC-043 (GVPT), UC-045 (GVHD), UC-047 (SV), UC-068 (Phòng Giáo vụ): Bảng điều khiển theo quyền. */
@@ -97,7 +92,7 @@ public class DashboardService {
                 : (classes.isEmpty() ? null : classes.get(0).id());
 
         if (targetClassId == null) {
-            return new DashboardView(actor.userType(), false, classes, null, null, null, null, null, null, List.of());
+            return new DashboardView(actor.userType(), false, classes, null, null, null, null, null, null, null, List.of());
         }
 
         boolean inAccessible = classes.stream().anyMatch(c -> c.id().equals(targetClassId));
@@ -111,34 +106,57 @@ public class DashboardService {
                 && lecturerRepository.isCurrentCoordinator(targetClassId, actor.userId());
 
         if (actor.userType() == UserType.STUDENT) {
-            return new DashboardView(UserType.STUDENT, false, classes, detail, null, null, null, null, null, List.of());
+            return new DashboardView(UserType.STUDENT, false, classes, detail, null, null, null, null, null, null, List.of());
         }
 
+        // C-07: Chuẩn hóa filter.status riêng cho từng hợp đồng để tránh gửi enum không hợp lệ gây VALIDATION_FAILED
+        String normalizedStatus = filter.status() == null || filter.status().isBlank()
+                ? null
+                : filter.status().trim().toUpperCase(Locale.ROOT);
+        ReportFilter projectFilter = new ReportFilter(
+                isProjectStatus(normalizedStatus) ? normalizedStatus : null,
+                filter.milestoneId(),
+                filter.assignmentId());
+        ReportFilter gradingFilter = new ReportFilter(
+                isGradeSheetStatus(normalizedStatus) ? normalizedStatus : null,
+                filter.milestoneId(),
+                filter.assignmentId());
+        ReportFilter publishedFilter = new ReportFilter(null, filter.milestoneId(), filter.assignmentId());
+
+        boolean classLevelViewer = actor.userType() == UserType.ADMIN || isCoordinator;
+
+        EnrollmentQuery enrollmentQuery = enrollmentQueryProvider.getIfAvailable();
+        EnrollmentSummary enrollmentSummary = classLevelViewer && enrollmentQuery != null
+                ? safeCall(() -> enrollmentQuery.getEnrollmentSummary(targetClassId))
+                : null;
+
         ProjectQuery projectQuery = projectQueryProvider.getIfAvailable();
-        ProjectSummary projectSummary = projectQuery == null ? null : projectQuery.getClassProjectSummary(targetClassId, filter);
+        ProjectSummary projectSummary = projectQuery == null
+                ? null
+                : safeCall(() -> projectQuery.getClassProjectSummary(targetClassId, projectFilter));
 
         AssignmentQuery assignmentQuery = assignmentQueryProvider.getIfAvailable();
-        CapacitySummary capacitySummary = (actor.userType() == UserType.ADMIN || isCoordinator) && assignmentQuery != null
-                ? assignmentQuery.getCapacitySummary(targetClassId)
+        CapacitySummary capacitySummary = classLevelViewer && assignmentQuery != null
+                ? safeCall(() -> assignmentQuery.getCapacitySummary(targetClassId))
                 : null;
 
         SubmissionQuery submissionQuery = submissionQueryProvider.getIfAvailable();
         ClassSubmissionSummary submissionSummary = submissionQuery == null
                 ? null
-                : submissionQuery.getClassSubmissionSummary(targetClassId, filter);
+                : safeCall(() -> submissionQuery.getClassSubmissionSummary(targetClassId, projectFilter));
 
         GradingQuery gradingQuery = gradingQueryProvider.getIfAvailable();
         GradingSummary gradingSummary = gradingQuery == null
                 ? null
-                : gradingQuery.getClassGradingSummary(targetClassId, filter);
+                : safeCall(() -> gradingQuery.getClassGradingSummary(targetClassId, gradingFilter));
 
         PublishedResultQuery publishedQuery = publishedResultQueryProvider.getIfAvailable();
         PublishedSummary publishedSummary = publishedQuery == null
                 ? null
-                : publishedQuery.getPublishedResultSummary(targetClassId, filter);
+                : safeCall(() -> publishedQuery.getPublishedResultSummary(targetClassId, publishedFilter));
 
         BusinessExceptionQuery exceptionQuery = exceptionQueryProvider.getIfAvailable();
-        List<ExceptionSummary> openExceptions = (actor.userType() == UserType.ADMIN || isCoordinator) && exceptionQuery != null
+        List<ExceptionSummary> openExceptions = classLevelViewer && exceptionQuery != null
                 ? exceptionQuery.getOpenExceptions(targetClassId)
                 : List.of();
 
@@ -147,6 +165,7 @@ public class DashboardService {
                 isCoordinator,
                 classes,
                 detail,
+                enrollmentSummary,
                 projectSummary,
                 capacitySummary,
                 submissionSummary,
@@ -160,14 +179,45 @@ public class DashboardService {
             return classRepository.findPage(null, 200, 0);
         }
         if (actor.userType() == UserType.LECTURER) {
-            return classRepository.findByLecturerId(actor.userId());
-        }
-        EnrollmentQuery enrollmentQuery = enrollmentQueryProvider.getIfAvailable();
-        if (enrollmentQuery == null) {
-            return List.of();
+            return classRepository.findByLecturerIdIncludingHistorical(actor.userId());
         }
         return classRepository.findPage(null, 200, 0).stream()
-                .filter(c -> enrollmentQuery.isInScope(c.id(), actor.userId()))
+                .filter(c -> actorGuard.isStudentInScope(c.id(), actor.userId()))
                 .toList();
+    }
+
+    private static <T> @Nullable T safeCall(Supplier<T> supplier) {
+        try {
+            return supplier.get();
+        } catch (ContractException ex) {
+            if (ex.code() == ErrorCode.ACCESS_DENIED) {
+                return null;
+            }
+            throw ex;
+        }
+    }
+
+    private static boolean isProjectStatus(@Nullable String status) {
+        if (status == null) {
+            return false;
+        }
+        try {
+            ProjectStatus.valueOf(status);
+            return true;
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
+    }
+
+    private static boolean isGradeSheetStatus(@Nullable String status) {
+        if (status == null) {
+            return false;
+        }
+        try {
+            GradeSheetStatus.valueOf(status);
+            return true;
+        } catch (IllegalArgumentException ignored) {
+            return false;
+        }
     }
 }

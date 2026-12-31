@@ -28,7 +28,18 @@ public final class CsvFormulaSanitizer {
 
     private static boolean startsWithFormulaTrigger(String value) {
         char first = value.charAt(0);
-        return first == '=' || first == '+' || first == '-' || first == '@'
-                || first == '\t' || first == '\r';
+        if (first == '=' || first == '+' || first == '-' || first == '@'
+                || first == '\t' || first == '\r' || first == '\n') {
+            return true;
+        }
+        int idx = 0;
+        while (idx < value.length() && Character.isWhitespace(value.charAt(idx))) {
+            idx++;
+        }
+        if (idx < value.length()) {
+            char c = value.charAt(idx);
+            return c == '=' || c == '+' || c == '-' || c == '@';
+        }
+        return false;
     }
 }

@@ -2,6 +2,7 @@ package vn.edu.ptit.courseproject.academic.authentication.application;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
@@ -31,6 +32,9 @@ import vn.edu.ptit.courseproject.shared.time.ServerTime;
 @Service
 @Conditional(AcademicDatabaseCondition.class)
 public class AuthenticationService {
+    private static final String DUMMY_BCRYPT_HASH =
+            "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
+
     private final AuthAccountRepository accountRepository;
     private final PasswordEncoder passwordEncoder;
     private final CurrentUser currentUser;
@@ -55,18 +59,24 @@ public class AuthenticationService {
         if (username == null || rawPassword == null || rawPassword.isEmpty()) {
             return LoginOutcome.failed();
         }
-        String normalizedUsername = username.trim();
+        String normalizedUsername = username.trim().toLowerCase(Locale.ROOT);
         if (normalizedUsername.isEmpty()) {
             return LoginOutcome.failed();
         }
         if (PasswordPolicy.utf8ByteLength(rawPassword) > PasswordPolicy.MAX_UTF8_BYTES) {
             return LoginOutcome.failed();
         }
-        return accountRepository.findByUsername(normalizedUsername)
-                .filter(AccountRecord::enabled)
-                .filter(account -> matchesPassword(rawPassword, account.passwordHash()))
-                .map(account -> LoginOutcome.success(account.toPrincipal()))
-                .orElseGet(LoginOutcome::failed);
+        var found = accountRepository.findByUsername(normalizedUsername);
+        if (found.isEmpty()) {
+            matchesPassword(rawPassword, DUMMY_BCRYPT_HASH);
+            return LoginOutcome.failed();
+        }
+        AccountRecord account = found.get();
+        boolean passwordMatched = matchesPassword(rawPassword, account.passwordHash());
+        if (!account.enabled() || !passwordMatched) {
+            return LoginOutcome.failed();
+        }
+        return LoginOutcome.success(account.toPrincipal());
     }
 
     @Transactional(readOnly = true)
@@ -76,15 +86,6 @@ public class AuthenticationService {
                 .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
         verifyAccountActiveForSession(account);
         return account;
-    }
-
-    @Transactional(readOnly = true)
-    public UserProfileView getProfile() {
-        AccountRecord account = requireActiveAccount();
-        if (account.mustChangePassword()) {
-            throw new ContractException(ErrorCode.INVALID_STATE);
-        }
-        return toProfileView(account);
     }
 
     @Transactional
@@ -98,17 +99,23 @@ public class AuthenticationService {
         verifyAccountActiveForSession(account);
 
         Map<String, String> errors = new LinkedHashMap<>();
+        boolean currentValid = false;
         if (currentPassword == null || currentPassword.isEmpty()) {
             errors.put("currentPassword", "Vui lòng nhập mật khẩu hiện tại.");
         } else if (PasswordPolicy.utf8ByteLength(currentPassword) > PasswordPolicy.MAX_UTF8_BYTES
                 || !matchesPassword(currentPassword, account.passwordHash())) {
             errors.put("currentPassword", "Mật khẩu hiện tại không đúng.");
+        } else {
+            currentValid = true;
         }
 
         if (newPassword == null || newPassword.isEmpty()) {
             errors.put("newPassword", "Vui lòng nhập mật khẩu mới.");
         } else if (!PasswordPolicy.isValidLength(newPassword)) {
             errors.put("newPassword", "Mật khẩu mới phải từ 10 đến 15 ký tự và có ít nhất 1 chữ số.");
+        } else if ((currentValid && newPassword.equals(currentPassword))
+                || matchesPassword(newPassword, account.passwordHash())) {
+            errors.put("newPassword", "Mật khẩu mới không được trùng với mật khẩu hiện tại.");
         }
 
         if (confirmPassword == null || confirmPassword.isEmpty()) {

@@ -7,7 +7,7 @@
     <th:block th:replace="~{fragments/ui/alert :: render('success',${statusMessage},~{})}"></th:block>
   </th:block>
   <th:block th:if="${rubric.isLocked()}">
-    <th:block th:replace="~{fragments/ui/alert :: render('info','Trọng số đánh giá đã được khóa khi lớp mở đăng ký chính thức và chỉ hiển thị ở chế độ đọc.',~{})}"></th:block>
+    <th:block th:replace="~{fragments/ui/alert :: render('information','Trọng số đánh giá đã được khóa khi lớp mở đăng ký chính thức và chỉ hiển thị ở chế độ đọc.',~{})}"></th:block>
   </th:block>
   <th:block th:if="${errors.containsKey('weights')}">
     <th:block th:replace="~{fragments/ui/alert :: render('danger',${errors.get('weights')},~{})}"></th:block>
@@ -19,27 +19,29 @@
       <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa cấu hình bộ tiêu chí','Giảng viên phụ trách lớp cần thiết lập đủ 3 trọng số (Tiến độ, Sản phẩm, Báo cáo) có tổng 100% trước khi đưa lớp vào hoạt động.',~{})}"></th:block>
     </th:block>
     <th:block th:unless="${rubric.criteria.empty}">
-      <table class="tbl">
-        <thead>
-          <tr>
-            <th scope="col">Mã tiêu chí</th>
-            <th scope="col">Tên tiêu chí</th>
-            <th scope="col">Trọng số (%)</th>
-            <th scope="col">Trạng thái</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr th:each="c : ${rubric.criteria}">
-            <td th:text="${c.code.name()}"></td>
-            <td th:text="${c.name}"></td>
-            <td th:text="${c.weightPercent.stripTrailingZeros().toPlainString() + '%'}"></td>
-            <td>
-              <span class="badge" th:classappend="${rubric.isLocked() ? 'success' : 'neutral'}"
-                    th:text="${rubric.isLocked() ? 'Đã khóa' : 'Đang cấu hình'}"></span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="scroll">
+        <table class="tbl">
+          <thead>
+            <tr>
+              <th scope="col">Mã tiêu chí</th>
+              <th scope="col">Tên tiêu chí</th>
+              <th scope="col">Trọng số (%)</th>
+              <th scope="col">Trạng thái</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="c : ${rubric.criteria}">
+              <td th:text="${c.code.name()}"></td>
+              <td th:text="${c.name}"></td>
+              <td th:text="${c.weightPercent.stripTrailingZeros().toPlainString() + '%'}"></td>
+              <td>
+                <span class="badge" th:classappend="${rubric.isLocked() ? 'success' : 'neutral'}"
+                      th:text="${rubric.isLocked() ? 'Đã khóa' : 'Đang cấu hình'}"></span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </th:block>
   </section>
 
@@ -50,19 +52,19 @@
         <label for="progressWeight">Tiến độ (PROGRESS) %</label>
         <input id="progressWeight" name="progressWeight" type="number" step="0.01" min="0.01" max="100"
                th:value="${form.progressWeight != null ? form.progressWeight : ''}" required>
-        <p class="field-error" th:if="${errors.containsKey('progressWeight')}" th:text="${errors.get('progressWeight')}"></p>
+        <p class="error" th:if="${errors.containsKey('progressWeight')}" th:text="${errors.get('progressWeight')}"></p>
       </div>
       <div class="field">
         <label for="productWeight">Sản phẩm (PRODUCT) %</label>
         <input id="productWeight" name="productWeight" type="number" step="0.01" min="0.01" max="100"
                th:value="${form.productWeight != null ? form.productWeight : ''}" required>
-        <p class="field-error" th:if="${errors.containsKey('productWeight')}" th:text="${errors.get('productWeight')}"></p>
+        <p class="error" th:if="${errors.containsKey('productWeight')}" th:text="${errors.get('productWeight')}"></p>
       </div>
       <div class="field">
         <label for="reportWeight">Báo cáo (REPORT) %</label>
         <input id="reportWeight" name="reportWeight" type="number" step="0.01" min="0.01" max="100"
                th:value="${form.reportWeight != null ? form.reportWeight : ''}" required>
-        <p class="field-error" th:if="${errors.containsKey('reportWeight')}" th:text="${errors.get('reportWeight')}"></p>
+        <p class="error" th:if="${errors.containsKey('reportWeight')}" th:text="${errors.get('reportWeight')}"></p>
       </div>
       <div class="row">
         <th:block th:replace="~{fragments/ui/button :: render('Lưu bộ tiêu chí','submit','primary',false,null)}"></th:block>

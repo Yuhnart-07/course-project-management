@@ -51,6 +51,13 @@ public class DatabaseAuditLogWriter implements AuditLogWriter {
         String details = normalizeText(event.details());
 
         Long actorId = currentUser.userId().orElse(null);
+        if (actorId == null) {
+            String systemContext = SystemAuditContext.current()
+                    .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
+            if (details == null) {
+                details = "{\"systemContext\":" + AcademicJson.quote(systemContext) + "}";
+            }
+        }
         Instant now = serverTime.now();
 
         repository.insert(new AuditLogEntry(

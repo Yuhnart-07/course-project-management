@@ -3,33 +3,46 @@
 <article class="stack">
   <th:block th:replace="~{fragments/ui/page-header :: render('Kết quả đồ án cá nhân','Chỉ hiển thị điểm cá nhân của chính bạn sau khi Phòng Giáo vụ công bố.',~{})}"></th:block>
 
+  <section class="card stack pad">
+    <form class="row" method="get" th:action="@{/reports/results}">
+      <label for="projectId">Mã hồ sơ đồ án</label>
+      <input id="projectId" name="projectId" type="number" min="1" th:value="${projectId}" placeholder="Nhập mã hồ sơ">
+      <th:block th:replace="~{fragments/ui/button :: render('Xem kết quả','submit','primary',false,null)}"></th:block>
+    </form>
+  </section>
+
   <section class="card stack pad" th:if="${personalResult == null}">
-    <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có kết quả được công bố','Điểm đồ án sẽ hiển thị sau khi bảng điểm của nhóm được công bố chính thức.',~{})}"></th:block>
+    <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có kết quả được công bố','Nhập mã hồ sơ đồ án của nhóm bạn hoặc đợi Phòng Giáo vụ công bố bảng điểm chính thức.',~{})}"></th:block>
   </section>
 
   <section class="card stack pad" th:if="${personalResult != null}">
     <h2 class="h3" th:text="${'Hồ sơ đồ án #' + personalResult.projectId}"></h2>
-    <dl class="detail-list">
-      <div><dt>Điểm tổng kết</dt><dd th:text="${personalResult.total}"></dd></div>
-      <div><dt>Thời điểm công bố</dt><dd th:text="${personalResult.publishedAt}"></dd></div>
-      <div><dt>Lần chốt công bố</dt><dd th:text="${'#' + personalResult.finalizationId}"></dd></div>
+    <dl>
+      <dt>Điểm tổng kết</dt>
+      <dd th:text="${personalResult.total}"></dd>
+      <dt>Thời điểm công bố</dt>
+      <dd th:text="${fmt.dateTime(personalResult.publishedAt)}"></dd>
+      <dt>Lần chốt công bố</dt>
+      <dd th:text="${'#' + personalResult.finalizationId}"></dd>
     </dl>
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th scope="col">Tiêu chí</th>
-          <th scope="col">Trọng số (%)</th>
-          <th scope="col">Điểm</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr th:each="entry : ${personalResult.scores}">
-          <td th:text="${entry.key.name()}"></td>
-          <td th:text="${personalResult.weights.get(entry.key) + '%'}"></td>
-          <td th:text="${entry.value}"></td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="scroll">
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th scope="col">Tiêu chí</th>
+            <th scope="col">Trọng số (%)</th>
+            <th scope="col">Điểm</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="entry : ${personalResult.scores}">
+            <td th:text="${fmt.criterion(entry.key)}"></td>
+            <td th:text="${personalResult.weights.get(entry.key) + '%'}"></td>
+            <td th:text="${entry.value}"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </article>
 </html>

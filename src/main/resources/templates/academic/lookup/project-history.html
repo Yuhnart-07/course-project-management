@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Lịch sử hồ sơ đăng ký',${shell},~{::article})}">
 <article class="stack">
-  <th:block th:replace="~{fragments/ui/page-header :: render(${'Hồ sơ đăng ký #' + project.projectId},${'Trạng thái hiện tại: ' + project.status.name()},~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/page-header :: render(${'Hồ sơ đăng ký #' + project.projectId},${'Trạng thái hiện tại: ' + fmt.projectStatus(project.status)},~{})}"></th:block>
 
   <section class="card stack pad">
     <th:block th:if="${items.empty}">
@@ -16,21 +16,32 @@
   <thead>
     <tr id="hist-head">
       <th scope="col">Lần gửi</th>
-      <th scope="col">Tên đề tài (bản sao)</th>
+      <th scope="col">Nội dung bản sao đăng ký</th>
       <th scope="col">Thời điểm gửi</th>
       <th scope="col">Hạn áp dụng</th>
-      <th scope="col">Quyết định</th>
+      <th scope="col">Quyết định xét duyệt</th>
     </tr>
   </thead>
   <tbody>
     <tr id="hist-row" th:each="item : ${items}" th:attr="id=null">
       <td th:text="${'#' + item.revisionNo}"></td>
-      <td th:text="${item.snapshot.title}"></td>
-      <td th:text="${item.submittedAt}"></td>
-      <td th:text="${item.effectiveDueAt != null ? item.effectiveDueAt : '—'}"></td>
+      <td>
+        <strong th:text="${item.snapshot.title}"></strong>
+        <p class="muted" th:text="${'Mô tả: ' + item.snapshot.description}"></p>
+        <p class="muted" th:text="${'Mục tiêu: ' + item.snapshot.objectives}"></p>
+        <p class="muted" th:text="${'Phạm vi: ' + item.snapshot.scope}"></p>
+      </td>
+      <td th:text="${fmt.dateTime(item.submittedAt)}"></td>
+      <td th:text="${fmt.dateTime(item.effectiveDueAt)}"></td>
       <td>
         <span th:if="${item.decisions.empty}">Chờ xét duyệt</span>
-        <span th:each="d : ${item.decisions}" th:text="${d.decision.name() + (d.reason != null ? ': ' + d.reason : '') + ' '}"></span>
+        <ul th:unless="${item.decisions.empty}">
+          <li th:each="d : ${item.decisions}">
+            <strong th:text="${fmt.decision(d.decision)}"></strong>
+            <span th:if="${d.reason != null}" th:text="${': ' + d.reason}"></span>
+            <span class="muted" th:text="${' (Xét duyệt: ' + fmt.dateTime(d.decidedAt) + (d.notifiedAt != null ? ', Thông báo: ' + fmt.dateTime(d.notifiedAt) : '') + ')'}"></span>
+          </li>
+        </ul>
       </td>
     </tr>
   </tbody>

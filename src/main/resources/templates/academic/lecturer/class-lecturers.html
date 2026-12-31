@@ -6,6 +6,9 @@
   <th:block th:if="${statusMessage != null}">
     <th:block th:replace="~{fragments/ui/alert :: render('success',${statusMessage},~{})}"></th:block>
   </th:block>
+  <th:block th:if="${errorMessage != null}">
+    <th:block th:replace="~{fragments/ui/alert :: render('danger',${errorMessage},~{})}"></th:block>
+  </th:block>
 
   <section class="card stack pad">
     <h2>Tổng quan năng lực hướng dẫn (UC-057)</h2>
@@ -93,7 +96,8 @@
       </td>
       <td>
         <form th:if="${overview.courseClass.status.name() != 'CLOSED' and lec.isActive and !lec.currentCoordinator}"
-              method="post" th:action="@{${classBasePath + '/lecturers/' + lec.lecturerId + '/deactivate'}}">
+              method="post" th:action="@{${classBasePath + '/lecturers/' + lec.lecturerId + '/deactivate'}}"
+              onsubmit="return confirm('Xác nhận ngừng phân bổ giảng viên này khỏi lớp? Lịch sử phân công vẫn được bảo toàn.');">
           <button class="btn danger" type="submit">Ngừng tham gia</button>
         </form>
       </td>
@@ -114,8 +118,8 @@
     <tr id="hist-row" th:each="h : ${overview.coordinatorHistory}" th:attr="id=null">
       <td th:text="${h.lecturerName}"></td>
       <td th:text="${h.assignedByName}"></td>
-      <td th:text="${h.startedAt}"></td>
-      <td th:text="${h.endedAt != null ? h.endedAt : 'Đang hiệu lực'}"></td>
+      <td th:text="${fmt.dateTime(h.startedAt)}"></td>
+      <td th:text="${h.endedAt != null ? fmt.dateTime(h.endedAt) : 'Đang hiệu lực'}"></td>
     </tr>
   </tbody>
 </table>

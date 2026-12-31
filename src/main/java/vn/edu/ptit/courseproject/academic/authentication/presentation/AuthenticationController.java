@@ -93,7 +93,7 @@ public class AuthenticationController {
             populateLoginModel(model, "failed", LOGIN_PATH, Map.of());
             return "academic/authentication/login";
         }
-        establishSession(outcome.principal(), request, response, true);
+        establishSession(outcome.principal(), request, response, true, true);
         return "redirect:" + (outcome.mustChangePassword() ? CHANGE_PASSWORD_PATH : PROFILE_PATH);
     }
 
@@ -121,7 +121,7 @@ public class AuthenticationController {
                     form.currentPassword(),
                     form.newPassword(),
                     form.confirmPassword());
-            establishSession(updatedPrincipal, request, response, false);
+            establishSession(updatedPrincipal, request, response, true, false);
             return "redirect:" + PROFILE_PATH + "?passwordChanged=1";
         } catch (InvalidPasswordChangeException ex) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
@@ -162,9 +162,13 @@ public class AuthenticationController {
             AcademicPrincipal principal,
             HttpServletRequest request,
             HttpServletResponse response,
-            boolean rotateSessionId) {
+            boolean rotateSessionId,
+            boolean invalidateExisting) {
         HttpSession existing = request.getSession(false);
-        if (rotateSessionId && existing != null) {
+        if (invalidateExisting && existing != null) {
+            existing.invalidate();
+            request.getSession(true);
+        } else if (rotateSessionId && existing != null) {
             request.changeSessionId();
         } else if (existing == null) {
             request.getSession(true);

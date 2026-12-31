@@ -1,6 +1,9 @@
 package vn.edu.ptit.courseproject.academic.lookup.presentation;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
@@ -12,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import vn.edu.ptit.courseproject.academic.account.presentation.AcademicAdminNavigation;
+import vn.edu.ptit.courseproject.academic.account.presentation.AcademicFormatters;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary;
 import vn.edu.ptit.courseproject.academic.lookup.application.TopicAndRegistrationLookupService;
@@ -38,7 +42,7 @@ public class LookupController {
     @GetMapping("/topics")
     public String searchTopics(
             @RequestParam(name = "classId", required = false) @Nullable Long classId,
-            @RequestParam(name = "status", required = false) @Nullable String status,
+            @RequestParam(name = "q", required = false) @Nullable String keyword,
             @RequestParam(name = "page", defaultValue = "0") int page,
             Model model) {
         AccountRecord actor = service.requireActiveAccount();
@@ -48,7 +52,15 @@ public class LookupController {
 
         PageResult<TopicSummary> result = targetClassId == null
                 ? new PageResult<>(List.of(), 0L)
-                : service.searchTopics(targetClassId, new ReportFilter(status, null, null), pageRequest);
+                : service.searchTopics(targetClassId, new ReportFilter(null, null, null), pageRequest);
+
+        String normalizedKeyword = keyword == null ? "" : keyword.trim();
+        List<TopicSummary> topics = normalizedKeyword.isEmpty()
+                ? result.items()
+                : result.items().stream()
+                        .filter(t -> t.title().toLowerCase(Locale.ROOT).contains(normalizedKeyword.toLowerCase(Locale.ROOT))
+                                || t.description().toLowerCase(Locale.ROOT).contains(normalizedKeyword.toLowerCase(Locale.ROOT)))
+                        .toList();
 
         model.addAttribute("shell", AcademicAdminNavigation.shellFor(
                 actor,
@@ -56,12 +68,14 @@ public class LookupController {
                 List.of(new PageShell.Link("Tra cứu đề tài", null, null))));
         model.addAttribute("classes", classes);
         model.addAttribute("selectedClassId", targetClassId);
-        model.addAttribute("statusFilter", status == null ? "" : status);
-        model.addAttribute("topics", result.items());
+        model.addAttribute("keyword", normalizedKeyword);
+        model.addAttribute("topics", topics);
         model.addAttribute("paging", PageLinks.of(pageRequest, result,
                 p -> "/lookup/topics?page=" + p
                         + (targetClassId != null ? "&classId=" + targetClassId : "")
-                        + (status != null && !status.isBlank() ? "&status=" + status : "")));
+                        + (!normalizedKeyword.isEmpty()
+                                ? "&q=" + URLEncoder.encode(normalizedKeyword, StandardCharsets.UTF_8)
+                                : "")));
         return "academic/lookup/topics";
     }
 
@@ -76,12 +90,13 @@ public class LookupController {
 
         model.addAttribute("shell", AcademicAdminNavigation.shellFor(
                 actor,
-                AcademicAdminNavigation.TOPICS_LOOKUP_PATH,
+                AcademicAdminNavigation.DASHBOARD_PATH,
                 List.of(
-                        new PageShell.Link("Tra cứu đề tài", AcademicAdminNavigation.TOPICS_LOOKUP_PATH, null),
+                        new PageShell.Link("Bảng điều khiển", AcademicAdminNavigation.DASHBOARD_PATH, null),
                         new PageShell.Link("Lịch sử hồ sơ #" + projectId, null, null))));
         model.addAttribute("project", data.project());
         model.addAttribute("items", data.history().items());
+        model.addAttribute("fmt", AcademicFormatters.INSTANCE);
         model.addAttribute("paging", PageLinks.of(pageRequest, data.history(),
                 p -> "/lookup/projects/" + projectId + "/history?page=" + p));
         return "academic/lookup/project-history";

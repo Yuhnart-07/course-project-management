@@ -44,6 +44,7 @@ import vn.edu.ptit.courseproject.assessment.contracts.query.GradingQuery;
 import vn.edu.ptit.courseproject.assessment.contracts.query.PublishedResultQuery;
 import vn.edu.ptit.courseproject.assessment.contracts.query.SubmissionQuery;
 import vn.edu.ptit.courseproject.registration.contracts.dto.CapacitySummary;
+import vn.edu.ptit.courseproject.registration.contracts.dto.EnrollmentSummary;
 import vn.edu.ptit.courseproject.registration.contracts.dto.HistoryItem;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectContext;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectStatus;
@@ -57,6 +58,8 @@ import vn.edu.ptit.courseproject.registration.contracts.query.EnrollmentQuery;
 import vn.edu.ptit.courseproject.registration.contracts.query.GroupQuery;
 import vn.edu.ptit.courseproject.registration.contracts.query.ProjectQuery;
 import vn.edu.ptit.courseproject.registration.contracts.query.TopicQuery;
+import vn.edu.ptit.courseproject.shared.exception.ContractException;
+import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
 import vn.edu.ptit.courseproject.shared.pagination.PageResult;
 import vn.edu.ptit.courseproject.support.containers.PostgresTestContainer;
 
@@ -184,7 +187,9 @@ class LookupReportDashboardIntegrationTest {
         MockHttpSession studentOut = sessionFor(studentOtherId, "sv02", UserType.STUDENT);
 
         when(enrollmentQuery.isInScope(classId, studentInGroupId)).thenReturn(true);
-        when(enrollmentQuery.isInScope(classId, studentOtherId)).thenReturn(false);
+        // C-07: EnrollmentQuery.isInScope throwing ACCESS_DENIED for non-member is handled safely
+        when(enrollmentQuery.isInScope(classId, studentOtherId))
+                .thenThrow(new ContractException(ErrorCode.ACCESS_DENIED));
         when(topicQuery.searchTopics(eq(classId), any(), any())).thenReturn(new PageResult<>(
                 List.of(new TopicSummary(1L, "Hệ thống quản lý đồ án", "Mô tả", TopicSource.CATALOG, true)), 1L));
 
@@ -196,6 +201,16 @@ class LookupReportDashboardIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Hệ thống quản lý đồ án")));
         mvc.perform(get("/lookup/topics").param("classId", classId.toString()).session(studentOut))
+                .andExpect(status().isForbidden());
+
+        // H-07: Non-coordinator GVHD cannot access /lookup/topics (403)
+        Long gvhdId = insertUser("gvhd02", "gvhd02@example.invalid", "GVHD Thường", UserType.LECTURER,
+                passwordEncoder.encode("PassWord#2026"));
+        OffsetDateTime now = OffsetDateTime.of(2026, 12, 29, 3, 0, 0, 0, ZoneOffset.UTC);
+        jdbc.update("INSERT INTO class_lecturers(class_id, lecturer_id, is_active, max_supervised_groups, created_at, updated_at) VALUES (?, ?, true, 10, ?, ?)",
+                classId, gvhdId, now, now);
+        MockHttpSession gvhdSession = sessionFor(gvhdId, "gvhd02", UserType.LECTURER);
+        mvc.perform(get("/lookup/topics").param("classId", classId.toString()).session(gvhdSession))
                 .andExpect(status().isForbidden());
 
         // UC-021: Official group member views project history; non-member denied
@@ -283,6 +298,8 @@ class LookupReportDashboardIntegrationTest {
         MockHttpSession studentIn = sessionFor(studentInGroupId, "sv01", UserType.STUDENT);
 
         when(enrollmentQuery.isInScope(classId, studentInGroupId)).thenReturn(true);
+        when(enrollmentQuery.getEnrollmentSummary(classId))
+                .thenReturn(new EnrollmentSummary(30, 0, 30, true, List.of()));
         when(projectQuery.getClassProjectSummary(eq(classId), any()))
                 .thenReturn(new ProjectSummary(Map.of(ProjectStatus.IN_PROGRESS, 5L), 2L, 1L, List.of()));
         when(assignmentQuery.getCapacitySummary(classId))

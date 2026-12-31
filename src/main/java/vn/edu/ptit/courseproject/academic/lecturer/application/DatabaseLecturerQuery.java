@@ -9,16 +9,16 @@ import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.Acade
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.courseproject.academic.account.domain.AccountManagementRepository;
-import vn.edu.ptit.courseproject.academic.account.domain.ManagedAccount;
+import vn.edu.ptit.courseproject.academic.authentication.application.AcademicActorGuard;
 import vn.edu.ptit.courseproject.academic.contracts.dto.Eligibility;
 import vn.edu.ptit.courseproject.academic.contracts.dto.LecturerSummary;
+import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
 import vn.edu.ptit.courseproject.academic.contracts.query.LecturerQuery;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassRepository;
 import vn.edu.ptit.courseproject.academic.lecturer.domain.ClassLecturerRecord;
 import vn.edu.ptit.courseproject.academic.lecturer.domain.LecturerAllocationRepository;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
 import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
-import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 
 @NullMarked
 @Service
@@ -29,24 +29,24 @@ public class DatabaseLecturerQuery implements LecturerQuery {
     private final LecturerAllocationRepository repository;
     private final CourseClassRepository courseClassRepository;
     private final AccountManagementRepository accountRepository;
-    private final CurrentUser currentUser;
+    private final AcademicActorGuard actorGuard;
 
     public DatabaseLecturerQuery(
             LecturerAllocationRepository repository,
             CourseClassRepository courseClassRepository,
             AccountManagementRepository accountRepository,
-            CurrentUser currentUser) {
+            AcademicActorGuard actorGuard) {
         this.repository = Objects.requireNonNull(repository, "repository");
         this.courseClassRepository = Objects.requireNonNull(courseClassRepository, "courseClassRepository");
         this.accountRepository = Objects.requireNonNull(accountRepository, "accountRepository");
-        this.currentUser = Objects.requireNonNull(currentUser, "currentUser");
+        this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
     }
 
     @Override
     @Transactional(readOnly = true)
     public Optional<LecturerSummary> getCoordinator(Long classId) {
         Objects.requireNonNull(classId, "classId");
-        requireAuthenticatedActor();
+        actorGuard.requireClassScope(classId);
         requireClassExists(classId);
         return repository.findCurrentCoordinator(classId).map(ClassLecturerRecord::toSummary);
     }
@@ -55,7 +55,7 @@ public class DatabaseLecturerQuery implements LecturerQuery {
     @Transactional(readOnly = true)
     public List<LecturerSummary> getClassLecturers(Long classId) {
         Objects.requireNonNull(classId, "classId");
-        requireAuthenticatedActor();
+        actorGuard.requireClassScope(classId);
         requireClassExists(classId);
         return repository.findByClassId(classId).stream()
                 .map(ClassLecturerRecord::toSummary)
@@ -67,13 +67,15 @@ public class DatabaseLecturerQuery implements LecturerQuery {
     public Eligibility getLecturerEligibility(Long classId, Long lecturerId) {
         Objects.requireNonNull(classId, "classId");
         Objects.requireNonNull(lecturerId, "lecturerId");
-        requireAuthenticatedActor();
+        actorGuard.requireClassScope(classId);
         requireClassExists(classId);
         Optional<ClassLecturerRecord> record = repository.findByClassIdAndLecturerId(classId, lecturerId);
         if (record.isPresent()) {
             return record.get().toEligibility();
         }
-        boolean enabled = accountRepository.findById(lecturerId).map(ManagedAccount::enabled).orElse(false);
+        boolean enabled = accountRepository.findById(lecturerId)
+                .map(acc -> acc.enabled() && acc.userType() == UserType.LECTURER)
+                .orElse(false);
         return new Eligibility(false, enabled, DEFAULT_QUOTA);
     }
 
@@ -82,19 +84,9 @@ public class DatabaseLecturerQuery implements LecturerQuery {
     public boolean isCurrentCoordinator(Long classId, Long lecturerId) {
         Objects.requireNonNull(classId, "classId");
         Objects.requireNonNull(lecturerId, "lecturerId");
-        requireAuthenticatedActor();
+        actorGuard.requireClassScope(classId);
         requireClassExists(classId);
         return repository.isCurrentCoordinator(classId, lecturerId);
-    }
-
-    private void requireAuthenticatedActor() {
-        Long actorId = currentUser.requireUserId();
-        boolean active = accountRepository.findById(actorId)
-                .map(ManagedAccount::enabled)
-                .orElse(false);
-        if (!active) {
-            throw new ContractException(ErrorCode.ACCESS_DENIED);
-        }
     }
 
     private void requireClassExists(Long classId) {
