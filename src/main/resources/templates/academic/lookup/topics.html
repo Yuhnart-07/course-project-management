@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Tra cứu đề tài',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Tra cứu đề tài của lớp','Xem danh mục đề tài và tính khả dụng trong phạm vi quyền.',~{})}"></th:block>
+
+  <section class="card stack pad">
+    <form class="row" method="get" th:action="@{/lookup/topics}">
+      <select name="classId" aria-label="Chọn lớp học phần">
+        <option th:each="c : ${classes}" th:value="${c.id}" th:selected="${c.id == selectedClassId}"
+                th:text="${c.code + ' · ' + c.courseName}"></option>
+      </select>
+      <th:block th:replace="~{fragments/ui/button :: render('Xem đề tài','submit','primary',false,null)}"></th:block>
+    </form>
+
+    <th:block th:if="${topics.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có đề tài phù hợp','Chọn lớp học phần hoặc đợi giảng viên phụ trách cập nhật danh mục đề tài.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${topics.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh mục đề tài',~{::#topic-head},~{::#topic-row},~{},~{fragments/ui/pagination :: render(${paging})})}"></th:block>
+    </th:block>
+  </section>
+</article>
+<table hidden>
+  <thead>
+    <tr id="topic-head">
+      <th scope="col">Tên đề tài</th>
+      <th scope="col">Nguồn</th>
+      <th scope="col">Khả dụng</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="topic-row" th:each="t : ${topics}" th:attr="id=null">
+      <td th:text="${t.title}"></td>
+      <td th:text="${t.source.name() == 'CATALOG' ? 'Danh mục lớp' : 'Nhóm đề xuất'}"></td>
+      <td>
+        <span class="badge" th:classappend="${t.available ? 'success' : 'neutral'}"
+              th:text="${t.available ? 'Còn chỗ' : 'Đã sử dụng'}"></span>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</html>

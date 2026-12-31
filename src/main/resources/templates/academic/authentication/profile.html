@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Thông tin cá nhân',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Thông tin cá nhân','Thông tin tài khoản đang đăng nhập.',~{::#profile-actions})}"></th:block>
+  <th:block th:if="${passwordChanged}">
+    <th:block th:replace="~{fragments/ui/alert :: render('success','Đổi mật khẩu thành công.',~{})}"></th:block>
+  </th:block>
+  <th:block th:replace="~{fragments/ui/card :: render(~{},~{fragments/ui/detail-list :: render(${details})},~{})}"></th:block>
+</article>
+<div id="profile-actions" class="row">
+  <a class="btn" th:href="@{${changePasswordPath}}">Đổi mật khẩu</a>
+  <form method="post" th:action="@{${logoutPath}}">
+    <th:block th:replace="~{fragments/ui/button :: render('Đăng xuất','submit','danger',false,null)}"></th:block>
+  </form>
+</div>
+</html>

@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Tạo tài khoản',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Tạo tài khoản','Hệ thống sẽ tự sinh mật khẩu tạm một lần cho tài khoản mới.',~{})}"></th:block>
+  <form class="card stack pad" method="post" th:action="@{${basePath}}">
+    <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>
+    <th:block th:replace="~{fragments/form/input :: render('username','Tên đăng nhập','text',${form.username},true,'Tối đa 50 ký tự, không chứa khoảng trắng.',${errors['username']})}"></th:block>
+    <th:block th:replace="~{fragments/form/input :: render('fullName','Họ và tên','text',${form.fullName},true,'Tối đa 100 ký tự.',${errors['fullName']})}"></th:block>
+    <th:block th:replace="~{fragments/form/input :: render('email','Email','email',${form.email},true,'Tối đa 100 ký tự.',${errors['email']})}"></th:block>
+    <th:block th:replace="~{fragments/form/select :: render('userType','Loại tài khoản',${userTypeOptions},${form.userType},true,null,${errors['userType']})}"></th:block>
+    <th:block th:replace="~{fragments/form/input :: render('studentCode','Mã sinh viên','text',${form.studentCode},false,'Bắt buộc nếu chọn loại tài khoản Sinh viên.',${errors['studentCode']})}"></th:block>
+    <th:block th:replace="~{fragments/form/form-actions :: render(~{fragments/ui/button :: render('Tạo tài khoản','submit','primary',false,null)},~{::#cancel})}"></th:block>
+  </form>
+</article>
+<a id="cancel" class="btn" th:href="@{${basePath}}">Hủy</a>
+</html>

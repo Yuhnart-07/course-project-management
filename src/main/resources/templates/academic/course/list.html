@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Quản lý môn học',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Quản lý môn học','Danh mục môn học đồ án; ngừng sử dụng thay cho xóa cứng.',~{::#add-course})}"></th:block>
+  <th:block th:if="${statusMessage != null}">
+    <th:block th:replace="~{fragments/ui/alert :: render('success',${statusMessage},~{})}"></th:block>
+  </th:block>
+  <section class="card">
+    <th:block th:if="${courses.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có môn học','Tạo môn học để phục vụ mở lớp học phần.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${courses.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh sách môn học',~{::#crs-head},~{::#crs-row},~{},~{fragments/ui/pagination :: render(${paging})})}"></th:block>
+    </th:block>
+  </section>
+</article>
+<a id="add-course" class="btn primary" th:href="@{${basePath + '/new'}}">Thêm môn học</a>
+<table hidden>
+  <thead>
+    <tr id="crs-head">
+      <th scope="col">Mã môn học</th>
+      <th scope="col">Tên môn học</th>
+      <th scope="col">Trạng thái</th>
+      <th scope="col">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="crs-row" th:each="course : ${courses}" th:attr="id=null">
+      <td th:text="${course.code}"></td>
+      <td th:text="${course.name}"></td>
+      <td>
+        <span th:if="${course.active}" class="badge success">Đang sử dụng</span>
+        <span th:unless="${course.active}" class="badge neutral">Ngừng sử dụng</span>
+      </td>
+      <td class="row">
+        <a class="btn" th:href="@{${basePath + '/' + course.id + '/edit'}}">Sửa</a>
+        <form th:if="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/deactivate'}}">
+          <button class="btn danger" type="submit">Ngừng sử dụng</button>
+        </form>
+        <form th:unless="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/activate'}}">
+          <button class="btn" type="submit">Kích hoạt lại</button>
+        </form>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</html>

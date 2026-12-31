@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Quản lý học kỳ',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Quản lý học kỳ','Danh mục học kỳ phục vụ mở lớp học phần.',~{::#add-semester})}"></th:block>
+  <th:block th:if="${statusMessage != null}">
+    <th:block th:replace="~{fragments/ui/alert :: render('success',${statusMessage},~{})}"></th:block>
+  </th:block>
+  <section class="card">
+    <th:block th:if="${semesters.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có học kỳ','Tạo học kỳ để bắt đầu quản lý lớp học phần.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${semesters.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh sách học kỳ',~{::#sem-head},~{::#sem-row},~{},~{fragments/ui/pagination :: render(${paging})})}"></th:block>
+    </th:block>
+  </section>
+</article>
+<a id="add-semester" class="btn primary" th:href="@{${basePath + '/new'}}">Thêm học kỳ</a>
+<table hidden>
+  <thead>
+    <tr id="sem-head">
+      <th scope="col">Mã học kỳ</th>
+      <th scope="col">Tên học kỳ</th>
+      <th scope="col">Ngày bắt đầu</th>
+      <th scope="col">Ngày kết thúc</th>
+      <th scope="col">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="sem-row" th:each="semester : ${semesters}" th:attr="id=null">
+      <td th:text="${semester.code}"></td>
+      <td th:text="${semester.name}"></td>
+      <td th:text="${#temporals.format(semester.startsOn,'dd/MM/yyyy')}"></td>
+      <td th:text="${#temporals.format(semester.endsOn,'dd/MM/yyyy')}"></td>
+      <td><a class="btn" th:href="@{${basePath + '/' + semester.id + '/edit'}}">Sửa</a></td>
+    </tr>
+  </tbody>
+</table>
+</html>
