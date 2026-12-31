@@ -72,7 +72,8 @@ public class ClosureService {
                 if (!"missing".equals(data.get("basis")) || submissions.isEmpty()) yield false;
                 var evidence=submissions.get().getFinalSubmissionEvidence(project);
                 yield evidence!=null && evidence.finalSubmissionId()==null && !evidence.gradingLocked()
-                        && evidence.effectiveClose()!=null && now.isAfter(evidence.effectiveClose()) && !evidence.opportunityEvidence().isEmpty();
+                        && evidence.effectiveClose()!=null && now.isAfter(evidence.effectiveClose())
+                        && !evidence.opportunityEvidence().isEmpty();
             }
             default -> false;
         };

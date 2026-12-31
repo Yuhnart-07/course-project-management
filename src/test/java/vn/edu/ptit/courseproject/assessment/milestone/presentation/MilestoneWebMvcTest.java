@@ -34,7 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static vn.edu.ptit.courseproject.assessment.milestone.support.MilestoneTestSupport.*;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 @ActiveProfiles("test")
 @Testcontainers

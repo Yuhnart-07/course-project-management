@@ -108,15 +108,9 @@ public class SubmissionQueryService implements SubmissionQuery {
         var evidence = access.assignment(project)
                 .filter(row -> row.endedAt() == null && row.assignmentId().equals(project.currentAssignmentId()))
                 .map(row -> schedules.getSubmissionOpportunity(projectId, row.assignmentId()))
-                .map(opportunity -> {
-                    var details = new java.util.ArrayList<>(opportunity.evidence());
-                    if (opportunity.unresolved()) {
-                        details.add("Còn căn cứ cơ hội nộp cần xác minh.");
-                    }
-                    details.add("Đối chiếu lịch sử phân công nếu hồ sơ từng thay giảng viên hướng dẫn.");
-                    return List.copyOf(details);
-                })
-                .orElseGet(() -> List.of("Chưa có căn cứ phân công hiện hành để xác minh cơ hội nộp."));
+                .filter(opportunity -> !opportunity.unresolved())
+                .map(opportunity -> List.copyOf(opportunity.evidence()))
+                .orElseGet(List::of);
         return new FinalEvidence(latest.map(row -> row.receipt().submissionId()).orElse(null),
                 schedule.closesAt(), schedule.gradingLocked(), evidence);
     }

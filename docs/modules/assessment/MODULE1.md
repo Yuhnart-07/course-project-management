@@ -357,3 +357,48 @@
     - `milestone`: **31/31** (4 lớp) · `submission`: **68/68** (16 lớp) · `feedback`: **30/30** (7 lớp) · `grading`: **33/33** (8 lớp) · `contracts`: **15/15** (6 lớp, gồm `ContractSurfaceTest` + `jdeps` 2/2, `ProviderSelectionTest` 2/2) · `platform`: **18/18** (`DatabaseStartupTest` 2/2, `WebSecurityTest` 16/16).
 - **Việc tiếp theo / cần phối hợp**:
   - Toàn bộ **5/5 sub-module của Module 1 (`assessment`)** đã chốt sạch ở chế độ độc lập M1. Chờ M2 (Nguyễn Đức Vinh) và M3 (Trần Thảo Nhi) hoàn thiện provider thật & `UI01`/`UI02`/`UI10` (tra cứu, xuất CSV, xem điểm cá nhân) để tích hợp toàn hệ thống 1 lần và diễn tập `AT16`.
+
+
+### 2026-12-31 12:41 (+07:00) · Nhánh `Huy` (Trần Huy) · Tích hợp M1 (`assessment`) ↔ M2 (`registration`)
+- **Công việc / Mã liên quan**: Thực thi trọn vẹn kế hoạch tích hợp M1 ↔ M2 (`D1`–`D4`) trên nền merge `6c60e70` · `UC-025`, `UC-026`, `UC-027`, `UC-028`–`UC-041`, `UC-048`–`UC-056`, `UC-063`–`UC-066`, `UC-069`, `AT03`–`AT07`, `AT09`–`AT12`, `AT14`, `AT20`–`AT23`, `AT06.2–4`, `AT07.4`, `AT07.14–15`, `AT12.8`, `AT21.1`, `AT22.2`, `AT22.13–14`.
+- **Tệp tạo mới**:
+  - Khóa toàn cục phía M1: `assessment/milestone/infrastructure/persistence/AssessmentProjectLock.java`.
+  - Adapter phạm vi hồ sơ lớp (chỉ đọc JDBC, 100% qua `jdeps`): `assessment/submission/infrastructure/persistence/JdbcSubmissionProjectScope.java`, `assessment/publication/infrastructure/persistence/JdbcPublicationProjectScope.java`.
+  - Tách 6 lớp top-level package-private `*ProviderBeans.java` để tránh bị `ConfigurationClassParser.processMemberClasses()` đánh giá sớm `@ConditionalOnBean` trước `@Import` và `DeferredImportSelector`: `assessment/{milestone,submission,feedback,grading,publication}/infrastructure/*ProviderBeans.java` và `registration/registrationrequest/infrastructure/RegistrationProviderBeans.java` (kèm `RegistrationConfiguration.java` có `@Order(Ordered.HIGHEST_PRECEDENCE + 100)` và cờ `courseproject.integration.registration-providers.enabled`, không dùng `@Primary`).
+  - Kiểm thử tích hợp thật M1 ↔ M2 trên PostgreSQL 18.7 (`src/test/java/vn/edu/ptit/courseproject/assessment/integration/`): `M1M2IntegrationTestSupport.java`, `M1M2EndToEndFlowIntegrationTest.java`, `M1M2ConcurrencyIntegrationTest.java`, `M1M2SeedCpm01IntegrationTest.java`.
+- **Tệp sửa đổi**:
+  - Chuẩn hóa thứ tự khóa toàn cục `(0) request lock → (1) lockClass → (2) projects → (3) supervisor_assignments → (4) milestones → (5) submissions → (6) grade_sheets → (7) business_exceptions`: `MilestoneService.java`, `SubmissionWriter.java`, `FeedbackWriter.java`, `GradingStartWriter.java`, `GradingFinalizeWriter.java`, `PublicationReturnWriter.java`, `PublicationPublishWriter.java`.
+  - Đồng bộ ngữ nghĩa biên M1 ↔ M2: `SubmissionQueryService.java` (trả `List.of()` trong `FinalEvidence.opportunityEvidence()` khi `unresolved` hoặc thiếu phân công), `ClosureService.java` (kiểm tra kép `FinalEvidence`, `AssignmentQuery` và `MilestoneQuery`), `ProjectTransitions.java` (đảo kiểm tra quyền vai trò lên trước lỗi trạng thái; giữ tăng `projects.version + 1` ở mọi lần nộp cuối kỳ), `AssignmentService.java` (ném `INVALID_STATE` thay `VERSION_CONFLICT` khi thay GVHD trên hồ sơ `GRADED`/bảng không phải `DRAFT`).
+  - Cập nhật 5 lớp `*Configuration.java` M1 trỏ sang `*ProviderBeans` (bổ sung `@Bean SubmissionQuery` và `@ConditionalOnMissingBean` cho 2 adapter scope).
+  - Liên kết sidebar chéo cho GV phụ trách lớp: `StaffPages.java` (thêm `Lịch nộp` `/classes/{id}/milestones`) và `MilestoneController.java` (thêm nhóm `Đồ án` trỏ về `topic`, `review/queue`, `assignment`, `closure`).
+  - Tắt bean M2 tự động bằng `courseproject.integration.registration-providers.enabled=false` trong 11 lớp `@SpringBootTest` độc lập cũ và gỡ `@Bean SubmissionQuery` trùng trong `SubmissionTestSupport.Dependencies`: `GroupFlowTest`, `MilestoneQueryIntegrationTest`, `MilestoneServiceIntegrationTest`, `MilestoneWebMvcTest`, `SubmissionTestSupport`, `SubmissionHttpIntegrationTest`, `FeedbackSeedIntegrationTest`, `GradingTestSupport`, `GradingSeedIntegrationTest`, `PublicationTestSupport`, `PublicationSeedIntegrationTest`.
+- **Ảnh hưởng liên module**: Không chạm `public-api.txt` (18 interface / 57 phương thức), migration `V001`–`V016`, `DevStubConfiguration`, vùng dùng chung (`config/`, `shared/`, `layouts/`, `fragments/`, `pom.xml`, `docker-compose.yml`), hay `docs/modules/registration/MODULE2.md`. Có chỉnh sửa trực tiếp các tệp biên `registration/` đã được Huy phê duyệt theo quyết định `D1`. `PRIMARY_ANNOTATIONS=0` trong `src/main/java`.
+- **Kết quả kiểm thử thực tế**:
+  - `npm run build:css` (Tailwind v4.3.5, `90 ms`) và `node --check src/main/resources/static/js/assessment/*.js`: đạt (`0` lỗi).
+  - Biên dịch: `241` tệp Java chính + `102` tệp Java kiểm thử: đạt (`0` lỗi).
+  - `git diff --check`: đạt (mã thoát `0`).
+  - `.\mvnw.cmd -B -ntp "-Duser.timezone=Asia/Ho_Chi_Minh" "-Dtest=M1M2EndToEndFlowIntegrationTest,GroupFlowTest,GroupSizePolicyTest,ResubmissionWindowTest,ContractSurfaceTest,ProviderSelectionTest,AcademicConsumerTest,RegistrationConsumerTest,AssessmentConsumerTest,DatabaseStartupTest,ConsumerSeedParityTest,WebSecurityTest" test`: **91/91 đạt (0 lỗi, 0 bỏ qua)**.
+  - Hồi quy toàn dự án `.\mvnw.cmd -B -ntp "-Duser.timezone=Asia/Ho_Chi_Minh" test` (PostgreSQL 18.7 Testcontainers + MockMvc): **401/401 đạt qua 72 lớp kiểm thử (0 lỗi, 0 bỏ qua, 03:37 min)**, gồm:
+    - Tích hợp M1 ↔ M2 thật (`assessment/integration/`): **10/10** (`M1M2EndToEndFlowIntegrationTest` 4/4, `M1M2ConcurrencyIntegrationTest` 5/5 gồm đua `finalize ↔ thay đặc biệt` 0 deadlock, đua `AT07.4` riêng & toàn lớp, `AT06.2`, `AT12.8`, `M1M2SeedCpm01IntegrationTest` 1/1).
+    - Module 2 (`registration`): **54/54** (`GroupFlowTest` 44/44, `GroupSizePolicyTest` 7/7, `ResubmissionWindowTest` 3/3).
+    - Hợp đồng (`ContractSurfaceTest` + `jdeps`, `ProviderSelectionTest`, 3 `*ConsumerTest`, `SharedTypesTest`), toàn bộ 5 sub-module M1 và kiểm thử nền tảng: đạt 100%.
+- **Việc tiếp theo / cần phối hợp**:
+  - Sẵn sàng chờ **M3 (`academic` · Trần Thảo Nhi)** hoàn thiện `AccountQuery`, `ClassQuery`, `LecturerQuery`, `RubricQuery`, `AuditLogWriter`, `UI01`/`UI02` và chức năng kết thúc lớp.
+  - Khi ghép M3: gỡ stub tương ứng trong `DevStubConfiguration` (không dùng `@Primary`), cập nhật `ProviderSelectionTest`/`ConsumerExpectations`, chạy E2E trình duyệt từ đăng nhập đến kết thúc lớp và diễn tập `AT16`. Đồng thời thống nhất với Nhi 3 điểm ngữ nghĩa hợp đồng đã ghi nhận: quyền gọi `getRelevantExceptions`, `getProject().supervisorId` khi `COMPLETED/NOT_COMPLETED`, và idempotent cho `resolveRegistrationOpeningBlock`.
+
+
+### 2026-12-31 12:54 (+07:00) · Nhánh `Huy` (Trần Huy) · Hoàn thiện 4 điểm sau rà soát tích hợp M1 ↔ M2
+- **Công việc / Mã liên quan**: Xử lý trọn bộ 4 điểm rà soát sau tích hợp M1 ↔ M2 (`ProjectTransitions` kiểm tra quyền GVHD trước lỗi trạng thái, lược truy vấn dư ở `ClosureService`, nối điều hướng 2 chiều Phòng Giáo vụ `UI03` ↔ `UI10`, bổ sung kiểm thử MockMvc chéo M1 + M2) · `UC-010`, `UC-038`, `UC-040`, `UC-055`, `UC-056`, `UC-065`, `AT20`, `AT21.1`, `AT22`.
+- **Tệp tạo/sửa/xóa**:
+  - Sửa `registration/registrationrequest/infrastructure/ProjectTransitions.java`: bổ sung kiểm tra phân công đang hoạt động (`supervisor_assignments` `ended_at is null`) trong `roleAllowed` cho nhánh GVHD trước khi xét `ClassStatus.ACTIVE`, giúp GV không được phân công luôn nhận `ACCESS_DENIED` kể cả khi lớp `CLOSED` hoặc hồ sơ chưa phân công.
+  - Sửa `registration/closure/application/ClosureService.java`: bỏ `Optional<AssignmentQuery>` và `Optional<MilestoneQuery>` cùng 2 truy vấn lặp ở nhánh `basis="missing"` (dựa trực tiếp trên `SubmissionQueryService.getFinalSubmissionEvidence()` đã lọc `!opportunity.unresolved()`).
+  - Sửa `registration/review/presentation/StaffPages.java` và `assessment/publication/presentation/PublicationController.java`: nối điều hướng 2 chiều cho Phòng Giáo vụ giữa `UI03` (`/registration/classes/{id}/enrollment`) và `UI10` (`/publications` khi lọc theo lớp hoặc xem chi tiết đồ án).
+  - Tạo `src/test/java/vn/edu/ptit/courseproject/assessment/integration/M1M2WebMvcIntegrationTest.java` (3 ca: điều hướng chéo GV phụ trách & Phòng Giáo vụ, hồi quy `ACCESS_DENIED` trên `ProjectTransitions`, hồi quy `ClosureService` `basis="missing"` sau phân công muộn).
+  - Ghi nối thêm nhật ký tại `docs/modules/assessment/MODULE1.md`.
+- **Ảnh hưởng liên module**: Không chạm `public-api.txt`, `V001`–`V016`, `DevStubConfiguration`, vùng dùng chung hay `docs/modules/registration/MODULE2.md`; `0` annotation `@Primary` trong `src/main/java`.
+- **Kết quả kiểm thử thực tế**:
+  - `git diff --check`: đạt (mã thoát `0`).
+  - `.\mvnw.cmd -B -ntp "-Duser.timezone=Asia/Ho_Chi_Minh" "-Dtest=M1M2WebMvcIntegrationTest,M1M2EndToEndFlowIntegrationTest,M1M2ConcurrencyIntegrationTest,M1M2SeedCpm01IntegrationTest,GroupFlowTest,MilestoneWebMvcTest,PublicationWebMvcTest,PublicationSeedIntegrationTest,ContractSurfaceTest,ProviderSelectionTest" test`: **72/72 đạt qua 10 lớp (0 lỗi, 0 bỏ qua, 01:25 min)**, gồm `M1M2WebMvcIntegrationTest` 3/3.
+  - `.\mvnw.cmd -B -ntp -Pdev "-Duser.timezone=Asia/Ho_Chi_Minh" "-Dtest=ContractSurfaceTest,ProviderSelectionTest" test`: **4/4 đạt (0 lỗi, 0 bỏ qua)**.
+- **Việc tiếp theo / cần phối hợp**:
+  - Sẵn sàng commit trên nhánh `Huy` hoặc chờ ghép Module 3 (`academic` · Trần Thảo Nhi) để chạy E2E trình duyệt đầy đủ.

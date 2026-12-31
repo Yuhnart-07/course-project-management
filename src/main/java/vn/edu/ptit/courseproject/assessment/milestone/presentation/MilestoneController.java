@@ -346,13 +346,21 @@ public class MilestoneController {
 
     private void prepareShell(Model model, AccountSummary actor, ClassInfo classInfo,
                               String current, List<PageShell.Link> crumbs) {
+        String regRoot = "/registration/classes/" + classInfo.classId() + "/";
         var scheduleLink = new PageShell.Link("Lịch nộp", basePath(classInfo.classId()), "\uf073");
+        var registrationLinks = List.of(
+                new PageShell.Link("Đề tài", regRoot + "topic", "\uf02d"),
+                new PageShell.Link("Xét duyệt", regRoot + "review/queue", "\uf46d"),
+                new PageShell.Link("Phân công", regRoot + "assignment", "\uf0c0"),
+                new PageShell.Link("Đối chiếu", regRoot + "closure", "\uf00c"));
         var classOption = new PageShell.Link(classInfo.code(), basePath(classInfo.classId()), null);
         model.addAttribute("shell", new PageShell(
                 actor.fullName(),
                 "Giảng viên phụ trách lớp",
                 current,
-                List.of(new PageShell.Group("Đánh giá", List.of(scheduleLink))),
+                List.of(
+                        new PageShell.Group("Đồ án", registrationLinks),
+                        new PageShell.Group("Đánh giá", List.of(scheduleLink))),
                 List.of(classOption),
                 classOption.url(),
                 List.of(),

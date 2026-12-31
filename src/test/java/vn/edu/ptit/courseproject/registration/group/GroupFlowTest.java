@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @Testcontainers
-@SpringBootTest(properties="DEMO_SEED=false")
+@SpringBootTest(properties={"DEMO_SEED=false","courseproject.integration.registration-providers.enabled=false"})
 @AutoConfigureMockMvc(print=org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
 class GroupFlowTest {
     @Container static final PostgreSQLContainer PG = PostgresTestContainer.create();

@@ -13,6 +13,7 @@ import vn.edu.ptit.courseproject.academic.contracts.query.ClassQuery;
 import vn.edu.ptit.courseproject.academic.contracts.query.RubricQuery;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.GradeSheetStatus;
 import vn.edu.ptit.courseproject.assessment.milestone.domain.MilestoneEntity;
+import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.AssessmentProjectLock;
 import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.JpaMilestoneRepository;
 import vn.edu.ptit.courseproject.assessment.publication.application.PublicationReturnWriter.ConcurrentPublicationRequest;
 import vn.edu.ptit.courseproject.assessment.publication.application.dto.PublicationReceipt;
@@ -51,6 +52,7 @@ public class PublicationPublishWriter {
     private final SubmissionReadDao submissionReadDao;
     private final ProjectCommand projectCommand;
     private final PublicationRepository repository;
+    private final AssessmentProjectLock projectLock;
     private final AuditLogWriter audit;
     private final ServerTime clock;
 
@@ -64,6 +66,7 @@ public class PublicationPublishWriter {
                                     SubmissionReadDao submissionReadDao,
                                     ProjectCommand projectCommand,
                                     PublicationRepository repository,
+                                    AssessmentProjectLock projectLock,
                                     AuditLogWriter audit,
                                     ServerTime clock) {
         this.access = access;
@@ -76,6 +79,7 @@ public class PublicationPublishWriter {
         this.submissionReadDao = submissionReadDao;
         this.projectCommand = projectCommand;
         this.repository = repository;
+        this.projectLock = projectLock;
         this.audit = audit;
         this.clock = clock;
     }
@@ -100,12 +104,14 @@ public class PublicationPublishWriter {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
 
-        var sheet = repository.lockSheetByProjectId(projectId)
-                .orElseThrow(() -> new ContractException(ErrorCode.INVALID_STATE));
+        // Thứ tự khóa toàn cục: (0) request lock → (2) projects → (6) grade_sheets.
         repository.lockRequest(actorId, PublicationRepository.OP_PUBLISH_GRADE, requestKey);
         if (repository.findRecordedRequest(actorId, PublicationRepository.OP_PUBLISH_GRADE, requestKey).isPresent()) {
             throw new ConcurrentPublicationRequest();
         }
+        projectLock.lockProject(projectId);
+        var sheet = repository.lockSheetByProjectId(projectId)
+                .orElseThrow(() -> new ContractException(ErrorCode.INVALID_STATE));
 
         // Đọc lại hồ sơ và trạng thái lớp sau khi lấy khóa để không dùng bản chụp trước khi chờ khóa (§16.10).
         ProjectContext freshProject = projects.getProject(projectId);

@@ -42,7 +42,7 @@ import vn.edu.ptit.courseproject.support.security.TestSessions;
 
 import static vn.edu.ptit.courseproject.assessment.milestone.support.MilestoneTestSupport.*;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
 @ActiveProfiles("test")
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)

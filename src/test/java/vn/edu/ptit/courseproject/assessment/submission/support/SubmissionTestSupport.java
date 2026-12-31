@@ -42,7 +42,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static vn.edu.ptit.courseproject.assessment.milestone.support.MilestoneTestSupport.*;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
 @ActiveProfiles("test")
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -135,11 +135,6 @@ public abstract class SubmissionTestSupport {
                     new SubmissionProjectScope.Entry(PROJECT_A_ID, ProjectStatus.IN_PROGRESS, ASSIGNMENT_A_ID, true),
                     new SubmissionProjectScope.Entry(PROJECT_B_ID, ProjectStatus.IN_PROGRESS, ASSIGNMENT_B_ID, true))
                     : List.of();
-        }
-
-        @Bean SubmissionQuery submissionQuery(SubmissionAccess access, ClassQuery classes,
-                MilestoneQuery schedules, SubmissionReadDao dao, SubmissionProjectScope scope, vn.edu.ptit.courseproject.assessment.submission.application.SubmissionScheduleReader reader) {
-            return new SubmissionQueryService(access, classes, schedules, dao, scope, reader);
         }
     }
 }

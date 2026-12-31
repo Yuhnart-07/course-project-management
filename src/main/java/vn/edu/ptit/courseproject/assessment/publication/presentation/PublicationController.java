@@ -115,7 +115,7 @@ public class PublicationController {
                 ? "/publications?tab=" + view.tab() + baseClassParam + "&page=" + (view.page() + 1) + "&size=" + view.size()
                 : null;
 
-        PageShell shell = buildShell(account.fullName(), "/publications",
+        PageShell shell = buildShell(account.fullName(), view.selectedClassId(), "/publications",
                 List.of(new PageShell.Link("Kiểm tra và công bố điểm", "/publications", null)));
         model.addAttribute("shell", shell);
         model.addAttribute("queue", new QueueModel(view, tabs, activeTabUrl, rows,
@@ -284,7 +284,7 @@ public class PublicationController {
             }
         }
 
-        PageShell shell = buildShell(actorName, "/publications",
+        PageShell shell = buildShell(actorName, view.classInfo().classId(), "/publications",
                 List.of(
                         new PageShell.Link("Kiểm tra và công bố điểm", "/publications", null),
                         new PageShell.Link(view.classInfo().code() + " · " + view.group().name(), detailPath, null)));
@@ -327,10 +327,18 @@ public class PublicationController {
                 "/projects/" + item.projectId() + "/publication");
     }
 
-    private static PageShell buildShell(String userName, String current, List<PageShell.Link> crumbs) {
+    private static PageShell buildShell(String userName,
+                                        @Nullable Long classId,
+                                        String current,
+                                        List<PageShell.Link> crumbs) {
+        List<PageShell.Link> pubLinks = new java.util.ArrayList<>();
+        pubLinks.add(new PageShell.Link("Kiểm tra và công bố điểm", "/publications", null));
+        if (classId != null) {
+            pubLinks.add(new PageShell.Link("Phân bổ sinh viên",
+                    "/registration/classes/" + classId + "/enrollment", "\uf0c0"));
+        }
         List<PageShell.Group> groups = List.of(
-                new PageShell.Group("Kết quả", List.of(
-                        new PageShell.Link("Kiểm tra và công bố điểm", "/publications", null))));
+                new PageShell.Group("Kết quả", List.copyOf(pubLinks)));
         return new PageShell(userName, "Phòng Giáo vụ", current, groups, List.of(), null, List.of(), crumbs);
     }
 

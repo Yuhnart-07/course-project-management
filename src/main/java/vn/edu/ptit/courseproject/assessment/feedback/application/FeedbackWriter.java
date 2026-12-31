@@ -13,6 +13,7 @@ import vn.edu.ptit.courseproject.assessment.feedback.application.dto.FeedbackInp
 import vn.edu.ptit.courseproject.assessment.feedback.application.dto.FeedbackReceipt;
 import vn.edu.ptit.courseproject.assessment.feedback.domain.FeedbackPolicy;
 import vn.edu.ptit.courseproject.assessment.feedback.infrastructure.persistence.FeedbackRepository;
+import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.AssessmentProjectLock;
 import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.JpaMilestoneRepository;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
 import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
@@ -30,6 +31,7 @@ public class FeedbackWriter {
     private final JpaMilestoneRepository milestoneRepo;
     private final MilestoneQuery schedules;
     private final FeedbackRepository repository;
+    private final AssessmentProjectLock projectLock;
     private final AuditLogWriter audit;
     private final ServerTime clock;
 
@@ -38,6 +40,7 @@ public class FeedbackWriter {
                           JpaMilestoneRepository milestoneRepo,
                           MilestoneQuery schedules,
                           FeedbackRepository repository,
+                          AssessmentProjectLock projectLock,
                           AuditLogWriter audit,
                           ServerTime clock) {
         this.access = access;
@@ -45,6 +48,7 @@ public class FeedbackWriter {
         this.milestoneRepo = milestoneRepo;
         this.schedules = schedules;
         this.repository = repository;
+        this.projectLock = projectLock;
         this.audit = audit;
         this.clock = clock;
     }
@@ -57,11 +61,18 @@ public class FeedbackWriter {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
 
-        var classMilestones = milestoneRepo.lockByClassIdOrderById(classId);
+        // Thứ tự khóa toàn cục: (0) request lock → (2) projects → (4) milestones → (5) submissions.
         repository.lockRequest(actorId, input.requestKey());
         if (repository.findRecordedRequest(actorId, input.requestKey()).isPresent()) {
             throw new ConcurrentFeedbackRequest();
         }
+        projectLock.lockProject(input.projectId());
+        state = classes.getClassState(classId);
+        ctx = access.requireSupervisorForWrite(input.projectId());
+        if (!classId.equals(ctx.project().classId()) || !actorId.equals(ctx.actor().userId())) {
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
+        }
+        var classMilestones = milestoneRepo.lockByClassIdOrderById(classId);
         if (!ctx.assignment().assignmentId().equals(input.assignmentId())) {
             throw new ContractException(ErrorCode.VERSION_CONFLICT);
         }

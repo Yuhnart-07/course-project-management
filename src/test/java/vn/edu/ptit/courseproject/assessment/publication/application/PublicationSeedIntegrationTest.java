@@ -38,7 +38,7 @@ import vn.edu.ptit.courseproject.support.seed.SeedSettings;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
 @ActiveProfiles("test")
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)

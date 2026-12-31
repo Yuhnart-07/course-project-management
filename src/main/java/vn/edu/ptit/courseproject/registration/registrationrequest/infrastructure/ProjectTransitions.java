@@ -80,8 +80,25 @@ public class ProjectTransitions implements ProjectCommand {
         var user=accounts.getAccount(actor);
         if (user.userId()!=actor || !user.enabled()) throw new ContractException(ErrorCode.ACCESS_DENIED);
         long id=ref.projectId();
-        long classroom=db.sql("select g.class_id from projects p join student_groups g on g.id=p.group_id where p.id=?")
-                .param(id).query(Long.class).optional().orElseThrow(()->new ContractException(ErrorCode.ACCESS_DENIED));
+        record Meta(long classroom,long groupId) {}
+        var meta=db.sql("select g.class_id classroom,p.group_id from projects p join student_groups g on g.id=p.group_id where p.id=?")
+                .param(id).query(Meta.class).optional().orElseThrow(()->new ContractException(ErrorCode.ACCESS_DENIED));
+        long classroom=meta.classroom();
+        var next=proof.target();
+        boolean returning=next==GRADING && proof.finalizationId()!=null;
+        boolean roleAllowed;
+        if (next==FINAL_SUBMITTED) {
+            roleAllowed=user.userType()==UserType.STUDENT && db.sql("""
+                    select exists(select 1 from group_members m join class_students s
+                      on m.class_id=s.class_id and m.student_id=s.student_id
+                      where m.group_id=? and m.student_id=? and m.ended_at is null and s.in_scope)
+                    """).params(meta.groupId(),actor).query(Boolean.class).single();
+        } else if (returning || next==COMPLETED) roleAllowed=user.userType()==UserType.ADMIN;
+        else roleAllowed=user.userType()==UserType.LECTURER && db.sql("""
+                select exists(select 1 from supervisor_assignments
+                  where project_id=? and lecturer_id=? and ended_at is null)
+                """).params(id,actor).query(Boolean.class).single();
+        if (!roleAllowed) throw new ContractException(ErrorCode.ACCESS_DENIED);
         if (classes.getClassState(classroom).status()!=ClassStatus.ACTIVE)
             throw new ContractException(ErrorCode.INVALID_STATE);
         var state=db.sql("""
@@ -95,18 +112,8 @@ public class ProjectTransitions implements ProjectCommand {
                 where project_id=? and ended_at is null for update
                 """).param(id).query(Assignment.class).optional()
                 .orElseThrow(()->new ContractException(ErrorCode.INVALID_STATE));
-        var next=proof.target();
-        boolean returning=next==GRADING && proof.finalizationId()!=null;
-        boolean allowed;
-        if (next==FINAL_SUBMITTED) {
-            allowed=user.userType()==UserType.STUDENT && db.sql("""
-                    select exists(select 1 from group_members m join class_students s
-                      on m.class_id=s.class_id and m.student_id=s.student_id
-                      where m.group_id=? and m.student_id=? and m.ended_at is null and s.in_scope)
-                    """).params(state.groupId(),actor).query(Boolean.class).single();
-        } else if (returning || next==COMPLETED) allowed=user.userType()==UserType.ADMIN;
-        else allowed=user.userType()==UserType.LECTURER && assignment.lecturerId()==actor;
-        if (!allowed) throw new ContractException(ErrorCode.ACCESS_DENIED);
+        if (next!=FINAL_SUBMITTED && !returning && next!=COMPLETED && assignment.lecturerId()!=actor)
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
         if (ref.expectedProjectVersion()!=state.version() || (expected!=null && !expected.equals(assignment.assignmentId())))
             throw new ContractException(ErrorCode.VERSION_CONFLICT);
         if (returning && (reason==null || reason.isBlank() || reason.codePointCount(0,reason.length())>2000))

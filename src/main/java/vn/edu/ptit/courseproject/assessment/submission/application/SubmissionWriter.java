@@ -9,6 +9,7 @@ import vn.edu.ptit.courseproject.academic.contracts.dto.AuditEvent;
 import vn.edu.ptit.courseproject.academic.contracts.query.ClassQuery;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.MilestoneType;
 import vn.edu.ptit.courseproject.assessment.contracts.query.MilestoneQuery;
+import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.AssessmentProjectLock;
 import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.JpaMilestoneRepository;
 import vn.edu.ptit.courseproject.assessment.submission.application.dto.SubmissionInput;
 import vn.edu.ptit.courseproject.assessment.submission.application.dto.SubmissionReceipt;
@@ -31,6 +32,7 @@ public class SubmissionWriter {
     private final JpaMilestoneRepository milestoneRows;
     private final MilestoneQuery schedules;
     private final SubmissionRepository repository;
+    private final AssessmentProjectLock projectLock;
     private final ObjectProvider<SubmissionPublication> publications;
     private final ObjectProvider<ProjectCommand> projectCommands;
     private final AuditLogWriter audit;
@@ -38,14 +40,15 @@ public class SubmissionWriter {
 
     public SubmissionWriter(SubmissionAccess access, ClassQuery classes, AssignmentQuery assignments,
             JpaMilestoneRepository milestoneRows, MilestoneQuery schedules, SubmissionRepository repository,
-            ObjectProvider<SubmissionPublication> publications, ObjectProvider<ProjectCommand> projectCommands,
-            AuditLogWriter audit, ServerTime clock) {
+            AssessmentProjectLock projectLock, ObjectProvider<SubmissionPublication> publications,
+            ObjectProvider<ProjectCommand> projectCommands, AuditLogWriter audit, ServerTime clock) {
         this.access = access;
         this.classes = classes;
         this.assignments = assignments;
         this.milestoneRows = milestoneRows;
         this.schedules = schedules;
         this.repository = repository;
+        this.projectLock = projectLock;
         this.publications = publications;
         this.projectCommands = projectCommands;
         this.audit = audit;
@@ -61,20 +64,27 @@ public class SubmissionWriter {
         var projects = projectCommands.getObject();
         var publication = publications.getObject();
         var state = classes.getClassState(classId);
+        var initialProject = access.requireMember(input.projectId());
+        if (!classId.equals(initialProject.classId()) || !Objects.equals(request.actor(), access.requireAccount().userId())) {
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
+        }
+
+        // Thứ tự khóa toàn cục: (0) request lock → (2) projects → (4) milestones → (5) submissions.
+        repository.lockRequest(request);
+        if (repository.request(request.actor(), request.operation(), request.idempotencyKey()).isPresent()) {
+            throw new ConcurrentRequest();
+        }
+        publication.requireResolved(request);
+        projectLock.lockProject(input.projectId());
+        state = classes.getClassState(classId);
         var project = access.requireMember(input.projectId());
-        if (!classId.equals(project.classId()) || !Objects.equals(request.actor(), access.requireAccount().userId())) {
+        if (!classId.equals(project.classId())) {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
         var assignment = assignments.getCurrentAssignment(project.projectId());
         var milestone = milestoneRows.lockByClassIdOrderById(classId).stream()
                 .filter(row -> row.getId().equals(input.milestoneId())).findFirst()
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
-
-        repository.lockRequest(request);
-        if (repository.request(request.actor(), request.operation(), request.idempotencyKey()).isPresent()) {
-            throw new ConcurrentRequest();
-        }
-        publication.requireResolved(request);
 
         int current = repository.lockLatestVersion(project.projectId(), milestone.getId());
         var schedule = schedules.getEffectiveSchedule(project.projectId(), milestone.getId());

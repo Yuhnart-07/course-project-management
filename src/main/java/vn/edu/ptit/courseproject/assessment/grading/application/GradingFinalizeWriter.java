@@ -21,6 +21,7 @@ import vn.edu.ptit.courseproject.assessment.grading.application.dto.Finalization
 import vn.edu.ptit.courseproject.assessment.grading.domain.GradingPolicy;
 import vn.edu.ptit.courseproject.assessment.grading.infrastructure.persistence.GradingRepository;
 import vn.edu.ptit.courseproject.assessment.grading.infrastructure.persistence.GradingRepository.ItemRow;
+import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.AssessmentProjectLock;
 import vn.edu.ptit.courseproject.registration.contracts.command.ProjectCommand;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectRef;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectStatus;
@@ -43,6 +44,7 @@ public class GradingFinalizeWriter {
     private final RubricQuery rubrics;
     private final ProjectCommand projectCommand;
     private final GradingRepository repository;
+    private final AssessmentProjectLock projectLock;
     private final AuditLogWriter audit;
     private final ServerTime clock;
 
@@ -52,6 +54,7 @@ public class GradingFinalizeWriter {
                                  RubricQuery rubrics,
                                  ProjectCommand projectCommand,
                                  GradingRepository repository,
+                                 AssessmentProjectLock projectLock,
                                  AuditLogWriter audit,
                                  ServerTime clock) {
         this.access = access;
@@ -60,6 +63,7 @@ public class GradingFinalizeWriter {
         this.rubrics = rubrics;
         this.projectCommand = projectCommand;
         this.repository = repository;
+        this.projectLock = projectLock;
         this.audit = audit;
         this.clock = clock;
     }
@@ -75,9 +79,16 @@ public class GradingFinalizeWriter {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
 
+        // Thứ tự khóa toàn cục: (0) request lock → (2) projects → (6) grade_sheets.
         repository.lockRequest(actorId, GradingRepository.OP_FINALIZE_GRADE, requestKey);
         if (repository.findRecordedRequest(actorId, GradingRepository.OP_FINALIZE_GRADE, requestKey).isPresent()) {
             throw new GradingStartWriter.ConcurrentGradingRequest();
+        }
+        projectLock.lockProject(projectId);
+        classState = classes.getClassState(classId);
+        ctx = access.requireActiveSupervisor(projectId);
+        if (!classId.equals(ctx.project().classId()) || !actorId.equals(ctx.actor().userId())) {
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
         if (classState.status() != ClassStatus.ACTIVE || ctx.project().status() != ProjectStatus.GRADING) {
             throw new ContractException(ErrorCode.INVALID_STATE);

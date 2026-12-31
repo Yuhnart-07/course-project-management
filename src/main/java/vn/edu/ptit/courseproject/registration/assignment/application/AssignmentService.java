@@ -70,10 +70,15 @@ public class AssignmentService {
         long project=id(form.get("project"));
         var e=entries.stream().filter(x -> x.project()==project).findFirst()
                 .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
-        checkVersion(Integer.toString(e.version()).equals(form.get("version"))
-                && (replace ? e.assignment()!=null && e.assignment()==id(form.get("previous"))
-                && Set.of("IN_PROGRESS","FINAL_SUBMITTED","GRADING").contains(e.status())
-                : e.assignment()==null && e.status().equals("APPROVED")));
+        checkVersion(Integer.toString(e.version()).equals(form.get("version")));
+        if (replace) {
+            if (e.assignment()==null || e.assignment()!=id(form.get("previous")))
+                throw new ContractException(ErrorCode.VERSION_CONFLICT);
+            if (!Set.of("IN_PROGRESS","FINAL_SUBMITTED","GRADING").contains(e.status()))
+                throw new ContractException(ErrorCode.INVALID_STATE);
+        } else {
+            checkVersion(e.assignment()==null && e.status().equals("APPROVED"));
+        }
         String reason=form.getOrDefault("reason","").strip();
         if ((replace && reason.isBlank()) || reason.codePointCount(0,reason.length())>2000)
             return new Result("Khi thay giảng viên cần ghi lý do, tối đa 2.000 ký tự.",null);
@@ -105,7 +110,8 @@ public class AssignmentService {
         if (special) {
             var context=grading.orElseThrow().getGradingAssignmentContext(project);
             checkVersion(context.assignmentId().equals(e.assignment()) && context.version().toString().equals(form.get("sheet")));
-            checkVersion(context.status()==vn.edu.ptit.courseproject.assessment.contracts.dto.GradeSheetStatus.DRAFT);
+            if (context.status()!=vn.edu.ptit.courseproject.assessment.contracts.dto.GradeSheetStatus.DRAFT)
+                throw new ContractException(ErrorCode.INVALID_STATE);
             sheetVersion=context.version();
         }
         long next=store.assign(e,lecturer,staff.id(),reason,now);

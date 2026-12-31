@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static vn.edu.ptit.courseproject.assessment.milestone.support.MilestoneTestSupport.*;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
 @ActiveProfiles("test")
 @Testcontainers
 @Import(MilestoneTestSupport.class)

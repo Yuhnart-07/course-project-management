@@ -24,7 +24,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static vn.edu.ptit.courseproject.assessment.milestone.support.MilestoneTestSupport.*;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {"DEMO_SEED=false", "server.address=127.0.0.1"})
+        properties = {"DEMO_SEED=false", "server.address=127.0.0.1",
+                "courseproject.integration.registration-providers.enabled=false"})
 @Import({SubmissionHttpIntegrationTest.SessionSupport.class, SubmissionTestSupport.Dependencies.class})
 class SubmissionHttpIntegrationTest extends SubmissionTestSupport {
     @LocalServerPort int port;

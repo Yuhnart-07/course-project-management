@@ -41,6 +41,7 @@ import vn.edu.ptit.courseproject.assessment.milestone.domain.MilestoneSchedulePo
 import vn.edu.ptit.courseproject.assessment.milestone.domain.MilestoneSchedulePolicy.GradingLockInfo;
 import vn.edu.ptit.courseproject.assessment.milestone.domain.MilestoneSchedulePolicy.ScheduleWindow;
 import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.AssessmentMilestoneReadDao;
+import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.AssessmentProjectLock;
 import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.JpaMilestoneExtensionRepository;
 import vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence.JpaMilestoneRepository;
 import vn.edu.ptit.courseproject.registration.contracts.command.BusinessExceptionCommand;
@@ -67,6 +68,7 @@ public class MilestoneService {
     private final JpaMilestoneRepository milestones;
     private final JpaMilestoneExtensionRepository extensions;
     private final AssessmentMilestoneReadDao readDao;
+    private final AssessmentProjectLock projectLock;
     private final ClassProjectDirectory projectDirectory;
     private final ClassQuery classQuery;
     private final LecturerQuery lecturerQuery;
@@ -82,6 +84,7 @@ public class MilestoneService {
     public MilestoneService(JpaMilestoneRepository milestones,
                             JpaMilestoneExtensionRepository extensions,
                             AssessmentMilestoneReadDao readDao,
+                            AssessmentProjectLock projectLock,
                             ClassProjectDirectory projectDirectory,
                             ClassQuery classQuery,
                             LecturerQuery lecturerQuery,
@@ -96,6 +99,7 @@ public class MilestoneService {
         this.milestones = milestones;
         this.extensions = extensions;
         this.readDao = readDao;
+        this.projectLock = projectLock;
         this.projectDirectory = projectDirectory;
         this.classQuery = classQuery;
         this.lecturerQuery = lecturerQuery;
@@ -300,12 +304,20 @@ public class MilestoneService {
                 && input.resolveOpportunityException();
         if (projectId != null) {
             requireProjectInClass(classId, projectId);
+            // Thứ tự khóa toàn cục: (1) khóa tư vấn cấp lớp (nếu xử lý ngoại lệ) → (2) projects → (4) milestones.
             if (confirm) {
-                assignmentQuery.getCurrentAssignment(projectId);
+                projectLock.lockClassScope(classId);
             }
+            projectLock.lockProject(projectId);
+        } else {
+            // Tuần tự hóa gia hạn toàn lớp với ClosureService.confirm trên tập hồ sơ của lớp (AT07.4).
+            projectLock.lockClassProjects(classId);
         }
         List<MilestoneEntity> allMilestones = milestones.lockByClassIdOrderById(classId);
         requireCoordinatorForWrite(classId);
+        if (confirm) {
+            assignmentQuery.getCurrentAssignment(projectId);
+        }
         MilestoneEntity target = findInList(allMilestones, milestoneId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
 
@@ -510,9 +522,12 @@ public class MilestoneService {
     public void verifySubmissionOpportunity(Long classId, Long projectId, String reason, String revision) {
         requireCoordinatorForWrite(classId);
         requireProjectInClass(classId, projectId);
-        assignmentQuery.getCurrentAssignment(projectId);
+        // Thứ tự khóa toàn cục: (1) khóa tư vấn cấp lớp → (2) projects → (4) milestones.
+        projectLock.lockClassScope(classId);
+        projectLock.lockProject(projectId);
         List<MilestoneEntity> all = milestones.lockByClassIdOrderById(classId);
         requireCoordinatorForWrite(classId);
+        assignmentQuery.getCurrentAssignment(projectId);
 
         String basis = trimOrNull(reason);
         if (basis == null || basis.isBlank()) {
