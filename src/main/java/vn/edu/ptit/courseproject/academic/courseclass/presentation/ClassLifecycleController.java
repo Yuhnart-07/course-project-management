@@ -16,6 +16,7 @@ import org.springframework.context.annotation.Conditional;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.edu.ptit.courseproject.academic.account.application.dto.FieldValidationException;
 import vn.edu.ptit.courseproject.academic.account.presentation.AcademicAdminNavigation;
+import vn.edu.ptit.courseproject.academic.account.presentation.AcademicFormatters;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
 import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
 import vn.edu.ptit.courseproject.academic.courseclass.application.ClassLifecycleService;
@@ -63,24 +65,31 @@ public class ClassLifecycleController {
     public String configurePolicy(
             @PathVariable Long classId,
             @ModelAttribute ClassPolicyForm form,
+            BindingResult binding,
             Model model,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
         AccountRecord actor = service.requireCoordinator(classId);
         Map<String, String> errors = new LinkedHashMap<>();
+        binding.getFieldErrors().forEach(err -> errors.put(err.getField(), "Giá trị không hợp lệ."));
         Instant opensAt = parseDateTime("registrationOpensAt", form.registrationOpensAt(), errors);
         Instant dueAt = parseDateTime("registrationDueAt", form.registrationDueAt(), errors);
         Instant resubAt = parseDateTime("resubmissionDueAt", form.resubmissionDueAt(), errors);
         Instant reviewAt = parseDateTime("reviewDueAt", form.reviewDueAt(), errors);
-        Instant planStart = parseDateTime("planStartsAt", form.planStartsAt(), errors);
-        Instant planEnd = parseDateTime("planEndsAt", form.planEndsAt(), errors);
-        Duration resend = form.resendDurationHours() == null ? null : Duration.ofHours(form.resendDurationHours());
+        Duration resend = null;
+        if (form.resendDurationHours() != null) {
+            if (form.resendDurationHours() <= 0 || form.resendDurationHours() > 8760L) {
+                errors.put("resendDurationHours", "Thời lượng gửi lại phải từ 1 đến 8.760 giờ.");
+            } else {
+                resend = Duration.ofHours(form.resendDurationHours());
+            }
+        }
 
         if (errors.isEmpty()) {
             try {
                 service.configurePolicy(classId, new ClassPolicyCommand(
                         form.minMembers(), form.maxMembers(),
-                        opensAt, dueAt, resubAt, reviewAt, planStart, planEnd, resend));
+                        opensAt, dueAt, resubAt, reviewAt, null, null, resend));
                 redirectAttributes.addFlashAttribute("statusMessage", "Đã lưu cấu hình sĩ số và lịch đăng ký.");
                 return "redirect:/classes/" + classId + "/lifecycle";
             } catch (FieldValidationException ex) {
@@ -139,11 +148,13 @@ public class ClassLifecycleController {
     public String adjustPlan(
             @PathVariable Long classId,
             @ModelAttribute PlanAdjustmentForm form,
+            BindingResult binding,
             Model model,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
         AccountRecord actor = service.requireAdmin();
         Map<String, String> errors = new LinkedHashMap<>();
+        binding.getFieldErrors().forEach(err -> errors.put(err.getField(), "Giá trị không hợp lệ."));
         Instant planStart = parseDateTime("planStartsAt", form.planStartsAt(), errors);
         Instant planEnd = parseDateTime("planEndsAt", form.planEndsAt(), errors);
         Instant opensAt = parseDateTime("registrationOpensAt", form.registrationOpensAt(), errors);
@@ -211,6 +222,7 @@ public class ClassLifecycleController {
         model.addAttribute("isAdmin", actor.userType() == UserType.ADMIN);
         model.addAttribute("isCoordinator", actor.userType() == UserType.LECTURER
                 && actor.userId().equals(detail.coordinatorId()));
+        model.addAttribute("fmt", AcademicFormatters.INSTANCE);
     }
 
     private static ClassPolicyForm toPolicyForm(CourseClassDetail d) {

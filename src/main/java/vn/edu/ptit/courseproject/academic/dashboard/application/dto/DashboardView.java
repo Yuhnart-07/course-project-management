@@ -11,6 +11,7 @@ import vn.edu.ptit.courseproject.assessment.contracts.dto.ClassSubmissionSummary
 import vn.edu.ptit.courseproject.assessment.contracts.dto.GradingSummary;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.PublishedSummary;
 import vn.edu.ptit.courseproject.registration.contracts.dto.CapacitySummary;
+import vn.edu.ptit.courseproject.registration.contracts.dto.EnrollmentSummary;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ExceptionSummary;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectSummary;
 
@@ -20,6 +21,7 @@ public record DashboardView(
         boolean coordinatorOfSelectedClass,
         List<CourseClassSummary> classes,
         @Nullable CourseClassDetail selectedClass,
+        @Nullable EnrollmentSummary enrollmentSummary,
         @Nullable ProjectSummary projectSummary,
         @Nullable CapacitySummary capacitySummary,
         @Nullable ClassSubmissionSummary submissionSummary,

@@ -4,15 +4,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
+import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.PostgresConstraintErrors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
-import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -78,7 +77,6 @@ public class CourseController {
     @PostMapping
     public String create(
             @ModelAttribute CourseForm form,
-            BindingResult binding,
             Model model,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
@@ -89,7 +87,6 @@ public class CourseController {
     public String update(
             @PathVariable Long id,
             @ModelAttribute CourseForm form,
-            BindingResult binding,
             Model model,
             HttpServletResponse response,
             RedirectAttributes redirectAttributes) {
@@ -167,11 +164,6 @@ public class CourseController {
     }
 
     private static boolean isDuplicateCode(DataIntegrityViolationException failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ConstraintViolationException c && "uq_courses_code".equals(c.getConstraintName())) {
-                return true;
-            }
-        }
-        return false;
+        return "uq_courses_code".equals(PostgresConstraintErrors.constraintName(failure));
     }
 }

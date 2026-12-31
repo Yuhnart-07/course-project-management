@@ -9,6 +9,7 @@
         <option th:each="c : ${classes}" th:value="${c.id}" th:selected="${c.id == selectedClassId}"
                 th:text="${c.code + ' · ' + c.courseName}"></option>
       </select>
+      <input type="search" name="q" th:value="${keyword}" placeholder="Tìm theo tên hoặc mô tả đề tài" aria-label="Tìm đề tài">
       <th:block th:replace="~{fragments/ui/button :: render('Xem đề tài','submit','primary',false,null)}"></th:block>
     </form>
 
@@ -24,6 +25,7 @@
   <thead>
     <tr id="topic-head">
       <th scope="col">Tên đề tài</th>
+      <th scope="col">Mô tả</th>
       <th scope="col">Nguồn</th>
       <th scope="col">Khả dụng</th>
     </tr>
@@ -31,6 +33,7 @@
   <tbody>
     <tr id="topic-row" th:each="t : ${topics}" th:attr="id=null">
       <td th:text="${t.title}"></td>
+      <td th:text="${t.description}"></td>
       <td th:text="${t.source.name() == 'CATALOG' ? 'Danh mục lớp' : 'Nhóm đề xuất'}"></td>
       <td>
         <span class="badge" th:classappend="${t.available ? 'success' : 'neutral'}"

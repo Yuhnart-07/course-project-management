@@ -2,11 +2,12 @@ package vn.edu.ptit.courseproject.academic.account.presentation;
 
 import java.util.List;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
 import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
 import vn.edu.ptit.courseproject.shared.web.PageShell;
 
-/** Menu điều hướng Phòng Giáo vụ dùng chung trong nội bộ module academic theo MASTER.md §4. */
+/** Menu điều hướng dùng chung trong nội bộ module academic theo MASTER.md §4. */
 @NullMarked
 public final class AcademicAdminNavigation {
     public static final String ACCOUNTS_PATH = "/admin/accounts";
@@ -22,24 +23,52 @@ public final class AcademicAdminNavigation {
     }
 
     public static PageShell shellFor(AccountRecord account, String currentPath, List<PageShell.Link> crumbs) {
-        return shellFor(account.fullName(), account.userType(), currentPath, crumbs);
+        return shellFor(account.fullName(), account.userType(), currentPath, crumbs, List.of(), null);
+    }
+
+    public static PageShell shellFor(
+            AccountRecord account,
+            String currentPath,
+            List<PageShell.Link> crumbs,
+            List<PageShell.Link> classLinks,
+            @Nullable String currentClassLabel) {
+        return shellFor(account.fullName(), account.userType(), currentPath, crumbs, classLinks, currentClassLabel);
     }
 
     public static PageShell shellFor(String fullName, UserType userType, String currentPath, List<PageShell.Link> crumbs) {
+        return shellFor(fullName, userType, currentPath, crumbs, List.of(), null);
+    }
+
+    public static PageShell shellFor(
+            String fullName,
+            UserType userType,
+            String currentPath,
+            List<PageShell.Link> crumbs,
+            List<PageShell.Link> classLinks,
+            @Nullable String currentClassLabel) {
         return switch (userType) {
-            case ADMIN -> adminShell(fullName, currentPath, crumbs);
-            case LECTURER -> lecturerShell(fullName, currentPath, crumbs);
-            case STUDENT -> studentShell(fullName, currentPath, crumbs);
+            case ADMIN -> adminShell(fullName, currentPath, crumbs, classLinks, currentClassLabel);
+            case LECTURER -> lecturerShell(fullName, currentPath, crumbs, classLinks, currentClassLabel);
+            case STUDENT -> studentShell(fullName, currentPath, crumbs, classLinks, currentClassLabel);
         };
     }
 
     public static PageShell adminShell(AccountRecord admin, String currentPath, List<PageShell.Link> crumbs) {
-        return adminShell(admin.fullName(), currentPath, crumbs);
+        return adminShell(admin.fullName(), currentPath, crumbs, List.of(), null);
     }
 
     public static PageShell adminShell(String fullName, String currentPath, List<PageShell.Link> crumbs) {
+        return adminShell(fullName, currentPath, crumbs, List.of(), null);
+    }
+
+    public static PageShell adminShell(
+            String fullName,
+            String currentPath,
+            List<PageShell.Link> crumbs,
+            List<PageShell.Link> classLinks,
+            @Nullable String currentClassLabel) {
         var overviewGroup = new PageShell.Group(
-                "Tổng quan",
+                null,
                 List.of(
                         new PageShell.Link("Bảng điều khiển", DASHBOARD_PATH, "\uf201"),
                         new PageShell.Link("Kết quả & Lịch sử", RESULTS_PATH, "\uf080")));
@@ -53,54 +82,68 @@ public final class AcademicAdminNavigation {
         var coordinationGroup = new PageShell.Group(
                 "Điều phối",
                 List.of(new PageShell.Link("Nguồn lực hướng dẫn", COORDINATION_PATH, "\uf0ae")));
-        var personalGroup = new PageShell.Group("Cá nhân", accountMenu());
         return new PageShell(
                 fullName,
                 "Phòng Giáo vụ",
-                currentPath,
-                List.of(overviewGroup, managementGroup, coordinationGroup, personalGroup),
-                List.of(),
-                null,
+                normalizeSidebarPath(currentPath),
+                List.of(overviewGroup, managementGroup, coordinationGroup),
+                classLinks,
+                currentClassLabel,
                 accountMenu(),
                 crumbs);
     }
 
-    public static PageShell lecturerShell(String fullName, String currentPath, List<PageShell.Link> crumbs) {
+    public static PageShell lecturerShell(
+            String fullName,
+            String currentPath,
+            List<PageShell.Link> crumbs,
+            List<PageShell.Link> classLinks,
+            @Nullable String currentClassLabel) {
         var mainGroup = new PageShell.Group(
-                "Giảng dạy & Hướng dẫn",
+                null,
                 List.of(
                         new PageShell.Link("Bảng điều khiển", DASHBOARD_PATH, "\uf201"),
                         new PageShell.Link("Tra cứu đề tài", TOPICS_LOOKUP_PATH, "\uf02d"),
                         new PageShell.Link("Kết quả & Xuất CSV", RESULTS_PATH, "\uf080")));
-        var personalGroup = new PageShell.Group("Cá nhân", accountMenu());
         return new PageShell(
                 fullName,
                 "Giảng viên",
-                currentPath,
-                List.of(mainGroup, personalGroup),
-                List.of(),
-                null,
+                normalizeSidebarPath(currentPath),
+                List.of(mainGroup),
+                classLinks,
+                currentClassLabel,
                 accountMenu(),
                 crumbs);
     }
 
-    public static PageShell studentShell(String fullName, String currentPath, List<PageShell.Link> crumbs) {
+    public static PageShell studentShell(
+            String fullName,
+            String currentPath,
+            List<PageShell.Link> crumbs,
+            List<PageShell.Link> classLinks,
+            @Nullable String currentClassLabel) {
         var mainGroup = new PageShell.Group(
-                "Học tập",
+                null,
                 List.of(
                         new PageShell.Link("Bảng điều khiển", DASHBOARD_PATH, "\uf201"),
                         new PageShell.Link("Tra cứu đề tài", TOPICS_LOOKUP_PATH, "\uf02d"),
                         new PageShell.Link("Kết quả cá nhân", RESULTS_PATH, "\uf080")));
-        var personalGroup = new PageShell.Group("Cá nhân", accountMenu());
         return new PageShell(
                 fullName,
                 "Sinh viên",
-                currentPath,
-                List.of(mainGroup, personalGroup),
-                List.of(),
-                null,
+                normalizeSidebarPath(currentPath),
+                List.of(mainGroup),
+                classLinks,
+                currentClassLabel,
                 accountMenu(),
                 crumbs);
+    }
+
+    private static String normalizeSidebarPath(String currentPath) {
+        if (currentPath.startsWith("/classes/")) {
+            return CLASSES_PATH;
+        }
+        return currentPath;
     }
 
     private static List<PageShell.Link> accountMenu() {

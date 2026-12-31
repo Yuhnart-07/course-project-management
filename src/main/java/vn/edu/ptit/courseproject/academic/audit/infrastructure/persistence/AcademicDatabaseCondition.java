@@ -1,6 +1,7 @@
 package vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence;
 
 import org.jspecify.annotations.NullMarked;
+import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.core.type.AnnotatedTypeMetadata;
@@ -18,6 +19,17 @@ public final class AcademicDatabaseCondition implements Condition {
             return false;
         }
         String excluded = context.getEnvironment().getProperty("spring.autoconfigure.exclude", "");
-        return !excluded.contains("DataSourceAutoConfiguration");
+        if (excluded.contains("DataSourceAutoConfiguration")) {
+            return false;
+        }
+        String[] excludedList = Binder.get(context.getEnvironment())
+                .bind("spring.autoconfigure.exclude", String[].class)
+                .orElse(new String[0]);
+        for (String item : excludedList) {
+            if (item != null && item.contains("DataSourceAutoConfiguration")) {
+                return false;
+            }
+        }
+        return true;
     }
 }

@@ -17,6 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,6 +27,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -64,6 +66,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "DEMO_SEED=false")
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
@@ -74,6 +79,9 @@ class ClassLifecycleIntegrationTest {
     static final PostgreSQLContainer POSTGRES = PostgresTestContainer.create();
 
     private static final TimeZone ORIGINAL_ZONE = TimeZone.getDefault();
+
+    @Autowired
+    MockMvc mvc;
 
     @Autowired
     JdbcTemplate jdbc;
@@ -185,9 +193,9 @@ class ClassLifecycleIntegrationTest {
                     assertThat(lbe.blockers()).hasSizeGreaterThanOrEqualTo(3);
                 });
 
-        // Configure valid policy (opens in the past, due in the future so openRegistration can run immediately)
+        // C-02: Coordinator cannot change planStartsAt/planEndsAt via UC-061
         Instant now = Instant.now();
-        lifecycleService.configurePolicy(classId, new ClassPolicyCommand(
+        assertThatThrownBy(() -> lifecycleService.configurePolicy(classId, new ClassPolicyCommand(
                 2, 3,
                 now.minusSeconds(3600),
                 now.plusSeconds(3600),
@@ -195,6 +203,19 @@ class ClassLifecycleIntegrationTest {
                 now.plusSeconds(10800),
                 now.minusSeconds(7200),
                 now.plusSeconds(86400),
+                Duration.ofHours(48))))
+                .isInstanceOf(ContractException.class)
+                .extracting("code").isEqualTo(ErrorCode.ACCESS_DENIED);
+
+        // Configure valid policy (opens in the past, due in the future so openRegistration can run immediately)
+        lifecycleService.configurePolicy(classId, new ClassPolicyCommand(
+                2, 3,
+                now.minusSeconds(3600),
+                now.plusSeconds(3600),
+                now.plusSeconds(7200),
+                now.plusSeconds(10800),
+                null,
+                null,
                 Duration.ofHours(48)));
         seedValidRubric(classId);
 
@@ -218,9 +239,12 @@ class ClassLifecycleIntegrationTest {
         assertThat(classQuery.getClassState(classId).actualOpenAt()).isNull();
         verify(exceptionCommand).recordRegistrationOpeningBlock(eq(classId), any());
 
-        // AT18.11: Capacity restored -> open succeeds, locks actualOpenAt & rubricLockedAt, resolves exception
+        // AT18.11: Capacity restored -> open succeeds, locks actualOpenAt & rubricLockedAt, resolves open REGISTRATION_NOT_OPENED exception
         when(assignmentQuery.getCapacitySummary(classId))
                 .thenReturn(new CapacitySummary(20, 30, 30, 0, List.of()));
+        when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of(
+                new ExceptionSummary(55L, new Scope(classId, null, null),
+                        ExceptionType.REGISTRATION_NOT_OPENED, "Blocked", now)));
         OpenRegistrationResult opened = lifecycleService.openRegistration(classId);
         assertThat(opened.opened()).isTrue();
         assertThat(opened.actualOpenAt()).isNotNull();
@@ -228,16 +252,20 @@ class ClassLifecycleIntegrationTest {
         assertThat(classQuery.getClassState(classId).rubricLockedAt()).isNotNull();
         verify(exceptionCommand).resolveRegistrationOpeningBlock(eq(classId), eq(opened.actualOpenAt()), any());
 
-        // AT18.2: Changing group size after actual open is rejected
+        // AT18.2 & C-02: Changing group size OR review/resubmission/resendDuration after actual open is rejected
         assertThatThrownBy(() -> lifecycleService.configurePolicy(classId, new ClassPolicyCommand(
                 3, 3, null, null, null, null, null, null, null)))
+                .isInstanceOf(ContractException.class)
+                .extracting("code").isEqualTo(ErrorCode.INVALID_STATE);
+        assertThatThrownBy(() -> lifecycleService.configurePolicy(classId, new ClassPolicyCommand(
+                null, null, null, null, null, now.plusSeconds(20000), null, null, null)))
                 .isInstanceOf(ContractException.class)
                 .extracting("code").isEqualTo(ErrorCode.INVALID_STATE);
 
         // ClassQuery DTO verification
         assertThat(classQuery.getClassInfo(classId).status()).isEqualTo(ClassStatus.ACTIVE);
         assertThat(classQuery.getRegistrationPolicy(classId).actualOpenAt()).isNotNull();
-        assertThat(classQuery.getClassPlan(classId).planEndsAt()).isNotNull();
+        assertThat(classQuery.getClassPlan(classId).reviewDueAt()).isNotNull();
     }
 
     @Test
@@ -251,8 +279,8 @@ class ClassLifecycleIntegrationTest {
                 now.minusSeconds(3600),
                 now.plusSeconds(3600),
                 now.plusSeconds(7200),
-                now.minusSeconds(10800),
-                now.plusSeconds(86400),
+                null,
+                null,
                 Duration.ofHours(48)));
         seedValidRubric(classId);
         when(enrollmentQuery.getEnrollmentSummary(classId))
@@ -280,7 +308,7 @@ class ClassLifecycleIntegrationTest {
 
         // AT22.12: Cannot close class that was never actually opened
         when(projectQuery.getClosureReadiness(classId))
-                .thenReturn(new ClosureReadiness(Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), now));
+                .thenReturn(new ClosureReadiness(Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), now.minusSeconds(60)));
         when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of());
         when(gradingQuery.getClassGradingSummary(eq(classId), any()))
                 .thenReturn(new GradingSummary(Map.of(), 0, 0));
@@ -306,6 +334,17 @@ class ClassLifecycleIntegrationTest {
                 .isInstanceOf(ContractException.class)
                 .extracting("code").isEqualTo(ErrorCode.INVALID_STATE);
 
+        // C-04: Blocked if effectiveRegistrationEnd is still in the future
+        when(projectQuery.getClosureReadiness(classId))
+                .thenReturn(new ClosureReadiness(Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), now.plusSeconds(3600)));
+        assertThatThrownBy(() -> lifecycleService.closeClass(classId))
+                .isInstanceOf(LifecycleBlockException.class)
+                .hasMessageContaining("thời hạn đăng ký hiệu lực");
+
+        // Restore effectiveRegistrationEnd in the past
+        when(projectQuery.getClosureReadiness(classId))
+                .thenReturn(new ClosureReadiness(Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), now.minusSeconds(60)));
+
         // AT22.4: Blocked if open exception still exists even when no pending projects
         when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of(
                 new ExceptionSummary(99L, new Scope(classId, null, null),
@@ -328,6 +367,61 @@ class ClassLifecycleIntegrationTest {
         lifecycleService.closeClass(classId);
         assertThat(classQuery.getClassState(classId).status()).isEqualTo(ClassStatus.CLOSED);
         assertThat(classQuery.getClassState(classId).closedAt()).isNotNull();
+    }
+
+    @Test
+    void lifecycleControllerEnforcesAuthBeforeBindingAndValidatesBadNumbers() throws Exception {
+        MockHttpSession coordSession = sessionFor(coordinatorId, "gv01", UserType.LECTURER);
+        MockHttpSession adminSession = sessionFor(adminId, "admin01", UserType.ADMIN);
+
+        // H-04: Coordinator calling Admin-only plan-adjustment with bad number gets 403 BEFORE 400
+        mvc.perform(post("/classes/" + classId + "/lifecycle/plan-adjustment").session(coordSession).with(csrf())
+                        .param("exceptionId", "not-a-number")
+                        .param("reason", ""))
+                .andExpect(status().isForbidden());
+
+        // Coordinator submitting invalid number / overflowing hours gets 400 (not 500)
+        mvc.perform(post("/classes/" + classId + "/lifecycle/policy").session(coordSession).with(csrf())
+                        .param("minMembers", "abc")
+                        .param("resendDurationHours", "99999"))
+                .andExpect(status().isBadRequest());
+
+        // Admin submitting invalid number on plan-adjustment gets 400 (not 500)
+        mvc.perform(post("/classes/" + classId + "/lifecycle/plan-adjustment").session(adminSession).with(csrf())
+                        .param("exceptionId", "abc")
+                        .param("reason", "Test"))
+                .andExpect(status().isBadRequest());
+
+        // H-06 & M-03: System auto-opening writes audit_logs with actor_id = null inside SystemAuditContext
+        setAuth(coordinatorId, "gv01", UserType.LECTURER);
+        Instant now = Instant.now();
+        lifecycleService.configurePolicy(classId, new ClassPolicyCommand(
+                2, 3, now.minusSeconds(600), now.plusSeconds(3600),
+                now.plusSeconds(7200), now.plusSeconds(10800), null, null, Duration.ofHours(48)));
+        seedValidRubric(classId);
+        when(enrollmentQuery.getEnrollmentSummary(classId))
+                .thenReturn(new EnrollmentSummary(10, 0, 10, true, List.of()));
+        when(assignmentQuery.getCapacitySummary(classId))
+                .thenReturn(new CapacitySummary(4, 5, 10, 0, List.of()));
+        when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of());
+        lifecycleService.activateClass(classId);
+
+        SecurityContextHolder.clearContext();
+        OpenRegistrationResult sysOpened = lifecycleService.openRegistrationBySystem(classId);
+        assertThat(sysOpened.opened()).isTrue();
+        Integer sysAuditCount = jdbc.queryForObject(
+                "SELECT COUNT(*) FROM audit_logs WHERE action = 'OPEN_REGISTRATION' AND actor_id IS NULL",
+                Integer.class);
+        assertThat(sysAuditCount).isEqualTo(1);
+    }
+
+    private static MockHttpSession sessionFor(Long userId, String username, UserType userType) {
+        var principal = new AcademicPrincipal(userId, username, userType, 1, false);
+        var auth = UsernamePasswordAuthenticationToken.authenticated(
+                principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + userType.name())));
+        var session = new MockHttpSession();
+        session.setAttribute("SPRING_SECURITY_CONTEXT", new SecurityContextImpl(auth));
+        return session;
     }
 
     private void seedValidRubric(Long targetClassId) {

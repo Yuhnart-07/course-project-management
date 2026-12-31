@@ -6,11 +6,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
+import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.PostgresConstraintErrors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -244,23 +244,22 @@ public class AccountController {
     }
 
     private static void mapConstraintError(DataIntegrityViolationException failure, Map<String, String> errors) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ConstraintViolationException constraint && constraint.getConstraintName() != null) {
-                switch (constraint.getConstraintName()) {
-                    case "uq_accounts_username" -> {
-                        errors.put("username", "Tên đăng nhập đã tồn tại.");
-                        return;
-                    }
-                    case "uq_users_email" -> {
-                        errors.put("email", "Email đã tồn tại.");
-                        return;
-                    }
-                    case "uq_student_profiles_student_code" -> {
-                        errors.put("studentCode", "Mã sinh viên đã tồn tại.");
-                        return;
-                    }
-                    default -> {
-                    }
+        String constraint = PostgresConstraintErrors.constraintName(failure);
+        if (constraint != null) {
+            switch (constraint) {
+                case "uq_accounts_username" -> {
+                    errors.put("username", "Tên đăng nhập đã tồn tại.");
+                    return;
+                }
+                case "uq_users_email" -> {
+                    errors.put("email", "Email đã tồn tại.");
+                    return;
+                }
+                case "uq_student_profiles_student_code" -> {
+                    errors.put("studentCode", "Mã sinh viên đã tồn tại.");
+                    return;
+                }
+                default -> {
                 }
             }
         }

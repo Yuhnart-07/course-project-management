@@ -6,8 +6,8 @@ import org.springframework.context.annotation.Conditional;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.edu.ptit.courseproject.academic.account.domain.AccountManagementRepository;
-import vn.edu.ptit.courseproject.academic.account.domain.ManagedAccount;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import vn.edu.ptit.courseproject.academic.authentication.application.AcademicActorGuard;
 import vn.edu.ptit.courseproject.academic.contracts.dto.ClassInfo;
 import vn.edu.ptit.courseproject.academic.contracts.dto.ClassPlan;
 import vn.edu.ptit.courseproject.academic.contracts.dto.ClassState;
@@ -17,63 +17,50 @@ import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassDetail;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassRepository;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
 import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
-import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 
 @NullMarked
 @Service
 @Conditional(AcademicDatabaseCondition.class)
 public class DatabaseClassQuery implements ClassQuery {
     private final CourseClassRepository repository;
-    private final AccountManagementRepository accountRepository;
-    private final CurrentUser currentUser;
+    private final AcademicActorGuard actorGuard;
 
     public DatabaseClassQuery(
             CourseClassRepository repository,
-            AccountManagementRepository accountRepository,
-            CurrentUser currentUser) {
+            AcademicActorGuard actorGuard) {
         this.repository = Objects.requireNonNull(repository, "repository");
-        this.accountRepository = Objects.requireNonNull(accountRepository, "accountRepository");
-        this.currentUser = Objects.requireNonNull(currentUser, "currentUser");
+        this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
     }
 
     @Override
     @Transactional(readOnly = true)
     public ClassInfo getClassInfo(Long classId) {
-        return loadDetail(classId).toClassInfo();
+        return loadDetail(classId, false).toClassInfo();
     }
 
     @Override
     @Transactional(readOnly = true)
     public RegistrationPolicy getRegistrationPolicy(Long classId) {
-        return loadDetail(classId).toRegistrationPolicy();
+        return loadDetail(classId, false).toRegistrationPolicy();
     }
 
     @Override
     @Transactional(readOnly = true)
     public ClassPlan getClassPlan(Long classId) {
-        return loadDetail(classId).toClassPlan();
+        return loadDetail(classId, false).toClassPlan();
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public ClassState getClassState(Long classId) {
-        return loadDetail(classId).toClassState();
+        boolean lock = !TransactionSynchronizationManager.isCurrentTransactionReadOnly();
+        return loadDetail(classId, lock).toClassState();
     }
 
-    private CourseClassDetail loadDetail(Long classId) {
+    private CourseClassDetail loadDetail(Long classId, boolean forUpdate) {
         Objects.requireNonNull(classId, "classId");
-        requireAuthenticatedActor();
-        return repository.findDetailById(classId)
-                .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
-    }
-
-    private void requireAuthenticatedActor() {
-        Long actorId = currentUser.requireUserId();
-        boolean active = accountRepository.findById(actorId)
-                .map(ManagedAccount::enabled)
-                .orElse(false);
-        if (!active) {
-            throw new ContractException(ErrorCode.ACCESS_DENIED);
-        }
+        actorGuard.requireClassScope(classId);
+        var found = forUpdate ? repository.findDetailByIdForUpdate(classId) : repository.findDetailById(classId);
+        return found.orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
     }
 }

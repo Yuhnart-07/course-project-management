@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import org.springframework.stereotype.Controller;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.edu.ptit.courseproject.academic.account.presentation.AcademicAdminNavigation;
+import vn.edu.ptit.courseproject.academic.account.presentation.AcademicFormatters;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
 import vn.edu.ptit.courseproject.academic.lecturer.application.LecturerAllocationService;
 import vn.edu.ptit.courseproject.academic.lecturer.application.dto.ClassLecturerOverview;
@@ -59,14 +61,20 @@ public class LecturerAllocationController {
         model.addAttribute("coordinatorOptions", coordinatorOptions);
         model.addAttribute("classBasePath", AcademicAdminNavigation.CLASSES_PATH + "/" + classId);
         model.addAttribute("classesPath", AcademicAdminNavigation.CLASSES_PATH);
+        model.addAttribute("fmt", AcademicFormatters.INSTANCE);
         return "academic/lecturer/class-lecturers";
     }
 
     @PostMapping(AcademicAdminNavigation.CLASSES_PATH + "/{classId}/lecturers")
     public String addLecturer(
             @PathVariable Long classId,
-            @RequestParam("lecturerId") Long lecturerId,
+            @RequestParam(name = "lecturerId", required = false) @Nullable String lecturerIdRaw,
             RedirectAttributes redirectAttributes) {
+        Long lecturerId = parsePositiveId(lecturerIdRaw);
+        if (lecturerId == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn giảng viên hợp lệ.");
+            return "redirect:" + AcademicAdminNavigation.CLASSES_PATH + "/" + classId + "/lecturers";
+        }
         service.addLecturerToClass(classId, lecturerId);
         redirectAttributes.addFlashAttribute("statusMessage", "Đã bổ sung giảng viên vào lớp học phần.");
         return "redirect:" + AcademicAdminNavigation.CLASSES_PATH + "/" + classId + "/lecturers";
@@ -85,11 +93,28 @@ public class LecturerAllocationController {
     @PostMapping(AcademicAdminNavigation.CLASSES_PATH + "/{classId}/coordinator")
     public String assignCoordinator(
             @PathVariable Long classId,
-            @RequestParam("lecturerId") Long lecturerId,
+            @RequestParam(name = "lecturerId", required = false) @Nullable String lecturerIdRaw,
             RedirectAttributes redirectAttributes) {
+        Long lecturerId = parsePositiveId(lecturerIdRaw);
+        if (lecturerId == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng chọn giảng viên phụ trách hợp lệ.");
+            return "redirect:" + AcademicAdminNavigation.CLASSES_PATH + "/" + classId + "/lecturers";
+        }
         service.assignCoordinator(classId, lecturerId);
         redirectAttributes.addFlashAttribute("statusMessage", "Đã cập nhật giảng viên phụ trách lớp thành công.");
         return "redirect:" + AcademicAdminNavigation.CLASSES_PATH + "/" + classId + "/lecturers";
+    }
+
+    private static @Nullable Long parsePositiveId(@Nullable String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            long parsed = Long.parseLong(raw.trim());
+            return parsed > 0 ? parsed : null;
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     @GetMapping(AcademicAdminNavigation.COORDINATION_PATH)

@@ -6,15 +6,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Conditional;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.courseproject.academic.account.application.dto.FieldValidationException;
 import vn.edu.ptit.courseproject.academic.audit.application.DatabaseAuditLogWriter;
+import vn.edu.ptit.courseproject.academic.authentication.application.AcademicActorGuard;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
-import vn.edu.ptit.courseproject.academic.authentication.domain.AuthAccountRepository;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AuditEvent;
 import vn.edu.ptit.courseproject.academic.contracts.dto.ClassStatus;
 import vn.edu.ptit.courseproject.academic.contracts.dto.CriterionCode;
@@ -27,10 +26,8 @@ import vn.edu.ptit.courseproject.academic.rubric.application.dto.RubricView;
 import vn.edu.ptit.courseproject.academic.rubric.domain.RubricCriterionRecord;
 import vn.edu.ptit.courseproject.academic.rubric.domain.RubricPolicy;
 import vn.edu.ptit.courseproject.academic.rubric.domain.RubricRepository;
-import vn.edu.ptit.courseproject.registration.contracts.query.EnrollmentQuery;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
 import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
-import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 import vn.edu.ptit.courseproject.shared.time.ServerTime;
 
 @NullMarked
@@ -40,51 +37,37 @@ public class RubricService {
     private final RubricRepository rubricRepository;
     private final CourseClassRepository classRepository;
     private final LecturerAllocationRepository lecturerRepository;
-    private final AuthAccountRepository authAccountRepository;
-    private final CurrentUser currentUser;
+    private final AcademicActorGuard actorGuard;
     private final ServerTime serverTime;
     private final DatabaseAuditLogWriter auditLogWriter;
-    private final ObjectProvider<EnrollmentQuery> enrollmentQueryProvider;
 
     public RubricService(
             RubricRepository rubricRepository,
             CourseClassRepository classRepository,
             LecturerAllocationRepository lecturerRepository,
-            AuthAccountRepository authAccountRepository,
-            CurrentUser currentUser,
+            AcademicActorGuard actorGuard,
             ServerTime serverTime,
-            DatabaseAuditLogWriter auditLogWriter,
-            ObjectProvider<EnrollmentQuery> enrollmentQueryProvider) {
+            DatabaseAuditLogWriter auditLogWriter) {
         this.rubricRepository = Objects.requireNonNull(rubricRepository, "rubricRepository");
         this.classRepository = Objects.requireNonNull(classRepository, "classRepository");
         this.lecturerRepository = Objects.requireNonNull(lecturerRepository, "lecturerRepository");
-        this.authAccountRepository = Objects.requireNonNull(authAccountRepository, "authAccountRepository");
-        this.currentUser = Objects.requireNonNull(currentUser, "currentUser");
+        this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
         this.serverTime = Objects.requireNonNull(serverTime, "serverTime");
         this.auditLogWriter = Objects.requireNonNull(auditLogWriter, "auditLogWriter");
-        this.enrollmentQueryProvider = Objects.requireNonNull(enrollmentQueryProvider, "enrollmentQueryProvider");
     }
 
     @Transactional(readOnly = true)
     public AccountRecord requireActiveAccount() {
-        Long userId = currentUser.requireUserId();
-        AccountRecord account = authAccountRepository.findByUserId(userId)
-                .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
-        if (!account.enabled() || account.mustChangePassword()) {
-            throw new ContractException(ErrorCode.ACCESS_DENIED);
-        }
-        return account;
+        return actorGuard.requireActiveActor();
     }
 
-    /** UC-070 & AT13.4 & AT18.9: Xem bộ tiêu chí theo phạm vi lớp. */
+    /** UC-070 & AT13.4 & AT18.9: Xem bộ tiêu chí theo phạm vi lớp (kiểm tra phạm vi trước 404). */
     @Transactional(readOnly = true)
     public RubricView viewRubric(Long classId) {
         AccountRecord actor = requireActiveAccount();
+        actorGuard.requireClassScope(classId);
         CourseClassDetail detail = classRepository.findDetailById(classId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
-        if (!canViewClassRubric(actor, classId)) {
-            throw new ContractException(ErrorCode.ACCESS_DENIED);
-        }
         List<RubricCriterionRecord> records = rubricRepository.findByClassId(classId);
         boolean isCoordinator = actor.userType() == UserType.LECTURER
                 && lecturerRepository.isCurrentCoordinator(classId, actor.userId());
@@ -148,19 +131,5 @@ public class RubricService {
                 detail.status().name(),
                 null,
                 details));
-    }
-
-    private boolean canViewClassRubric(AccountRecord actor, Long classId) {
-        if (actor.userType() == UserType.ADMIN) {
-            return true;
-        }
-        if (actor.userType() == UserType.LECTURER) {
-            return lecturerRepository.isCurrentCoordinator(classId, actor.userId())
-                    || lecturerRepository.findByClassIdAndLecturerId(classId, actor.userId())
-                            .map(r -> r.isActive())
-                            .orElse(false);
-        }
-        EnrollmentQuery enrollmentQuery = enrollmentQueryProvider.getIfAvailable();
-        return enrollmentQuery != null && enrollmentQuery.isInScope(classId, actor.userId());
     }
 }

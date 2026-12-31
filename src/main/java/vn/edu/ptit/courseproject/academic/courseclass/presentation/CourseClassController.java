@@ -4,11 +4,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.hibernate.exception.ConstraintViolationException;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
+import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.PostgresConstraintErrors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -214,11 +214,6 @@ public class CourseClassController {
     }
 
     private static boolean isDuplicateCode(DataIntegrityViolationException failure) {
-        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof ConstraintViolationException c && "uq_course_classes_code".equals(c.getConstraintName())) {
-                return true;
-            }
-        }
-        return false;
+        return "uq_course_classes_code".equals(PostgresConstraintErrors.constraintName(failure));
     }
 }

@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import vn.edu.ptit.courseproject.academic.audit.application.SystemAuditContext;
 import vn.edu.ptit.courseproject.academic.contracts.command.AuditLogWriter;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AuditEvent;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
@@ -121,22 +122,35 @@ class AuditLogWriterIntegrationTest {
     }
 
     @Test
-    void allowsSystemEventWithNullActor() {
+    void rejectsNullActorWithoutSystemContextAndAllowsInsideSystemAuditContext() {
         SecurityContextHolder.clearContext();
 
-        auditLogWriter.record(new AuditEvent(
+        assertThatThrownBy(() -> auditLogWriter.record(new AuditEvent(
                 "REGISTRATION_OPENED",
                 "COURSE_CLASS",
                 7L,
                 null,
                 "ACTIVE",
                 null,
-                null));
+                null)))
+                .isInstanceOf(ContractException.class)
+                .extracting(ex -> ((ContractException) ex).code())
+                .isEqualTo(ErrorCode.ACCESS_DENIED);
 
-        Map<String, Object> row = jdbc.queryForMap("SELECT actor_id, action, details FROM audit_logs");
+        SystemAuditContext.runAsSystem("SYSTEM_REGISTRATION_OPENING", () ->
+                auditLogWriter.record(new AuditEvent(
+                        "REGISTRATION_OPENED",
+                        "COURSE_CLASS",
+                        7L,
+                        null,
+                        "ACTIVE",
+                        null,
+                        null)));
+
+        Map<String, Object> row = jdbc.queryForMap("SELECT actor_id, action, details->>'systemContext' AS ctx FROM audit_logs");
         assertThat(row.get("actor_id")).isNull();
         assertThat(row.get("action")).isEqualTo("REGISTRATION_OPENED");
-        assertThat(row.get("details")).isNull();
+        assertThat(row.get("ctx")).isEqualTo("SYSTEM_REGISTRATION_OPENING");
     }
 
     @Test

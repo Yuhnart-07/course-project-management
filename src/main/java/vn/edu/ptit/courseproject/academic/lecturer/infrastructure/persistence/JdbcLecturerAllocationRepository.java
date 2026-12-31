@@ -140,6 +140,7 @@ public class JdbcLecturerAllocationRepository implements LecturerAllocationRepos
                   AND ca.ended_at IS NULL
                   AND cl.is_active = true
                   AND a.enabled = true
+                  AND a.must_change_password = false
                 """,
                 Integer.class,
                 classId,

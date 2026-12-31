@@ -45,7 +45,7 @@ public class JdbcAuthAccountRepository implements AuthAccountRepository {
     @Override
     public Optional<AccountRecord> findByUsername(String username) {
         List<AccountRecord> rows = jdbc.query(
-                BASE_SELECT + " WHERE a.username = ?",
+                BASE_SELECT + " WHERE LOWER(a.username) = LOWER(?)",
                 JdbcAuthAccountRepository::mapRow,
                 username);
         return rows.stream().findFirst();

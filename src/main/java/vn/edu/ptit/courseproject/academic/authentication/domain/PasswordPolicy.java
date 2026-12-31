@@ -19,11 +19,17 @@ public final class PasswordPolicy {
     }
 
     public static boolean isValidLength(@Nullable String password) {
-        if (password == null || password.isEmpty()) {
+        if (password == null || password.isEmpty() || password.trim().isEmpty()) {
             return false;
         }
-        int length = password.length();
-        if (length < MIN_LENGTH || length > MAX_LENGTH) {
+        for (int i = 0; i < password.length(); i++) {
+            char c = password.charAt(i);
+            if (c < 0x20 || c == 0x7F) {
+                return false;
+            }
+        }
+        int codePoints = password.codePointCount(0, password.length());
+        if (codePoints < MIN_LENGTH || codePoints > MAX_LENGTH) {
             return false;
         }
         if (utf8ByteLength(password) > MAX_UTF8_BYTES) {
@@ -34,7 +40,8 @@ public final class PasswordPolicy {
 
     public static boolean hasDigit(String password) {
         for (int i = 0; i < password.length(); i++) {
-            if (Character.isDigit(password.charAt(i))) {
+            char c = password.charAt(i);
+            if (c >= '0' && c <= '9') {
                 return true;
             }
         }

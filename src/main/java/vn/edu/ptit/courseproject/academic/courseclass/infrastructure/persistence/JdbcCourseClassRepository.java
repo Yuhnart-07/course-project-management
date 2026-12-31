@@ -72,6 +72,9 @@ public class JdbcCourseClassRepository implements CourseClassRepository {
                    EXTRACT(EPOCH FROM cc.resend_duration)::bigint AS resend_seconds,
                    ca.lecturer_id AS coordinator_id,
                    u.full_name AS coordinator_name,
+                   c.active AS course_active,
+                   COALESCE(coord_acc.enabled, false) AS coordinator_enabled,
+                   COALESCE(coord_cl.is_active, false) AS coordinator_class_active,
                    cc.created_at,
                    cc.updated_at
             FROM course_classes cc
@@ -79,6 +82,8 @@ public class JdbcCourseClassRepository implements CourseClassRepository {
             JOIN semesters s ON s.id = cc.semester_id
             LEFT JOIN coordinator_assignments ca ON ca.class_id = cc.id AND ca.ended_at IS NULL
             LEFT JOIN users u ON u.id = ca.lecturer_id
+            LEFT JOIN accounts coord_acc ON coord_acc.user_id = ca.lecturer_id
+            LEFT JOIN class_lecturers coord_cl ON coord_cl.class_id = cc.id AND coord_cl.lecturer_id = ca.lecturer_id
             """;
 
     private final JdbcTemplate jdbc;
@@ -120,11 +125,42 @@ public class JdbcCourseClassRepository implements CourseClassRepository {
     }
 
     @Override
+    public List<CourseClassSummary> findByLecturerIdIncludingHistorical(Long lecturerId) {
+        return jdbc.query(
+                BASE_SELECT
+                        + " JOIN class_lecturers cl ON cl.class_id = cc.id"
+                        + " WHERE cl.lecturer_id = ?"
+                        + " ORDER BY cc.id DESC",
+                JdbcCourseClassRepository::mapRow,
+                lecturerId);
+    }
+
+    @Override
     public List<CourseClassSummary> findByCoordinatorId(Long coordinatorId) {
         return jdbc.query(
                 BASE_SELECT + " WHERE ca.lecturer_id = ? ORDER BY cc.id DESC",
                 JdbcCourseClassRepository::mapRow,
                 coordinatorId);
+    }
+
+    @Override
+    public List<Long> findActiveUnopenedClassesDueForOpening(Instant now) {
+        OffsetDateTime ts = toOffset(now);
+        return jdbc.query(
+                """
+                SELECT cc.id
+                FROM course_classes cc
+                WHERE cc.status = 'ACTIVE'
+                  AND cc.registration_actual_open_at IS NULL
+                  AND cc.registration_opens_at IS NOT NULL
+                  AND cc.registration_due_at IS NOT NULL
+                  AND cc.registration_opens_at <= ?
+                  AND cc.registration_due_at >= ?
+                ORDER BY cc.id ASC
+                """,
+                (rs, rowNum) -> rs.getLong("id"),
+                ts,
+                ts);
     }
 
     @Override
@@ -359,6 +395,9 @@ public class JdbcCourseClassRepository implements CourseClassRepository {
                 Duration.ofSeconds(rs.getLong("resend_seconds")),
                 coordinatorId,
                 rs.getString("coordinator_name"),
+                rs.getBoolean("course_active"),
+                rs.getBoolean("coordinator_enabled"),
+                rs.getBoolean("coordinator_class_active"),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant());
     }

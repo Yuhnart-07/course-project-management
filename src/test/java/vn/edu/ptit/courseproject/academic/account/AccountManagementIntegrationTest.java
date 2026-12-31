@@ -178,22 +178,39 @@ class AccountManagementIntegrationTest {
         List<String> allAuditDetails = jdbc.queryForList("SELECT COALESCE(details::text, '') FROM audit_logs", String.class);
         assertThat(allAuditDetails).noneMatch(d -> d.contains(resetTemp));
 
-        // Admin cannot lock themselves
+        // Admin cannot lock themselves or reset own temporary password (C-01)
         mvc.perform(post("/admin/accounts/" + adminId + "/lock").session(adminSession).with(csrf()))
                 .andExpect(status().isConflict());
+        mvc.perform(post("/admin/accounts/" + adminId + "/reset-password").session(adminSession).with(csrf()))
+                .andExpect(status().isConflict());
+
+        // M-05: Admin cannot reset password of locked account
+        mvc.perform(post("/admin/accounts/" + lecturerId + "/lock").session(adminSession).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+        mvc.perform(post("/admin/accounts/" + lecturerId + "/reset-password").session(adminSession).with(csrf()))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/admin/accounts/" + lecturerId + "/unlock").session(adminSession).with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        // M-02: Huge page offset does not overflow
+        mvc.perform(get("/admin/accounts").param("page", "999999999").session(adminSession))
+                .andExpect(status().isOk());
     }
 
     @Test
     void enforcesAdminAuthorizationBeforeValidationAndExposesSafeAccountQuery() throws Exception {
         MockHttpSession lecturerSession = sessionFor(lecturerId, "gv01", UserType.LECTURER, 1);
 
-        // Non-admin rejected BEFORE field validation
+        // Non-admin rejected BEFORE field validation or path variable binding (H-04)
         String denied = mvc.perform(post("/admin/accounts").session(lecturerSession).with(csrf())
                         .param("username", "")
                         .param("email", "bad"))
                 .andExpect(status().isForbidden())
                 .andReturn().getResponse().getContentAsString();
         assertThat(denied).doesNotContain("Vui lòng nhập tên đăng nhập");
+
+        mvc.perform(get("/admin/accounts/not-a-number/edit").session(lecturerSession))
+                .andExpect(status().isForbidden());
 
         // AccountQuery returns sanitized AccountSummary
         SecurityContextHolder.setContext(new SecurityContextImpl(

@@ -11,8 +11,8 @@ import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.Acade
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.courseproject.academic.audit.application.DatabaseAuditLogWriter;
+import vn.edu.ptit.courseproject.academic.authentication.application.AcademicActorGuard;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
-import vn.edu.ptit.courseproject.academic.authentication.domain.AuthAccountRepository;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AuditEvent;
 import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassRepository;
@@ -28,7 +28,6 @@ import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
 import vn.edu.ptit.courseproject.shared.pagination.PageRequest;
 import vn.edu.ptit.courseproject.shared.pagination.PageResult;
 import vn.edu.ptit.courseproject.shared.pagination.ReportFilter;
-import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 
 @NullMarked
 @Service
@@ -38,8 +37,7 @@ public class ResultReportService {
 
     private final CourseClassRepository classRepository;
     private final LecturerAllocationRepository lecturerRepository;
-    private final AuthAccountRepository authAccountRepository;
-    private final CurrentUser currentUser;
+    private final AcademicActorGuard actorGuard;
     private final DatabaseAuditLogWriter auditLogWriter;
     private final ObjectProvider<PublishedResultQuery> publishedResultQueryProvider;
     private final ObjectProvider<GroupQuery> groupQueryProvider;
@@ -47,15 +45,13 @@ public class ResultReportService {
     public ResultReportService(
             CourseClassRepository classRepository,
             LecturerAllocationRepository lecturerRepository,
-            AuthAccountRepository authAccountRepository,
-            CurrentUser currentUser,
+            AcademicActorGuard actorGuard,
             DatabaseAuditLogWriter auditLogWriter,
             ObjectProvider<PublishedResultQuery> publishedResultQueryProvider,
             ObjectProvider<GroupQuery> groupQueryProvider) {
         this.classRepository = Objects.requireNonNull(classRepository, "classRepository");
         this.lecturerRepository = Objects.requireNonNull(lecturerRepository, "lecturerRepository");
-        this.authAccountRepository = Objects.requireNonNull(authAccountRepository, "authAccountRepository");
-        this.currentUser = Objects.requireNonNull(currentUser, "currentUser");
+        this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
         this.auditLogWriter = Objects.requireNonNull(auditLogWriter, "auditLogWriter");
         this.publishedResultQueryProvider = Objects.requireNonNull(publishedResultQueryProvider, "publishedResultQueryProvider");
         this.groupQueryProvider = Objects.requireNonNull(groupQueryProvider, "groupQueryProvider");
@@ -63,13 +59,7 @@ public class ResultReportService {
 
     @Transactional(readOnly = true)
     public AccountRecord requireActiveAccount() {
-        Long userId = currentUser.requireUserId();
-        AccountRecord account = authAccountRepository.findByUserId(userId)
-                .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
-        if (!account.enabled() || account.mustChangePassword()) {
-            throw new ContractException(ErrorCode.ACCESS_DENIED);
-        }
-        return account;
+        return actorGuard.requireActiveActor();
     }
 
     @Transactional(readOnly = true)
@@ -78,12 +68,13 @@ public class ResultReportService {
             return classRepository.findPage(null, 200, 0);
         }
         if (actor.userType() == UserType.LECTURER) {
-            return classRepository.findByLecturerId(actor.userId());
+            // H-07 & BR24 / AT21.1: Giữ quyền xem/xuất kết quả đã công bố cho GVHD từng tham gia lớp (kể cả đã ngừng phân bổ)
+            return classRepository.findByLecturerIdIncludingHistorical(actor.userId());
         }
         return List.of();
     }
 
-    /** UC-042 & AT13.2: Sinh viên chỉ xem kết quả cá nhân đã công bố của chính mình. */
+    /** UC-042 & AT13.2: Sinh viên chỉ xem kết quả cá nhân đã công bố của chính mình (fail-closed nếu thiếu GroupQuery). */
     @Transactional(readOnly = true)
     public Optional<PersonalResult> getPersonalResult(Long projectId) {
         AccountRecord actor = requireActiveAccount();
@@ -91,7 +82,7 @@ public class ResultReportService {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
         GroupQuery groupQuery = groupQueryProvider.getIfAvailable();
-        if (groupQuery != null && !groupQuery.isOfficialMember(projectId, actor.userId())) {
+        if (groupQuery == null || !groupQuery.isOfficialMember(projectId, actor.userId())) {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
         PublishedResultQuery query = publishedResultQueryProvider.getIfAvailable();
@@ -108,17 +99,18 @@ public class ResultReportService {
         if (actor.userType() == UserType.STUDENT) {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
-        if (classRepository.findById(classId).isEmpty()) {
-            throw new ContractException(ErrorCode.RESOURCE_NOT_FOUND);
-        }
         if (actor.userType() == UserType.LECTURER && !hasLecturerScope(actor.userId(), classId)) {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
+        }
+        if (classRepository.findById(classId).isEmpty()) {
+            throw new ContractException(ErrorCode.RESOURCE_NOT_FOUND);
         }
         PublishedResultQuery query = publishedResultQueryProvider.getIfAvailable();
         if (query == null) {
             return new PageResult<>(List.of(), 0L);
         }
-        return query.searchPublishedResults(classId, filter, page);
+        ReportFilter safeFilter = new ReportFilter(null, filter.milestoneId(), filter.assignmentId());
+        return query.searchPublishedResults(classId, safeFilter, page);
     }
 
     /** UC-044 (GV phụ trách) & UC-046 (GVHD): Xuất CSV kết quả đã công bố (AT15, AT21.1). */
@@ -133,12 +125,13 @@ public class ResultReportService {
             throw new ContractException(ErrorCode.RESOURCE_NOT_FOUND);
         }
         PublishedResultQuery query = publishedResultQueryProvider.getIfAvailable();
+        ReportFilter safeFilter = new ReportFilter(null, filter.milestoneId(), filter.assignmentId());
         List<PublishedRow> allRows = new ArrayList<>();
         if (query != null) {
             int pageIdx = 0;
             while (true) {
                 PageResult<PublishedRow> page = query.getPublishedResultsForExport(
-                        classId, filter, new PageRequest(pageIdx, EXPORT_PAGE_SIZE, null, true));
+                        classId, safeFilter, new PageRequest(pageIdx, EXPORT_PAGE_SIZE, null, true));
                 allRows.addAll(page.items());
                 if (page.items().size() < EXPORT_PAGE_SIZE || allRows.size() >= page.total()) {
                     break;

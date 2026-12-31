@@ -151,3 +151,34 @@
 - **Ảnh hưởng liên module**: Không.
 - **Kết quả kiểm thử**: Chạy kiểm thử toàn bộ Module 3, hợp đồng, schema và Docker startup (đang xác nhận).
 - **Việc tiếp theo / cần phối hợp**: Hoàn tác dòng sửa tạm trong `SecurityConfig.java` sau khi test tay xong và chạy lại toàn bộ 185+ ca kiểm thử trước khi push nhánh `feat/academic/thao-nhi`.
+
+
+## 2026-12-31 19:58 (+07:00) · Khắc phục toàn bộ lỗi review từ Leader Trần Huy (`C-01`–`C-07`, `H-01`–`H-09`, `M-01`–`M-10`, `LOW`)
+
+- **Người / nhánh thực hiện**: Trần Thảo Nhi (`N23DCCN180`) · nhánh `feat/academic/thao-nhi`.
+- **Phạm vi xử lý**: Toàn bộ hạng mục trong biên bản bàn giao review Module 3 (`C-01`–`C-07`, `H-01`–`H-09`, `M-01`–`M-10`, `LOW 1–4`, mục 5 bổ sung test).
+- **Danh sách tệp tạo/sửa chính (100% trong `academic/` và `docs/modules/academic/`)**:
+  - **Tiện ích mới**:
+    - `academic/audit/application/AcademicJson.java` (`H-02`: thoát chuỗi JSON chuẩn RFC-8259 gồm control chars `< 0x20`).
+    - `academic/audit/application/SystemAuditContext.java` (`M-03`, `H-06`: ngữ cảnh hệ thống cho sự kiện `actor_id = null` hợp lệ).
+    - `academic/audit/infrastructure/persistence/PostgresConstraintErrors.java` (`H-01`: trích tên unique constraint từ `PSQLException`/`ServerErrorMessage` và Hibernate).
+    - `academic/authentication/application/AcademicActorGuard.java` (`C-05`, `C-07`: kiểm tra tập trung `enabled`, `!mustChangePassword`, khớp `credentialsVersion`, kiểm tra phạm vi lớp và bọc an toàn `EnrollmentQuery.isInScope`).
+    - `academic/authentication/presentation/AcademicPreAuthInterceptor.java` + `AcademicWebConfig.java` (`H-04`: kiểm tra quyền máy chủ trước binding cho `/admin/**`, `/classes/**`, `/dashboard/**`, `/lookup/**`, `/reports/**`, gồm cả chặn `ADMIN` trên `POST` chỉ dành cho GV phụ trách, chặn `ADMIN`/`STUDENT` trên `/reports/results/export` và chặn `STUDENT` trên `GET /classes/{id}/lifecycle`).
+    - `academic/account/presentation/AcademicFormatters.java` (`H-09`: định dạng giờ `Asia/Ho_Chi_Minh` `dd/MM/yyyy HH:mm` và nhãn tiếng Việt cho enum).
+  - **Xác thực, Tài khoản, Danh mục, Audit (`C-01`, `H-01`–`H-03`, `M-01`–`M-05`, `LOW 1–2, 4`)**:
+    - `DatabaseAuditLogWriter`, `PasswordPolicy`, `AuthenticationService`, `AuthenticationController`, `AccountManagementService`, `JdbcAuthAccountRepository`, `JdbcAccountManagementRepository`, `AccountController`, `SemesterService`, `SemesterController`, `CourseService`, `CourseController`, `CourseClassService` (khởi tạo sẵn rubric 20/50/30 theo `BR15`, chặn sửa môn/học kỳ khi `ACTIVE`), `CourseClassController`, `AcademicDatabaseCondition` (hỗ trợ YAML list `spring.autoconfigure.exclude`).
+  - **Contract Queries (`C-03`, `C-05`, `LOW 3`)**:
+    - `DatabaseAccountQuery` (chặn phần tử `null` trong `Set<Long>`), `DatabaseClassQuery` (`getClassState` khóa `FOR UPDATE OF cc` trong giao dịch ghi), `DatabaseLecturerQuery` (kiểm tra phạm vi lớp + `UserType.LECTURER`), `JdbcLecturerAllocationRepository` (`must_change_password = false`), `DatabaseRubricQuery` (kiểm tra phạm vi lớp).
+  - **Vòng đời lớp & Rubric (`C-02`, `C-04`, `H-05`, `H-06`, `M-09`)**:
+    - `CourseClassDetail`, `CourseClassRepository`, `JdbcCourseClassRepository` (thêm `courseActive`, `coordinatorEnabled`, `coordinatorClassActive`, `findByLecturerIdIncludingHistorical`, `findActiveUnopenedClassesDueForOpening`).
+    - `ClassLifecycleService` (chặn GVPT sửa `planStartsAt`/`planEndsAt`, khóa đủ 7 trường chính sách sau mở thực tế, fail-closed khi thiếu provider M1/M2, kiểm tra `effectiveRegistrationEnd` + bảng điểm `DRAFT`/`FINALIZED` khi đóng lớp, chỉ gọi `resolveRegistrationOpeningBlock` khi có ngoại lệ mở tương ứng, bổ sung `openRegistrationBySystem`, `@Scheduled` và `recordPlanAdjustmentRequest`).
+    - `ClassLifecycleController`, `LecturerAllocationController`, `RubricService` (kiểm tra phạm vi trước 404).
+  - **Tra cứu, Báo cáo, CSV, Dashboard & UI (`C-06`, `C-07`, `H-07`–`H-09`, `M-06`–`M-10`)**:
+    - `TopicAndRegistrationLookupService` (chặn GVHD thường khỏi `/lookup/topics`, không truyền `status` sang `TopicQuery`), `LookupController` (URL-encode tham số, breadcrumb về `/dashboard`), `ResultReportService` (fail-closed `GroupQuery`, giữ lịch sử GVHD theo `BR24`/`AT21.1`), `CsvFormulaSanitizer` (chống cả khoảng trắng đầu dòng & `\n` trước công thức), `ReportController`, `DashboardService`, `DashboardController`, `DashboardView`, `AcademicAdminNavigation`.
+    - Cập nhật 10 template Thymeleaf (`account/list.html`, `course/list.html`, `lecturer/class-lecturers.html`, `rubric/view.html`, `course-class/lifecycle.html`, `lookup/topics.html`, `lookup/project-history.html`, `report/results.html`, `report/personal-result.html`, `dashboard/index.html`) đúng Base UI (`information`, `.error`, `<div class="scroll">`, `<dl>` không bọc `<div>`, hộp xác nhận thao tác nguy hiểm, hiển thị giờ VN & nhãn tiếng Việt).
+  - **Kiểm thử hồi quy**: cập nhật `AuditLogWriterIntegrationTest`, `ClassLifecycleIntegrationTest`, `AccountManagementIntegrationTest`, `AuthenticationIntegrationTest`, `LookupReportDashboardIntegrationTest`, `PasswordPolicyTest`; tách `RegistrationOpeningScheduler` (`@Configuration` + `@EnableScheduling`) ra khỏi `ClassLifecycleService` để gọi `openRegistrationBySystem` đúng qua proxy `@Transactional`.
+- **Ảnh hưởng liên module**: Không (không sửa `config/`, `shared/`, `contracts/`, `DevStubConfiguration`, `pom.xml`, `V001`–`V016`, `assessment/`, `registration/`).
+- **Kết quả kiểm thử thực tế**:
+  - `.\mvnw.cmd -B -ntp test` (toàn bộ dự án gồm PostgreSQL 18.7 Testcontainers, Flyway `V001`–`V016`, `ContractSurfaceTest` + `jdeps`, `ProviderSelectionTest`, `WebSecurityTest`, `DockerStorageStartupTest`, toàn bộ test `academic/`) → **187/187 đạt** (0 lỗi, 0 bỏ qua).
+  - Sau khi siết thêm kiểm tra quyền trước binding ở `AcademicPreAuthInterceptor`: chạy lại `ClassLifecycleIntegrationTest,RubricIntegrationTest,LookupReportDashboardIntegrationTest,AccountManagementIntegrationTest,ContractSurfaceTest,ProviderSelectionTest,WebSecurityTest` → **29/29 đạt** (`BUILD SUCCESS`).
+- **Việc tiếp theo / cần phối hợp**: Đẩy lên nhánh `feat/academic/thao-nhi` theo xác nhận của người dùng để Leader Trần Huy review lại và hợp nhất.

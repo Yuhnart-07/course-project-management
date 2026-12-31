@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import vn.edu.ptit.courseproject.academic.account.presentation.AcademicAdminNavigation;
+import vn.edu.ptit.courseproject.academic.account.presentation.AcademicFormatters;
 import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
 import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary;
@@ -58,6 +59,7 @@ public class ReportController {
                     List.of(new PageShell.Link("Kết quả cá nhân", null, null))));
             model.addAttribute("projectId", projectId);
             model.addAttribute("personalResult", personal.orElse(null));
+            model.addAttribute("fmt", AcademicFormatters.INSTANCE);
             return "academic/report/personal-result";
         }
 
@@ -75,6 +77,7 @@ public class ReportController {
         model.addAttribute("classes", classes);
         model.addAttribute("selectedClassId", targetClassId);
         model.addAttribute("results", result.items());
+        model.addAttribute("fmt", AcademicFormatters.INSTANCE);
         model.addAttribute("canExportCsv", actor.userType() == UserType.LECTURER && targetClassId != null);
         model.addAttribute("paging", PageLinks.of(pageRequest, result,
                 p -> "/reports/results?page=" + p + (targetClassId != null ? "&classId=" + targetClassId : "")));
@@ -91,12 +94,16 @@ public class ReportController {
                 List.of(new PageShell.Link("Kết quả cá nhân", null, null))));
         model.addAttribute("projectId", projectId);
         model.addAttribute("personalResult", personal.orElse(null));
+        model.addAttribute("fmt", AcademicFormatters.INSTANCE);
         return "academic/report/personal-result";
     }
 
     @GetMapping("/export")
-    public ResponseEntity<byte[]> exportCsv(@RequestParam("classId") Long classId) {
-        byte[] csv = service.exportPublishedResultsCsv(classId, new ReportFilter(null, null, null));
+    public ResponseEntity<byte[]> exportCsv(
+            @RequestParam("classId") Long classId,
+            @RequestParam(name = "milestoneId", required = false) @Nullable Long milestoneId,
+            @RequestParam(name = "assignmentId", required = false) @Nullable Long assignmentId) {
+        byte[] csv = service.exportPublishedResultsCsv(classId, new ReportFilter(null, milestoneId, assignmentId));
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
         headers.setContentDisposition(ContentDisposition.attachment()

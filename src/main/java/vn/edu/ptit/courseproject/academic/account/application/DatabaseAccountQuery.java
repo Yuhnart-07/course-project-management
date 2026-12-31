@@ -10,29 +10,29 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.ptit.courseproject.academic.account.domain.AccountManagementRepository;
 import vn.edu.ptit.courseproject.academic.account.domain.ManagedAccount;
+import vn.edu.ptit.courseproject.academic.authentication.application.AcademicActorGuard;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AccountSummary;
 import vn.edu.ptit.courseproject.academic.contracts.query.AccountQuery;
 import vn.edu.ptit.courseproject.shared.exception.ContractException;
 import vn.edu.ptit.courseproject.shared.exception.ErrorCode;
-import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 
 @NullMarked
 @Service
 @Conditional(AcademicDatabaseCondition.class)
 public class DatabaseAccountQuery implements AccountQuery {
     private final AccountManagementRepository repository;
-    private final CurrentUser currentUser;
+    private final AcademicActorGuard actorGuard;
 
-    public DatabaseAccountQuery(AccountManagementRepository repository, CurrentUser currentUser) {
+    public DatabaseAccountQuery(AccountManagementRepository repository, AcademicActorGuard actorGuard) {
         this.repository = Objects.requireNonNull(repository, "repository");
-        this.currentUser = Objects.requireNonNull(currentUser, "currentUser");
+        this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
     }
 
     @Override
     @Transactional(readOnly = true)
     public AccountSummary getAccount(Long userId) {
         Objects.requireNonNull(userId, "userId");
-        requireAuthenticatedActor();
+        actorGuard.requireActiveActorOrSystem();
         return repository.findById(userId)
                 .map(ManagedAccount::toSummary)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
@@ -42,9 +42,14 @@ public class DatabaseAccountQuery implements AccountQuery {
     @Transactional(readOnly = true)
     public List<AccountSummary> getAccounts(Set<Long> userIds) {
         Objects.requireNonNull(userIds, "userIds");
-        requireAuthenticatedActor();
+        actorGuard.requireActiveActorOrSystem();
         if (userIds.isEmpty()) {
             return List.of();
+        }
+        for (Long id : userIds) {
+            if (id == null) {
+                throw new ContractException(ErrorCode.VALIDATION_FAILED);
+            }
         }
         return repository.findAllByIds(userIds).stream()
                 .map(ManagedAccount::toSummary)
@@ -55,19 +60,9 @@ public class DatabaseAccountQuery implements AccountQuery {
     @Transactional(readOnly = true)
     public boolean isAccountEnabled(Long userId) {
         Objects.requireNonNull(userId, "userId");
-        requireAuthenticatedActor();
+        actorGuard.requireActiveActorOrSystem();
         return repository.findById(userId)
                 .map(ManagedAccount::enabled)
                 .orElse(false);
-    }
-
-    private void requireAuthenticatedActor() {
-        Long actorId = currentUser.requireUserId();
-        boolean active = repository.findById(actorId)
-                .map(ManagedAccount::enabled)
-                .orElse(false);
-        if (!active) {
-            throw new ContractException(ErrorCode.ACCESS_DENIED);
-        }
     }
 }

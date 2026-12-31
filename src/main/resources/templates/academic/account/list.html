@@ -59,10 +59,12 @@
       </td>
       <td class="row">
         <a class="btn" th:href="@{${basePath + '/' + acc.userId + '/edit'}}">Sửa</a>
-        <form method="post" th:action="@{${basePath + '/' + acc.userId + '/reset-password'}}">
+        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/reset-password'}}"
+              onsubmit="return confirm('Xác nhận cấp lại mật khẩu tạm? Phiên đăng nhập hiện tại của tài khoản sẽ bị vô hiệu hóa.');">
           <button class="btn" type="submit">Cấp lại MK tạm</button>
         </form>
-        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/lock'}}">
+        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/lock'}}"
+              onsubmit="return confirm('Xác nhận khóa tài khoản này? Người dùng sẽ bị đăng xuất ngay lập tức.');">
           <button class="btn danger" type="submit">Khóa</button>
         </form>
         <form th:if="${!acc.enabled}" method="post" th:action="@{${basePath + '/' + acc.userId + '/unlock'}}">

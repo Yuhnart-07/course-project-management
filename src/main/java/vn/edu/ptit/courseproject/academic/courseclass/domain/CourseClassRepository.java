@@ -15,7 +15,11 @@ public interface CourseClassRepository {
 
     List<CourseClassSummary> findByLecturerId(Long lecturerId);
 
+    List<CourseClassSummary> findByLecturerIdIncludingHistorical(Long lecturerId);
+
     List<CourseClassSummary> findByCoordinatorId(Long coordinatorId);
+
+    List<Long> findActiveUnopenedClassesDueForOpening(Instant now);
 
     long count(@Nullable Long semesterId);
 
