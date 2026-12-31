@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page(${heading},${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render(${heading},'Quản lý lớp học phần',~{})}"></th:block>
+  <form class="card stack pad" method="post" th:action="@{${submitPath}}">
+    <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>
+    <th:block th:replace="~{fragments/form/input :: render('code','Mã lớp học phần','text',${form.code},true,'Tối đa 50 ký tự.',${errors['code']})}"></th:block>
+    <th:block th:if="${canEditCatalog}">
+      <th:block th:replace="~{fragments/form/select :: render('courseId','Môn học',${courseOptions},${form.courseId != null ? form.courseId.toString() : ''},true,null,${errors['courseId']})}"></th:block>
+      <th:block th:replace="~{fragments/form/select :: render('semesterId','Học kỳ',${semesterOptions},${form.semesterId != null ? form.semesterId.toString() : ''},true,null,${errors['semesterId']})}"></th:block>
+    </th:block>
+    <th:block th:replace="~{fragments/form/form-actions :: render(~{fragments/ui/button :: render('Lưu','submit','primary',false,null)},~{::#cancel})}"></th:block>
+  </form>
+</article>
+<a id="cancel" class="btn" th:href="@{${basePath}}">Hủy</a>
+</html>

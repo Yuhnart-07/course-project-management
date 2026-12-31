@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Lịch sử hồ sơ đăng ký',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render(${'Hồ sơ đăng ký #' + project.projectId},${'Trạng thái hiện tại: ' + project.status.name()},~{})}"></th:block>
+
+  <section class="card stack pad">
+    <th:block th:if="${items.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có lần gửi đăng ký','Nhóm chưa gửi hồ sơ đăng ký nào.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${items.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Các lần gửi và quyết định xét duyệt',~{::#hist-head},~{::#hist-row},~{},~{fragments/ui/pagination :: render(${paging})})}"></th:block>
+    </th:block>
+  </section>
+</article>
+<table hidden>
+  <thead>
+    <tr id="hist-head">
+      <th scope="col">Lần gửi</th>
+      <th scope="col">Tên đề tài (bản sao)</th>
+      <th scope="col">Thời điểm gửi</th>
+      <th scope="col">Hạn áp dụng</th>
+      <th scope="col">Quyết định</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="hist-row" th:each="item : ${items}" th:attr="id=null">
+      <td th:text="${'#' + item.revisionNo}"></td>
+      <td th:text="${item.snapshot.title}"></td>
+      <td th:text="${item.submittedAt}"></td>
+      <td th:text="${item.effectiveDueAt != null ? item.effectiveDueAt : '—'}"></td>
+      <td>
+        <span th:if="${item.decisions.empty}">Chờ xét duyệt</span>
+        <span th:each="d : ${item.decisions}" th:text="${d.decision.name() + (d.reason != null ? ': ' + d.reason : '') + ' '}"></span>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</html>

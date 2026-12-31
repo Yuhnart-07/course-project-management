@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Giảng viên &amp; Phụ trách lớp',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render(${'Giảng viên lớp ' + overview.courseClass.code},${overview.courseClass.courseCode + ' · ' + overview.courseClass.semesterCode + ' · ' + overview.courseClass.statusLabel()},~{::#back-classes})}"></th:block>
+
+  <th:block th:if="${statusMessage != null}">
+    <th:block th:replace="~{fragments/ui/alert :: render('success',${statusMessage},~{})}"></th:block>
+  </th:block>
+
+  <section class="card stack pad">
+    <h2>Tổng quan năng lực hướng dẫn (UC-057)</h2>
+    <p>Số giảng viên đang hoạt động: <strong th:text="${overview.activeLecturerCount}"></strong> · Tổng định mức tối đa (10 đồ án/GV): <strong th:text="${overview.totalMaxCapacity}"></strong></p>
+    <th:block th:if="${overview.capacitySummary.present}" th:with="cap=${overview.capacitySummary.get()}">
+      <p>
+        Nhóm dự kiến: <strong th:text="${cap.minGroups + ' – ' + cap.maxGroups}"></strong> ·
+        Suất còn trống: <strong th:text="${cap.availableSlots}"></strong> ·
+        Hồ sơ chờ phân công: <strong th:text="${cap.waitingGroups}"></strong>
+      </p>
+      <th:block th:each="warn : ${cap.warnings}">
+        <th:block th:replace="~{fragments/ui/alert :: render('warning',${warn},~{})}"></th:block>
+      </th:block>
+    </th:block>
+  </section>
+
+  <section th:if="${overview.courseClass.status.name() != 'CLOSED'}" class="card stack pad">
+    <h2>Phân bổ Giảng viên vào lớp</h2>
+    <form class="row" method="post" th:action="@{${classBasePath + '/lecturers'}}">
+      <select name="lecturerId" required aria-label="Chọn giảng viên bổ sung">
+        <option th:each="opt : ${availableOptions}" th:value="${opt.key}" th:text="${opt.value}"></option>
+      </select>
+      <th:block th:replace="~{fragments/ui/button :: render('Bổ sung giảng viên','submit','primary',false,null)}"></th:block>
+    </form>
+  </section>
+
+  <section th:if="${overview.courseClass.status.name() != 'CLOSED' and coordinatorOptions.size() > 1}" class="card stack pad">
+    <h2>Chỉ định / Thay Giảng viên phụ trách lớp</h2>
+    <p class="muted">Người phụ trách hiện tại: <strong th:text="${overview.courseClass.coordinatorName != null ? overview.courseClass.coordinatorName : 'Chưa chỉ định'}"></strong>. Thay người phụ trách bảo toàn toàn bộ phân công hướng dẫn hiện có.</p>
+    <form class="row" method="post" th:action="@{${classBasePath + '/coordinator'}}">
+      <select name="lecturerId" required aria-label="Chọn giảng viên phụ trách">
+        <option th:each="opt : ${coordinatorOptions}" th:value="${opt.key}" th:text="${opt.value}"></option>
+      </select>
+      <th:block th:replace="~{fragments/ui/button :: render('Lưu người phụ trách','submit','primary',false,null)}"></th:block>
+    </form>
+  </section>
+
+  <section class="card stack pad">
+    <h2>Danh sách Giảng viên của lớp</h2>
+    <th:block th:if="${overview.lecturers.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có giảng viên trong lớp','Bổ sung giảng viên để chỉ định phụ trách và phân công hướng dẫn.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${overview.lecturers.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh sách giảng viên lớp',~{::#lec-head},~{::#lec-row},~{},~{})}"></th:block>
+    </th:block>
+  </section>
+
+  <section class="card stack pad">
+    <h2>Lịch sử Giảng viên phụ trách lớp</h2>
+    <th:block th:if="${overview.coordinatorHistory.empty}">
+      <p class="muted">Chưa có lịch sử chỉ định phụ trách.</p>
+    </th:block>
+    <th:block th:unless="${overview.coordinatorHistory.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Lịch sử phân công phụ trách',~{::#hist-head},~{::#hist-row},~{},~{})}"></th:block>
+    </th:block>
+  </section>
+</article>
+
+<a id="back-classes" class="btn" th:href="@{${classesPath}}">Quay lại danh sách lớp</a>
+
+<table hidden>
+  <thead>
+    <tr id="lec-head">
+      <th scope="col">Giảng viên</th>
+      <th scope="col">Email</th>
+      <th scope="col">Định mức</th>
+      <th scope="col">Vai trò lớp</th>
+      <th scope="col">Trạng thái</th>
+      <th scope="col">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="lec-row" th:each="lec : ${overview.lecturers}" th:attr="id=null">
+      <td th:text="${lec.fullName + ' (' + lec.username + ')'}"></td>
+      <td th:text="${lec.email}"></td>
+      <td th:text="${lec.maxSupervisedGroups}"></td>
+      <td>
+        <span th:if="${lec.currentCoordinator}" class="badge information">GV phụ trách lớp</span>
+        <span th:unless="${lec.currentCoordinator}" class="badge neutral">GV lớp</span>
+      </td>
+      <td>
+        <span th:if="${lec.isActive and lec.accountEnabled}" class="badge success">Đang hoạt động</span>
+        <span th:if="${!lec.accountEnabled}" class="badge danger">Tài khoản bị khóa</span>
+        <span th:if="${lec.accountEnabled and !lec.isActive}" class="badge neutral">Ngừng tham gia lớp</span>
+      </td>
+      <td>
+        <form th:if="${overview.courseClass.status.name() != 'CLOSED' and lec.isActive and !lec.currentCoordinator}"
+              method="post" th:action="@{${classBasePath + '/lecturers/' + lec.lecturerId + '/deactivate'}}">
+          <button class="btn danger" type="submit">Ngừng tham gia</button>
+        </form>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<table hidden>
+  <thead>
+    <tr id="hist-head">
+      <th scope="col">Giảng viên phụ trách</th>
+      <th scope="col">Người chỉ định</th>
+      <th scope="col">Hiệu lực từ</th>
+      <th scope="col">Kết thúc</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="hist-row" th:each="h : ${overview.coordinatorHistory}" th:attr="id=null">
+      <td th:text="${h.lecturerName}"></td>
+      <td th:text="${h.assignedByName}"></td>
+      <td th:text="${h.startedAt}"></td>
+      <td th:text="${h.endedAt != null ? h.endedAt : 'Đang hiệu lực'}"></td>
+    </tr>
+  </tbody>
+</table>
+</html>

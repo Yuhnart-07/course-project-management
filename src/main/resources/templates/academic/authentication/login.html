@@ -8,16 +8,22 @@
   <th:block th:if="${loginState == 'expired'}">
     <th:block th:replace="~{fragments/ui/alert :: render('warning','Phiên đã hết hạn. Vui lòng đăng nhập lại.',~{})}"></th:block>
   </th:block>
+  <th:block th:if="${loginState == 'loggedOut'}">
+    <th:block th:replace="~{fragments/ui/alert :: render('success','Bạn đã đăng xuất khỏi hệ thống.',~{})}"></th:block>
+  </th:block>
   <p th:if="${temporary}">Bạn cần đổi mật khẩu tạm trước khi sử dụng hệ thống.</p>
+  <th:block th:if="${temporary and errors != null and !errors.empty}">
+    <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>
+  </th:block>
   <form class="stack" method="post" th:if="${submitPath != null}" th:action="@{${submitPath}}">
     <th:block th:unless="${temporary}">
       <th:block th:replace="~{fragments/form/input :: withAutocomplete('username','Tên đăng nhập','text',null,true,null,null,'username')}"></th:block>
       <th:block th:replace="~{fragments/form/input :: withAutocomplete('password','Mật khẩu','password',null,true,null,null,'current-password')}"></th:block>
     </th:block>
     <th:block th:if="${temporary}">
-      <th:block th:replace="~{fragments/form/input :: withAutocomplete('currentPassword','Mật khẩu hiện tại','password',null,true,null,null,'current-password')}"></th:block>
-      <th:block th:replace="~{fragments/form/input :: withAutocomplete('newPassword','Mật khẩu mới','password',null,true,'Từ 10 đến 72 byte UTF-8.',null,'new-password')}"></th:block>
-      <th:block th:replace="~{fragments/form/input :: withAutocomplete('confirmPassword','Xác nhận mật khẩu mới','password',null,true,null,null,'new-password')}"></th:block>
+      <th:block th:replace="~{fragments/form/input :: withAutocomplete('currentPassword','Mật khẩu hiện tại','password',null,true,null,${errors != null ? errors['currentPassword'] : null},'current-password')}"></th:block>
+      <th:block th:replace="~{fragments/form/input :: withAutocomplete('newPassword','Mật khẩu mới','password',null,true,'Từ 10 đến 15 ký tự, phải có ít nhất 1 chữ số.',${errors != null ? errors['newPassword'] : null},'new-password')}"></th:block>
+      <th:block th:replace="~{fragments/form/input :: withAutocomplete('confirmPassword','Xác nhận mật khẩu mới','password',null,true,null,${errors != null ? errors['confirmPassword'] : null},'new-password')}"></th:block>
     </th:block>
     <th:block th:replace="~{fragments/ui/button :: render(${temporary ? 'Đổi mật khẩu' : 'Đăng nhập'},'submit','primary',false,null)}"></th:block>
   </form>

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Quản lý tài khoản',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Quản lý tài khoản','Cấp mới, cập nhật, khóa tài khoản và cấp lại mật khẩu tạm.',~{::#add-account})}"></th:block>
+
+  <th:block th:if="${statusMessage != null}">
+    <th:block th:replace="~{fragments/ui/alert :: render('success',${statusMessage},~{})}"></th:block>
+  </th:block>
+
+  <th:block th:if="${issuedTemporaryPassword != null}">
+    <div class="alert warning" role="alert">
+      <span>Mật khẩu tạm (chỉ hiển thị một lần) cho tài khoản <strong th:text="${issuedUsername}"></strong>: <code th:text="${issuedTemporaryPassword}"></code></span>
+    </div>
+  </th:block>
+
+  <section class="card stack pad">
+    <form class="row" method="get" th:action="@{${basePath}}">
+      <input type="search" name="q" th:value="${keyword}" placeholder="Tìm theo tên đăng nhập, họ tên, email, MSSV" aria-label="Tìm tài khoản">
+      <select name="type" aria-label="Lọc theo loại tài khoản">
+        <option th:each="opt : ${typeOptions}" th:value="${opt.key}" th:selected="${opt.key == selectedType}" th:text="${opt.value}"></option>
+      </select>
+      <th:block th:replace="~{fragments/ui/button :: render('Lọc','submit','primary',false,null)}"></th:block>
+    </form>
+
+    <th:block th:if="${accounts.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Không có tài khoản phù hợp','Thử thay đổi bộ lọc hoặc tạo tài khoản mới.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${accounts.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh sách tài khoản',~{::#acc-head},~{::#acc-row},~{},~{fragments/ui/pagination :: render(${paging})})}"></th:block>
+    </th:block>
+  </section>
+</article>
+
+<a id="add-account" class="btn primary" th:href="@{${basePath + '/new'}}">Tạo tài khoản</a>
+
+<table hidden>
+  <thead>
+    <tr id="acc-head">
+      <th scope="col">Tên đăng nhập</th>
+      <th scope="col">Họ và tên</th>
+      <th scope="col">Email</th>
+      <th scope="col">Vai trò</th>
+      <th scope="col">Mã SV</th>
+      <th scope="col">Trạng thái</th>
+      <th scope="col">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="acc-row" th:each="acc : ${accounts}" th:attr="id=null">
+      <td th:text="${acc.username}"></td>
+      <td th:text="${acc.fullName}"></td>
+      <td th:text="${acc.email}"></td>
+      <td th:text="${acc.roleLabel()}"></td>
+      <td th:text="${acc.studentCode != null ? acc.studentCode : '—'}"></td>
+      <td>
+        <span th:if="${!acc.enabled}" class="badge danger">Đã khóa</span>
+        <span th:if="${acc.enabled and acc.mustChangePassword}" class="badge warning">Mật khẩu tạm</span>
+        <span th:if="${acc.enabled and !acc.mustChangePassword}" class="badge success">Đang hoạt động</span>
+      </td>
+      <td class="row">
+        <a class="btn" th:href="@{${basePath + '/' + acc.userId + '/edit'}}">Sửa</a>
+        <form method="post" th:action="@{${basePath + '/' + acc.userId + '/reset-password'}}">
+          <button class="btn" type="submit">Cấp lại MK tạm</button>
+        </form>
+        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/lock'}}">
+          <button class="btn danger" type="submit">Khóa</button>
+        </form>
+        <form th:if="${!acc.enabled}" method="post" th:action="@{${basePath + '/' + acc.userId + '/unlock'}}">
+          <button class="btn" type="submit">Mở khóa</button>
+        </form>
+      </td>
+    </tr>
+  </tbody>
+</table>
+</html>

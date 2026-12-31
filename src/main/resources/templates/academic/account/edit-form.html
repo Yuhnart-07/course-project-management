@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Cập nhật tài khoản',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Cập nhật tài khoản',${account.username + ' · ' + account.roleLabel()},~{})}"></th:block>
+  <form class="card stack pad" method="post" th:action="@{${basePath + '/' + account.userId}}">
+    <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>
+    <th:block th:replace="~{fragments/form/input :: render('fullName','Họ và tên','text',${form.fullName},true,'Tối đa 100 ký tự.',${errors['fullName']})}"></th:block>
+    <th:block th:replace="~{fragments/form/input :: render('email','Email','email',${form.email},true,'Tối đa 100 ký tự.',${errors['email']})}"></th:block>
+    <th:block th:if="${account.userType.name() == 'STUDENT'}">
+      <th:block th:replace="~{fragments/form/input :: render('studentCode','Mã sinh viên','text',${form.studentCode},true,'Tối đa 30 ký tự.',${errors['studentCode']})}"></th:block>
+    </th:block>
+    <th:block th:replace="~{fragments/form/form-actions :: render(~{fragments/ui/button :: render('Lưu thay đổi','submit','primary',false,null)},~{::#cancel})}"></th:block>
+  </form>
+</article>
+<a id="cancel" class="btn" th:href="@{${basePath}}">Hủy</a>
+</html>

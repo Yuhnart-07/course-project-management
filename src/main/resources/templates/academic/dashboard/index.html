@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Bảng điều khiển',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Bảng điều khiển theo dõi đồ án','Tổng hợp trạng thái lớp học phần, tiến độ và cảnh báo trong phạm vi quyền của bạn.',~{})}"></th:block>
+
+  <section class="card stack pad">
+    <form class="row" method="get" th:action="@{/dashboard}" th:unless="${dashboard.classes.empty}">
+      <select name="classId" aria-label="Chọn lớp học phần">
+        <option th:each="c : ${dashboard.classes}" th:value="${c.id}"
+                th:selected="${dashboard.selectedClass != null and c.id == dashboard.selectedClass.id}"
+                th:text="${c.code + ' · ' + c.courseName}"></option>
+      </select>
+      <th:block th:replace="~{fragments/ui/button :: render('Xem lớp','submit','primary',false,null)}"></th:block>
+    </form>
+
+    <th:block th:if="${dashboard.selectedClass == null}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có lớp học phần trong phạm vi','Bạn chưa được phân bổ vào lớp học phần nào.',~{})}"></th:block>
+    </th:block>
+  </section>
+
+  <section class="card stack pad" th:if="${dashboard.selectedClass != null}">
+    <h2 class="h3" th:text="${'Lớp ' + dashboard.selectedClass.code + ' · ' + dashboard.selectedClass.courseName}"></h2>
+    <dl class="detail-list">
+      <div><dt>Trạng thái lớp</dt><dd><span class="badge" th:classappend="${dashboard.selectedClass.statusTone()}" th:text="${dashboard.selectedClass.statusLabel()}"></span></dd></div>
+      <div><dt>Sĩ số nhóm</dt><dd th:text="${dashboard.selectedClass.minMembers + ' – ' + dashboard.selectedClass.maxMembers + ' sinh viên'}"></dd></div>
+      <div th:if="${dashboard.projectSummary != null}"><dt>Hồ sơ chờ xử lý</dt><dd th:text="${dashboard.projectSummary.pendingCount}"></dd></div>
+      <div th:if="${dashboard.projectSummary != null}"><dt>Hồ sơ quá hạn</dt><dd th:text="${dashboard.projectSummary.overdueCount}"></dd></div>
+      <div th:if="${dashboard.capacitySummary != null}"><dt>Suất hướng dẫn còn trống</dt><dd th:text="${dashboard.capacitySummary.availableSlots}"></dd></div>
+      <div th:if="${dashboard.submissionSummary != null}"><dt>Bài nộp thiếu / trễ</dt><dd th:text="${dashboard.submissionSummary.missingCount + ' thiếu · ' + dashboard.submissionSummary.lateCount + ' trễ'}"></dd></div>
+      <div th:if="${dashboard.gradingSummary != null}"><dt>Chờ chấm / Chờ công bố</dt><dd th:text="${dashboard.gradingSummary.waitingForGrading + ' chờ chấm · ' + dashboard.gradingSummary.waitingForPublication + ' chờ công bố'}"></dd></div>
+      <div th:if="${dashboard.publishedSummary != null}"><dt>Đã công bố</dt><dd th:text="${dashboard.publishedSummary.projectCount + ' hồ sơ · ' + dashboard.publishedSummary.studentCount + ' sinh viên'}"></dd></div>
+    </dl>
+    <div class="row">
+      <a class="btn" th:href="@{${'/classes/' + dashboard.selectedClass.id + '/rubric'}}">Bộ tiêu chí</a>
+      <a class="btn" th:href="@{${'/lookup/topics?classId=' + dashboard.selectedClass.id}}">Tra cứu đề tài</a>
+      <a class="btn" th:if="${dashboard.role.name() != 'STUDENT'}" th:href="@{${'/reports/results?classId=' + dashboard.selectedClass.id}}">Kết quả đã công bố</a>
+      <a class="btn" th:if="${dashboard.role.name() == 'ADMIN' or dashboard.coordinatorOfSelectedClass}"
+         th:href="@{${'/classes/' + dashboard.selectedClass.id + '/lifecycle'}}">Cấu hình &amp; Vòng đời</a>
+    </div>
+  </section>
+
+  <section class="card stack pad" th:if="${!dashboard.openExceptions.empty}">
+    <h2 class="h3">Ngoại lệ chưa giải quyết</h2>
+    <ul>
+      <li th:each="ex : ${dashboard.openExceptions}" th:text="${ex.exceptionType.name() + ': ' + ex.reason}"></li>
+    </ul>
+  </section>
+</article>
+</html>

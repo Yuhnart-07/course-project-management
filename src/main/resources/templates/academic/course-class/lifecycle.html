@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Cấu hình và vòng đời lớp',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Cấu hình và vòng đời lớp học phần',${courseClass.code + ' · ' + courseClass.courseName + ' (' + courseClass.semesterCode + ')'},~{})}"></th:block>
+
+  <th:block th:if="${statusMessage != null}">
+    <th:block th:replace="~{fragments/ui/alert :: render('success',${statusMessage},~{})}"></th:block>
+  </th:block>
+  <th:block th:if="${!blockers.empty}">
+    <section class="card stack pad">
+      <h2 class="h3">Các điều kiện chưa đạt</h2>
+      <ul>
+        <li th:each="b : ${blockers}" th:text="${b}"></li>
+      </ul>
+    </section>
+  </th:block>
+  <th:block th:if="${errors.containsKey('schedule')}">
+    <th:block th:replace="~{fragments/ui/alert :: render('danger',${errors.get('schedule')},~{})}"></th:block>
+  </th:block>
+
+  <section class="card stack pad">
+    <h2 class="h3">Trạng thái hiện hành</h2>
+    <dl class="detail-list">
+      <div><dt>Trạng thái lớp</dt><dd><span class="badge" th:classappend="${courseClass.statusTone()}" th:text="${courseClass.statusLabel()}"></span></dd></div>
+      <div><dt>Sĩ số nhóm</dt><dd th:text="${courseClass.minMembers + ' – ' + courseClass.maxMembers + ' sinh viên'}"></dd></div>
+      <div><dt>Mở đăng ký thực tế</dt><dd th:text="${courseClass.registrationActualOpenAt != null ? courseClass.registrationActualOpenAt : 'Chưa mở'}"></dd></div>
+      <div><dt>Khóa bộ tiêu chí</dt><dd th:text="${courseClass.rubricLockedAt != null ? courseClass.rubricLockedAt : 'Chưa khóa'}"></dd></div>
+      <div><dt>Giảng viên phụ trách</dt><dd th:text="${courseClass.coordinatorName != null ? courseClass.coordinatorName : 'Chưa chỉ định'}"></dd></div>
+    </dl>
+    <div class="row">
+      <a class="btn" th:href="@{${'/classes/' + courseClass.id + '/rubric'}}">Xem / cấu hình bộ tiêu chí</a>
+    </div>
+  </section>
+
+  <section class="card stack pad" th:if="${isCoordinator and courseClass.status.name() != 'CLOSED'}">
+    <h2 class="h3">Cấu hình sĩ số và lịch đăng ký (UC-061)</h2>
+    <form class="stack" method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/policy'}}">
+      <div class="row">
+        <div class="field">
+          <label for="minMembers">Sĩ số tối thiểu</label>
+          <input id="minMembers" name="minMembers" type="number" min="1" th:value="${policyForm.minMembers}" th:readonly="${courseClass.registrationActualOpenAt != null}">
+          <p class="field-error" th:if="${errors.containsKey('minMembers')}" th:text="${errors.get('minMembers')}"></p>
+        </div>
+        <div class="field">
+          <label for="maxMembers">Sĩ số tối đa</label>
+          <input id="maxMembers" name="maxMembers" type="number" min="1" th:value="${policyForm.maxMembers}" th:readonly="${courseClass.registrationActualOpenAt != null}">
+          <p class="field-error" th:if="${errors.containsKey('maxMembers')}" th:text="${errors.get('maxMembers')}"></p>
+        </div>
+        <div class="field">
+          <label for="resendDurationHours">Thời lượng gửi lại tối thiểu (giờ)</label>
+          <input id="resendDurationHours" name="resendDurationHours" type="number" min="1" th:value="${policyForm.resendDurationHours}">
+          <p class="field-error" th:if="${errors.containsKey('resendDurationHours')}" th:text="${errors.get('resendDurationHours')}"></p>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="registrationOpensAt">Mở đăng ký</label>
+          <input id="registrationOpensAt" name="registrationOpensAt" type="datetime-local" th:value="${policyForm.registrationOpensAt}">
+        </div>
+        <div class="field">
+          <label for="registrationDueAt">Hạn đăng ký lần đầu</label>
+          <input id="registrationDueAt" name="registrationDueAt" type="datetime-local" th:value="${policyForm.registrationDueAt}">
+          <p class="field-error" th:if="${errors.containsKey('registrationDueAt')}" th:text="${errors.get('registrationDueAt')}"></p>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="resubmissionDueAt">Hạn hoàn tất gửi lại</label>
+          <input id="resubmissionDueAt" name="resubmissionDueAt" type="datetime-local" th:value="${policyForm.resubmissionDueAt}">
+          <p class="field-error" th:if="${errors.containsKey('resubmissionDueAt')}" th:text="${errors.get('resubmissionDueAt')}"></p>
+        </div>
+        <div class="field">
+          <label for="reviewDueAt">Hạn xét duyệt</label>
+          <input id="reviewDueAt" name="reviewDueAt" type="datetime-local" th:value="${policyForm.reviewDueAt}">
+          <p class="field-error" th:if="${errors.containsKey('reviewDueAt')}" th:text="${errors.get('reviewDueAt')}"></p>
+        </div>
+      </div>
+      <div class="row">
+        <th:block th:replace="~{fragments/ui/button :: render('Lưu cấu hình lớp','submit','primary',false,null)}"></th:block>
+      </div>
+    </form>
+
+    <div class="row" th:if="${courseClass.status.name() == 'PREPARING'}">
+      <form method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/activate'}}">
+          <th:block th:replace="~{fragments/ui/button :: render('Đưa lớp vào hoạt động (UC-062)','submit','primary',false,null)}"></th:block>
+      </form>
+    </div>
+  </section>
+
+  <section class="card stack pad" th:if="${courseClass.status.name() == 'ACTIVE' and courseClass.registrationActualOpenAt == null}">
+    <h2 class="h3">Mở đăng ký thực tế</h2>
+    <form method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/open-registration'}}">
+      <th:block th:replace="~{fragments/ui/button :: render('Kiểm tra và mở đăng ký ngay','submit','primary',false,null)}"></th:block>
+    </form>
+  </section>
+
+  <section class="card stack pad" th:if="${isAdmin and courseClass.status.name() != 'CLOSED'}">
+    <h2 class="h3">Điều chỉnh kế hoạch lớp theo ngoại lệ (UC-059 · Phòng Giáo vụ)</h2>
+    <form class="stack" method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/plan-adjustment'}}">
+      <div class="row">
+        <div class="field">
+          <label for="adjPlanStartsAt">Kế hoạch bắt đầu</label>
+          <input id="adjPlanStartsAt" name="planStartsAt" type="datetime-local" th:value="${planForm.planStartsAt}">
+        </div>
+        <div class="field">
+          <label for="adjPlanEndsAt">Kế hoạch kết thúc</label>
+          <input id="adjPlanEndsAt" name="planEndsAt" type="datetime-local" th:value="${planForm.planEndsAt}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="reason">Lý do điều chỉnh (bắt buộc)</label>
+        <textarea id="reason" name="reason" rows="3" maxlength="2000" required th:text="${planForm.reason}"></textarea>
+        <p class="field-error" th:if="${errors.containsKey('reason')}" th:text="${errors.get('reason')}"></p>
+      </div>
+      <div class="row">
+        <th:block th:replace="~{fragments/ui/button :: render('Lưu điều chỉnh kế hoạch','submit','primary',false,null)}"></th:block>
+      </div>
+    </form>
+
+    <div class="row" th:if="${courseClass.status.name() == 'ACTIVE'}">
+      <form method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/close'}}">
+          <th:block th:replace="~{fragments/ui/button :: render('Đối chiếu và kết thúc lớp (UC-060)','submit','danger',false,null)}"></th:block>
+      </form>
+    </div>
+  </section>
+</article>
+</html>

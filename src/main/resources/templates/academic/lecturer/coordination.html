@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Điều phối nguồn lực hướng dẫn',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Điều phối nguồn lực hướng dẫn','Theo dõi định mức 10 đồ án/GV theo từng lớp và bổ sung giảng viên khi thiếu năng lực.',~{})}"></th:block>
+  <section class="card">
+    <th:block th:if="${items.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có lớp cần điều phối','Tạo lớp học phần ở mục Lớp học phần để bắt đầu điều phối.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${items.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Tổng quan nguồn lực hướng dẫn',~{::#coord-head},~{::#coord-row},~{},~{})}"></th:block>
+    </th:block>
+  </section>
+</article>
+<table hidden>
+  <thead>
+    <tr id="coord-head">
+      <th scope="col">Lớp học phần</th>
+      <th scope="col">Trạng thái</th>
+      <th scope="col">GV phụ trách</th>
+      <th scope="col">Số GV / Định mức tối đa</th>
+      <th scope="col">Hồ sơ chờ / Cảnh báo</th>
+      <th scope="col">Thao tác</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="coord-row" th:each="item : ${items}" th:attr="id=null">
+      <td th:text="${item.courseClass.code + ' · ' + item.courseClass.courseName}"></td>
+      <td><span class="badge" th:classappend="${item.courseClass.statusTone()}" th:text="${item.courseClass.statusLabel()}"></span></td>
+      <td th:text="${item.courseClass.coordinatorName != null ? item.courseClass.coordinatorName : 'Chưa chỉ định'}"></td>
+      <td th:text="${item.activeLecturerCount + ' GV (' + item.totalMaxCapacity + ' suất)'}"></td>
+      <td>
+        <th:block th:if="${item.capacitySummary.present}" th:with="cap=${item.capacitySummary.get()}">
+          <span th:text="${cap.waitingGroups + ' chờ · ' + cap.availableSlots + ' suất trống'}"></span>
+        </th:block>
+        <span th:unless="${item.capacitySummary.present}" class="muted">Chưa có số liệu đăng ký</span>
+      </td>
+      <td><a class="btn primary" th:href="@{${classesPath + '/' + item.courseClass.id + '/lecturers'}}">Điều phối</a></td>
+    </tr>
+  </tbody>
+</table>
+</html>

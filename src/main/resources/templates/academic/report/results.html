@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi" th:replace="~{layouts/main :: page('Tra cứu và xuất kết quả',${shell},~{::article})}">
+<article class="stack">
+  <th:block th:replace="~{fragments/ui/page-header :: render('Kết quả đồ án đã công bố','Chỉ hiển thị bảng điểm đã được Phòng Giáo vụ công bố chính thức trong phạm vi quyền.',~{})}"></th:block>
+
+  <section class="card stack pad">
+    <form class="row" method="get" th:action="@{/reports/results}">
+      <select name="classId" aria-label="Chọn lớp học phần">
+        <option th:each="c : ${classes}" th:value="${c.id}" th:selected="${c.id == selectedClassId}"
+                th:text="${c.code + ' · ' + c.courseName}"></option>
+      </select>
+      <th:block th:replace="~{fragments/ui/button :: render('Tra cứu','submit','primary',false,null)}"></th:block>
+      <a th:if="${canExportCsv}" class="btn" th:href="@{${'/reports/results/export?classId=' + selectedClassId}}">Xuất CSV kết quả</a>
+    </form>
+
+    <th:block th:if="${results.empty}">
+      <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có kết quả đã công bố','Các bảng điểm chưa công bố hoặc ngoài phạm vi sẽ không hiển thị tại đây.',~{})}"></th:block>
+    </th:block>
+    <th:block th:unless="${results.empty}">
+      <th:block th:replace="~{fragments/ui/table :: render('Danh sách điểm đã công bố',~{::#res-head},~{::#res-row},~{},~{fragments/ui/pagination :: render(${paging})})}"></th:block>
+    </th:block>
+  </section>
+</article>
+<table hidden>
+  <thead>
+    <tr id="res-head">
+      <th scope="col">MSSV</th>
+      <th scope="col">Họ tên</th>
+      <th scope="col">Hồ sơ</th>
+      <th scope="col">Tổng điểm</th>
+      <th scope="col">Công bố lúc</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr id="res-row" th:each="item : ${results}" th:attr="id=null">
+      <td th:text="${item.studentCode}"></td>
+      <td th:text="${item.fullName}"></td>
+      <td th:text="${'#' + item.projectId}"></td>
+      <td th:text="${item.total}"></td>
+      <td th:text="${item.publishedAt}"></td>
+    </tr>
+  </tbody>
+</table>
+</html>
