@@ -74,6 +74,24 @@ public class JdbcAccountManagementRepository implements AccountManagementReposit
     }
 
     @Override
+    public java.util.Map<String, Long> resolveStudentCodes(Set<String> codes) {
+        if (codes.isEmpty()) return java.util.Map.of();
+        return jdbc.query("""
+                select upper(sp.student_code), sp.user_id from student_profiles sp
+                join accounts a on a.user_id=sp.user_id
+                where upper(sp.student_code)=any(?) and a.enabled order by sp.user_id for share of sp, a
+                """, ps -> ps.setArray(1, ps.getConnection().createArrayOf("text", codes.toArray())),
+                rs -> {
+                    var result = new java.util.HashMap<String, Long>();
+                    while (rs.next()) {
+                        if (result.put(rs.getString(1), rs.getLong(2)) != null)
+                            throw new IllegalStateException("Ambiguous student code");
+                    }
+                    return result;
+                });
+    }
+
+    @Override
     public Optional<ManagedAccount> findById(Long userId) {
         return jdbc.query(BASE_SELECT + " WHERE u.id = ?", JdbcAccountManagementRepository::mapRow, userId)
                 .stream().findFirst();

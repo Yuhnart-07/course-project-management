@@ -331,15 +331,23 @@ public class PublicationController {
                                         @Nullable Long classId,
                                         String current,
                                         List<PageShell.Link> crumbs) {
+        List<PageShell.Link> overviewLinks = List.of(
+                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
+                new PageShell.Link("Lớp học phần", "/admin/classes", "\uf19d"),
+                new PageShell.Link("Kết quả & Lịch sử", "/reports/results", "\uf080"));
         List<PageShell.Link> pubLinks = new java.util.ArrayList<>();
-        pubLinks.add(new PageShell.Link("Kiểm tra và công bố điểm", "/publications", null));
+        pubLinks.add(new PageShell.Link("Kiểm tra và công bố điểm", "/publications", "\uf058"));
         if (classId != null) {
             pubLinks.add(new PageShell.Link("Phân bổ sinh viên",
                     "/registration/classes/" + classId + "/enrollment", "\uf0c0"));
         }
         List<PageShell.Group> groups = List.of(
+                new PageShell.Group("Tổng quan", overviewLinks),
                 new PageShell.Group("Kết quả", List.copyOf(pubLinks)));
-        return new PageShell(userName, "Phòng Giáo vụ", current, groups, List.of(), null, List.of(), crumbs);
+        List<PageShell.Link> accountMenu = List.of(
+                new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
+                new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));
+        return new PageShell(userName, "Phòng Giáo vụ", current, groups, List.of(), null, accountMenu, crumbs);
     }
 
     private static @Nullable String formatTime(@Nullable Instant instant) {

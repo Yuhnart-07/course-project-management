@@ -8,6 +8,11 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.servlet.ModelAndView;
+import org.springframework.security.core.context.SecurityContextHolder;
+import vn.edu.ptit.courseproject.academic.authentication.domain.AcademicPrincipal;
+import vn.edu.ptit.courseproject.academic.account.presentation.AcademicAdminNavigation;
+import vn.edu.ptit.courseproject.shared.web.PageShell;
 import vn.edu.ptit.courseproject.academic.account.application.AccountManagementService;
 import vn.edu.ptit.courseproject.academic.audit.infrastructure.persistence.AcademicDatabaseCondition;
 import vn.edu.ptit.courseproject.academic.authentication.application.AcademicActorGuard;
@@ -56,12 +61,18 @@ public class AcademicPreAuthInterceptor implements HandlerInterceptor {
                 || path.startsWith("/lookup/")
                 || path.startsWith("/reports/")) {
             AccountRecord actor = actorGuard.requireActiveActor();
-            if ("/reports/results/export".equals(path) && actor.userType() != UserType.LECTURER) {
+            if (("/reports/results/export".equals(path) && actor.userType() != UserType.LECTURER)
+                    || (path.startsWith("/reports/results/personal/") && actor.userType() != UserType.STUDENT)) {
                 throw new ContractException(ErrorCode.ACCESS_DENIED);
             }
             if (path.startsWith("/classes/")) {
                 if ("GET".equalsIgnoreCase(request.getMethod()) && path.endsWith("/lifecycle")) {
                     enforceLifecycleViewAuthorization(path, actor);
+                } else if ("GET".equalsIgnoreCase(request.getMethod()) && path.endsWith("/rubric")) {
+                    Long id = extractClassId(path);
+                    if (id != null) {
+                        actorGuard.requireRubricScope(id);
+                    }
                 } else if ("POST".equalsIgnoreCase(request.getMethod())) {
                     enforceClassPostAuthorization(path, actor);
                 }
@@ -70,6 +81,19 @@ public class AcademicPreAuthInterceptor implements HandlerInterceptor {
         }
 
         return true;
+    }
+
+    @Override
+    public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler,
+            @Nullable ModelAndView view) {
+        if (view == null || !(view.getModel().get("shell") instanceof PageShell shell)) {
+            return;
+        }
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof AcademicPrincipal actor
+                && actor.userType() == UserType.LECTURER && !lecturerAllocationRepository.coordinatesAnyClass(actor.userId())) {
+            view.addObject("shell", AcademicAdminNavigation.withoutTopicLookup(shell));
+        }
     }
 
     private void enforceLifecycleViewAuthorization(String path, AccountRecord actor) {
@@ -109,7 +133,8 @@ public class AcademicPreAuthInterceptor implements HandlerInterceptor {
             return;
         }
         // Cấu hình chính sách / kích hoạt lớp / chỉnh sửa rubric: chỉ GV phụ trách hiện hành
-        if (path.endsWith("/lifecycle/policy")
+        if (path.endsWith("/lifecycle/plan-adjustment-request")
+                || path.endsWith("/lifecycle/policy")
                 || path.endsWith("/lifecycle/activate")
                 || path.endsWith("/rubric")) {
             if (actor.userType() != UserType.LECTURER) {

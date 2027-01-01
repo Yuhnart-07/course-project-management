@@ -6,7 +6,7 @@
 
 [Ma trận quyền](../../business/01-ACTORS_AND_PERMISSIONS.md) · [Tài khoản và giới hạn](../../business/02-BUSINESS_RULES.md) · [Nghiệm thu](../../testing/ACCEPTANCE_MATRIX.md)
 
-1. Phòng Giáo vụ cấp tài khoản cá nhân và cấp lại mật khẩu tạm. Áp dụng BCrypt và kiểm tra 10–72 byte UTF-8. Buộc đổi mật khẩu tạm trước khi tác nghiệp. Phiên hết hạn sau 30 phút không hoạt động. Kiểm tra khóa tài khoản, kể cả khi còn phân công hoặc quyền lịch sử.
+1. Phòng Giáo vụ cấp tài khoản cá nhân và cấp lại mật khẩu tạm. Áp dụng BCrypt và kiểm tra mật khẩu mới 10–15 ký tự, có ít nhất 1 chữ số (tối đa 72 byte UTF-8). Buộc đổi mật khẩu tạm trước khi tác nghiệp. Phiên hết hạn sau 30 phút không hoạt động. Kiểm tra khóa tài khoản, kể cả khi còn phân công hoặc quyền lịch sử.
 
 2. Spring Security bảo vệ phiên và CSRF cho yêu cầu thay đổi dữ liệu. Academic quản lý tài khoản, mật khẩu và phiên. Từng service xác minh quyền cho hành động và đối tượng ở máy chủ. Kiểm tra đúng lớp, nhóm, hồ sơ, phân công, phiên bản hoặc lần chốt ngay cả khi định danh do giao diện gửi lên.
 

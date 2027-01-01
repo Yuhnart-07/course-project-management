@@ -1,5 +1,6 @@
 package vn.edu.ptit.courseproject.assessment.milestone.infrastructure.persistence;
 
+import vn.edu.ptit.courseproject.registration.contracts.command.ProjectLockCommand;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
@@ -16,7 +17,10 @@ public class AssessmentProjectLock {
 
     private final JdbcTemplate jdbc;
 
-    public AssessmentProjectLock(JdbcTemplate jdbc) {
+    private final ProjectLockCommand locks;
+
+    public AssessmentProjectLock(JdbcTemplate jdbc, ProjectLockCommand locks) {
+        this.locks = locks;
         this.jdbc = jdbc;
     }
 
@@ -28,18 +32,11 @@ public class AssessmentProjectLock {
 
     /** Khóa một hồ sơ đồ án ({@code projects FOR UPDATE}) trước khi khóa mốc nộp hoặc bảng điểm. */
     public void lockProject(Long projectId) {
-        jdbc.query("select id from projects where id = ? for update", rs -> { }, projectId);
+        locks.lockProject(projectId);
     }
 
     /** Khóa toàn bộ hồ sơ chưa giải tán của lớp theo thứ tự ID tăng dần (dùng khi gia hạn chung toàn lớp). */
     public void lockClassProjects(Long classId) {
-        jdbc.query("""
-                select p.id
-                from projects p
-                join student_groups g on g.id = p.group_id
-                where g.class_id = ? and g.dissolved_at is null
-                order by p.id asc
-                for update of p
-                """, rs -> { }, classId);
+        locks.lockClassProjects(classId);
     }
 }

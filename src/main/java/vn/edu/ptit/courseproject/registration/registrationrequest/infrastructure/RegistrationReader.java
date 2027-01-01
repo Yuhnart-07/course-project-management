@@ -87,7 +87,40 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
             throw new ContractException(ErrorCode.VALIDATION_FAILED);
     }
 
+    private long studentActor() {
+        long actor = current.requireUserId();
+        var account = accounts.getAccount(actor);
+        if (account.userId()!=actor || !account.enabled() || account.userType()!=UserType.STUDENT) throw denied();
+        return actor;
+    }
+
+    @Override public List<Long> getMyClassIds() {
+        return db.sql("select class_id from class_students where student_id=? and in_scope order by class_id desc")
+                .param(studentActor()).query(Long.class).list();
+    }
+
+    @Override public Optional<StudentProject> getMyProject(Long classId) {
+        long actor = studentActor();
+        if (!enrolled(classId, actor)) throw denied();
+        return db.sql("""
+                select p.id project_id, g.name group_name, (g.leader_id=m.student_id) leader, p.status
+                from group_members m join student_groups g on g.id=m.group_id and g.class_id=m.class_id
+                join projects p on p.group_id=g.id
+                join class_students cs on cs.class_id=m.class_id and cs.student_id=m.student_id
+                where m.student_id=? and m.class_id=? and m.ended_at is null
+                  and g.dissolved_at is null and cs.in_scope
+                """).params(actor, classId).query(StudentProject.class).optional();
+    }
+
     @Override public boolean isInScope(Long classroom,Long student) {
+        // A student's class permission already depends on this query in Academic.
+        long actor=current.requireUserId();
+        var account=accounts.getAccount(actor);
+        if (account.userId()!=actor || !account.enabled()) throw denied();
+        if (account.userType()==UserType.STUDENT) {
+            if (actor!=student) throw denied();
+            return enrolled(classroom,actor);
+        }
         var a=access(classroom);
         if (!a.staff() && a.actor()!=student) throw denied();
         return enrolled(classroom,student);
@@ -108,7 +141,7 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
     }
 
     @Override public EnrollmentSummary getEnrollmentSummary(Long classroom) {
-        staff(classroom);
+        if (!classes.isRegistrationOpeningTask(classroom)) staff(classroom);
         var policy=classes.getRegistrationPolicy(classroom);
         return db.sql("""
                 select count(*) total,count(g.membership_locked_at) locked,
@@ -140,6 +173,55 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
                     order by sa.ended_at desc nulls first,sa.started_at desc,sa.id desc limit 1
                 ) a on true
                 """;
+
+    @Override public List<AssessmentProject> getAssessmentProjects(Long classId) {
+        var actor=access(classId);
+        if (actor.student()) throw denied();
+        return db.sql("""
+                select p.id project_id, g.name group_name, p.status, sa.id assignment_id,
+                       exists(select 1 from supervisor_assignments prev where prev.project_id=p.id) ever_assigned
+                from projects p
+                join student_groups g on g.id = p.group_id
+                left join lateral (
+                    select a.id, a.lecturer_id
+                    from supervisor_assignments a
+                    where a.project_id = p.id
+                      and (
+                          (p.status in ('COMPLETED', 'NOT_COMPLETED') and a.ended_at is not null
+                           and not exists (select 1 from supervisor_assignments cur where cur.project_id = p.id and cur.ended_at is null))
+                          or (p.status not in ('COMPLETED', 'NOT_COMPLETED') and a.ended_at is null)
+                      )
+                    order by a.ended_at desc nulls first, a.started_at desc, a.id desc
+                    limit 1
+                ) sa on true
+                where g.class_id = ? and g.dissolved_at is null
+                and (? or sa.lecturer_id=?)
+                order by g.name, p.id
+                """).params(classId,actor.staff(),actor.actor()).query(AssessmentProject.class).list();
+    }
+
+    @Override public List<StudentSummary> getAssessmentStudents(Long classId, Set<Long> projectIds) {
+        var allowed=getAssessmentProjects(classId).stream().map(AssessmentProject::projectId).collect(Collectors.toSet());
+        if (!allowed.containsAll(projectIds)) throw denied();
+        if (projectIds.isEmpty()) return List.of();
+        var scope=db.sql("""
+                select distinct m.student_id, cs.in_scope
+                from projects p join student_groups g on g.id=p.group_id
+                join group_members m on m.group_id=g.id and m.ended_at is null
+                join class_students cs on cs.class_id=g.class_id and cs.student_id=m.student_id
+                where g.class_id=:classId and g.dissolved_at is null and p.id in (:projects)
+                order by m.student_id
+                """).param("classId",classId).param("projects",projectIds)
+                .query((rs,i)->Map.entry(rs.getLong(1),rs.getBoolean(2))).list();
+        var ids=scope.stream().map(Map.Entry::getKey).toList();
+        var roster=students(ids);
+        var result=new ArrayList<StudentSummary>();
+        for (int i=0;i<roster.size();i++) {
+            var student=roster.get(i);
+            result.add(new StudentSummary(ids.get(i),student.studentCode(),student.fullName(),scope.get(i).getValue()));
+        }
+        return result;
+    }
 
     @Override public ProjectContext getProject(Long project) {
         var p=db.sql("""
@@ -178,6 +260,19 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
     @Override public boolean isOfficialMember(Long project,Long student) {
         var p=getProject(project);
         return getGroup(p.groupId()).lockedAt()!=null && enrolled(p.classId(),student) && member(p.groupId(),student);
+    }
+
+    @Override public List<AssignmentOption> getVisibleAssignments(Long classId) {
+        var actor = access(classId);
+        if (actor.student()) throw denied();
+        return db.sql("""
+                select a.id assignment_id, p.id project_id, g.name group_name, p.status
+                from projects p join student_groups g on g.id=p.group_id
+                """ + VISIBLE_ASSIGNMENT + """
+                where g.class_id=? and g.dissolved_at is null and a.id is not null
+                  and (? or a.lecturer_id=?)
+                order by g.name,p.id
+                """).params(classId,actor.staff(),actor.actor()).query(AssignmentOption.class).list();
     }
 
     @Override public Optional<Assignment> getCurrentAssignment(Long project) {
@@ -237,7 +332,9 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
         return db.sql("""
                 select t.id topic_id,t.title,t.description,t.source,
                   (t.active and not exists(select 1 from topic_approvals ta where ta.topic_id=t.id)) available
-                from topics t where t.class_id=? and (t.active or ?)
+                  ,case when t.source='PROPOSED' then owner.name end owner_group_name
+                from topics t left join student_groups owner on owner.id=t.owner_group_id and owner.class_id=t.class_id
+                where t.class_id=? and (t.active or ?)
                 and (t.source='CATALOG' or ((? or exists(select 1 from group_members m
                   where m.group_id=t.owner_group_id and m.student_id=? and m.ended_at is null))
                   and (cast(? as bigint) is null or t.owner_group_id=?))) order by t.id
@@ -317,7 +414,7 @@ public class RegistrationReader implements EnrollmentQuery, GroupQuery, TopicQue
     }
 
     @Override public List<ExceptionSummary> getOpenExceptions(Long classroom) {
-        staff(classroom);
+        if (!classes.isRegistrationOpeningTask(classroom)) staff(classroom);
         return db.sql("""
                 select id,project_id,student_id,exception_type,reason,recorded_at from business_exceptions
                 where class_id=? and resolved_at is null order by id

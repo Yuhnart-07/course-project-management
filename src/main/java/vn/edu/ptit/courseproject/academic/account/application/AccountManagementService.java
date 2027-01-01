@@ -126,7 +126,7 @@ public class AccountManagementService {
             errors.put("userType", "Vui lòng chọn loại tài khoản hợp lệ.");
         }
 
-        String studentCode = trim(command.studentCode());
+        String studentCode = trim(command.studentCode()).toUpperCase(Locale.ROOT);
         if (userType == UserType.STUDENT) {
             if (studentCode.isEmpty()) {
                 errors.put("studentCode", "Mã sinh viên là bắt buộc đối với tài khoản Sinh viên.");
@@ -193,7 +193,7 @@ public class AccountManagementService {
             errors.put("fullName", "Họ và tên không hợp lệ hoặc vượt quá 100 ký tự.");
         }
 
-        String studentCode = existing.userType() == UserType.STUDENT ? trim(command.studentCode()) : null;
+        String studentCode = existing.userType() == UserType.STUDENT ? trim(command.studentCode()).toUpperCase(Locale.ROOT) : null;
         if (existing.userType() == UserType.STUDENT) {
             if (studentCode == null || studentCode.isEmpty()) {
                 errors.put("studentCode", "Mã sinh viên là bắt buộc đối với tài khoản Sinh viên.");

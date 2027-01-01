@@ -16,6 +16,8 @@ public interface AccountManagementRepository {
 
     Optional<ManagedAccount> findById(Long userId);
 
+    java.util.Map<String, Long> resolveStudentCodes(Set<String> codes);
+
     Optional<ManagedAccount> findByIdForUpdate(Long userId);
 
     List<ManagedAccount> findAllByIds(Set<Long> userIds);

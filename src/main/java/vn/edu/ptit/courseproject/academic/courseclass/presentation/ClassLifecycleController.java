@@ -4,9 +4,11 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,7 +47,7 @@ import vn.edu.ptit.courseproject.shared.web.PageShell;
 @RequestMapping("/classes/{classId}/lifecycle")
 public class ClassLifecycleController {
     private static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
-    private static final DateTimeFormatter LOCAL_INPUT_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+    private static final DateTimeFormatter LOCAL_INPUT_FORMAT = DateTimeFormatter.ISO_LOCAL_DATE_TIME;
 
     private final ClassLifecycleService service;
 
@@ -144,6 +146,24 @@ public class ClassLifecycleController {
         return "academic/course-class/lifecycle";
     }
 
+    @PostMapping("/plan-adjustment-request")
+    public String requestAdjustment(@PathVariable Long classId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "") String reason,
+            Model model, HttpServletResponse response, RedirectAttributes redirect) {
+        AccountRecord actor = service.requireCoordinator(classId);
+        try {
+            service.recordPlanAdjustmentRequest(classId, null, reason);
+            redirect.addFlashAttribute("statusMessage", "Đề nghị điều chỉnh kế hoạch đang chờ Phòng Giáo vụ xử lý.");
+            return "redirect:/classes/" + classId + "/lifecycle";
+        } catch (FieldValidationException ex) {
+            response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            CourseClassDetail detail = service.getDetail(classId);
+            populate(model, actor, detail, toPolicyForm(detail), toPlanForm(detail), ex.fieldErrors(), List.of());
+            model.addAttribute("requestReason", reason);
+            return "academic/course-class/lifecycle";
+        }
+    }
+
     @PostMapping("/plan-adjustment")
     public String adjustPlan(
             @PathVariable Long classId,
@@ -166,7 +186,8 @@ public class ClassLifecycleController {
             try {
                 service.adjustPlanByException(classId, new PlanAdjustmentCommand(
                         planStart, planEnd, opensAt, dueAt, resubAt, reviewAt,
-                        form.rescheduleUnopenedRegistration(), form.exceptionId(), form.projectId(), form.reason()));
+                        Boolean.TRUE.equals(form.rescheduleUnopenedRegistration()),
+                        form.exceptionId(), form.projectId(), form.reason()));
                 redirectAttributes.addFlashAttribute("statusMessage", "Đã điều chỉnh kế hoạch lớp theo ngoại lệ.");
                 return "redirect:/classes/" + classId + "/lifecycle";
             } catch (FieldValidationException ex) {
@@ -217,8 +238,22 @@ public class ClassLifecycleController {
         model.addAttribute("policyForm", policyForm);
         model.addAttribute("planForm", planForm);
         model.addAttribute("errors", errors);
+        Map<String, String> summary = new LinkedHashMap<>();
+        boolean adjustment = actor.userType() == UserType.ADMIN;
+        errors.forEach((field, message) -> {
+            String id = switch (field) {
+                case "schedule", "" -> "";
+                case "projectId" -> "adjExceptionId";
+                case "rescheduleUnopenedRegistration" -> "adjReschedule";
+                case "reason" -> "reason";
+                default -> adjustment ? "adj" + Character.toUpperCase(field.charAt(0)) + field.substring(1) : field;
+            };
+            summary.put(id, message);
+        });
+        model.addAttribute("summaryErrors", summary);
         model.addAttribute("blockers", blockers);
-        model.addAttribute("openExceptions", service.listOpenExceptions(detail.id()));
+        model.addAttribute("canReschedule", adjustment && service.canRescheduleUnopenedRegistration(detail));
+        model.addAttribute("planExceptions", adjustment ? service.listPlanAdjustments(detail.id()) : List.of());
         model.addAttribute("isAdmin", actor.userType() == UserType.ADMIN);
         model.addAttribute("isCoordinator", actor.userType() == UserType.LECTURER
                 && actor.userId().equals(detail.coordinatorId()));
@@ -246,14 +281,14 @@ public class ClassLifecycleController {
                 formatInput(d.registrationDueAt()),
                 formatInput(d.resubmissionDueAt()),
                 formatInput(d.reviewDueAt()),
-                d.registrationActualOpenAt() == null,
+                false,
                 null,
                 null,
                 null);
     }
 
     private static @Nullable String formatInput(@Nullable Instant instant) {
-        return instant == null ? null : LOCAL_INPUT_FORMAT.format(instant.atZone(VN_ZONE));
+        return instant == null ? null : LOCAL_INPUT_FORMAT.format(instant.truncatedTo(ChronoUnit.MILLIS).atZone(VN_ZONE));
     }
 
     private static @Nullable Instant parseDateTime(String field, @Nullable String raw, Map<String, String> errors) {
@@ -262,7 +297,7 @@ public class ClassLifecycleController {
         }
         String trimmed = raw.trim();
         try {
-            return Instant.parse(trimmed);
+            return OffsetDateTime.parse(trimmed, DateTimeFormatter.ISO_OFFSET_DATE_TIME).toInstant();
         } catch (DateTimeParseException ignored) {
             try {
                 return LocalDateTime.parse(trimmed, LOCAL_INPUT_FORMAT).atZone(VN_ZONE).toInstant();

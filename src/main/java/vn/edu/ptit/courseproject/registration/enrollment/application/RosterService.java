@@ -80,7 +80,17 @@ public class RosterService {
         }
         var remove=new HashSet<>(removals);
         var add=new LinkedHashSet<Long>();
-        for (String token:form.getOrDefault("add","").split("[,\\s]+")) if (!token.isBlank()) add.add(id(token));
+        var codes=new LinkedHashSet<String>();
+        for (String token:form.getOrDefault("add","").split("[,\\s]+")) {
+            if (!token.isBlank() && !codes.add(token.toUpperCase(java.util.Locale.ROOT)))
+                return "Danh sách có mã sinh viên trùng.";
+        }
+        if (!codes.isEmpty()) {
+            var resolved=access.accounts().orElseThrow().resolveStudentCodes(codes);
+            if (!resolved.keySet().equals(codes) || new HashSet<>(resolved.values()).size()!=codes.size())
+                return "Có mã sinh viên không hợp lệ hoặc tài khoản đã khóa.";
+            for (String code:codes) add.add(resolved.get(code));
+        }
         if (remove.isEmpty() && add.isEmpty()) return "Chưa chọn thay đổi nào.";
         if (!rows.stream().map(Row::student).toList().containsAll(remove)) throw new ContractException(ErrorCode.ACCESS_DENIED);
         if (rows.stream().anyMatch(r -> add.contains(r.student()))) return "Sinh viên đã có trong lớp.";
@@ -107,7 +117,14 @@ public class RosterService {
                 if (staying.isEmpty()) transfers.put(row.groupId(),null);
                 else if (selection.isBlank() || !staying.contains(id(selection)))
                     return "Chọn một thành viên ở lại để thay Trưởng nhóm.";
-                else transfers.put(row.groupId(),id(selection));
+                else {
+                    long next=id(selection);
+                    // The account may have changed since the roster form listed eligible replacements.
+                    var replacement=access.accounts().orElseThrow().getAccount(next);
+                    if (replacement.userId()!=next || !replacement.enabled() || replacement.userType()!=UserType.STUDENT)
+                        return "Người thay Trưởng nhóm phải là sinh viên có tài khoản đang hoạt động.";
+                    transfers.put(row.groupId(),next);
+                }
             }
         }
         boolean feasible=new GroupSizePolicy(policy.minMembers(),policy.maxMembers()).canPartition(remaining);

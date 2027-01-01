@@ -1,5 +1,7 @@
 package vn.edu.ptit.courseproject.academic.report;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -73,9 +75,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.academic.AcademicTestContext.class,
+        properties = {"DEMO_SEED=false", "academic.registration-opener.enabled=false"})
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "academic-isolated"})
 @Testcontainers
 class LookupReportDashboardIntegrationTest {
     @Container
@@ -186,12 +189,13 @@ class LookupReportDashboardIntegrationTest {
         MockHttpSession studentIn = sessionFor(studentInGroupId, "sv01", UserType.STUDENT);
         MockHttpSession studentOut = sessionFor(studentOtherId, "sv02", UserType.STUDENT);
 
+        when(enrollmentQuery.getMyClassIds()).thenReturn(List.of(classId));
         when(enrollmentQuery.isInScope(classId, studentInGroupId)).thenReturn(true);
         // C-07: EnrollmentQuery.isInScope throwing ACCESS_DENIED for non-member is handled safely
         when(enrollmentQuery.isInScope(classId, studentOtherId))
                 .thenThrow(new ContractException(ErrorCode.ACCESS_DENIED));
         when(topicQuery.searchTopics(eq(classId), any(), any())).thenReturn(new PageResult<>(
-                List.of(new TopicSummary(1L, "Hệ thống quản lý đồ án", "Mô tả", TopicSource.CATALOG, true)), 1L));
+                List.of(new TopicSummary(1L, "Hệ thống quản lý đồ án", "Mô tả", TopicSource.CATALOG, true, null)), 1L));
 
         // UC-019 & UC-020: Coordinator & enrolled student can view topics; outside student denied
         mvc.perform(get("/lookup/topics").param("classId", classId.toString()).session(coordSession))
@@ -212,6 +216,10 @@ class LookupReportDashboardIntegrationTest {
         MockHttpSession gvhdSession = sessionFor(gvhdId, "gvhd02", UserType.LECTURER);
         mvc.perform(get("/lookup/topics").param("classId", classId.toString()).session(gvhdSession))
                 .andExpect(status().isForbidden());
+
+        mvc.perform(get("/profile").session(gvhdSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("href=\"/lookup/topics\""))));
 
         // UC-021: Official group member views project history; non-member denied
         Long projectId = 50L;
@@ -272,23 +280,58 @@ class LookupReportDashboardIntegrationTest {
         when(publishedResultQuery.searchPublishedResults(eq(classId), any(), any()))
                 .thenReturn(new PageResult<>(List.of(dangerousRow), 1L));
         when(publishedResultQuery.getPublishedResultsForExport(eq(classId), any(), any()))
-                .thenReturn(new PageResult<>(List.of(dangerousRow), 1L));
+                .thenReturn(new PageResult<>(java.util.Collections.nCopies(200, dangerousRow), 201L))
+                .thenReturn(new PageResult<>(List.of(dangerousRow), 201L));
 
-        mvc.perform(get("/reports/results").param("classId", classId.toString()).session(coordSession))
+        mvc.perform(get("/reports/results").param("assignmentId", "12").param("classId", classId.toString()).session(coordSession))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("N23DCCN180")));
 
-        var csvResult = mvc.perform(get("/reports/results/export").param("classId", classId.toString()).session(coordSession))
+        mvc.perform(post("/reports/results/export").param("classId", classId.toString()).session(coordSession))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/reports/results/export").param("classId", classId.toString()).session(coordSession))
+                .andExpect(status().isMethodNotAllowed());
+        mvc.perform(get("/reports/results/personal/abc").session(coordSession))
+                .andExpect(status().isForbidden());
+        var csvResult = mvc.perform(post("/reports/results/export").with(csrf()).param("assignmentId", "12").param("classId", classId.toString()).session(coordSession))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", containsString("ket-qua-lop-" + classId + ".csv")))
                 .andReturn();
+        var filter = new vn.edu.ptit.courseproject.shared.pagination.ReportFilter(null, null, 12L);
+        org.mockito.Mockito.verify(publishedResultQuery).searchPublishedResults(eq(classId), eq(filter), any());
+        for (int index = 0; index < 2; index++) {
+            var request = new vn.edu.ptit.courseproject.shared.pagination.PageRequest(index, 200, null, true);
+            org.mockito.Mockito.verify(publishedResultQuery).getPublishedResultsForExport(eq(classId), eq(filter), eq(request));
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_logs WHERE action='EXPORT_PUBLISHED_RESULTS_CSV'",
+                Integer.class)).isEqualTo(1);
         String csvText = new String(csvResult.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
-        assertThat(csvText).contains("'=HYPERLINK(");
+        assertThat(csvText).startsWith("\uFEFF").contains("'=HYPERLINK(");
+        assertThat(csvText.lines().count()).isEqualTo(202);
+        assertThat(jdbc.queryForObject("SELECT details->>'exportedRows' FROM audit_logs WHERE action='EXPORT_PUBLISHED_RESULTS_CSV'",
+                String.class)).isEqualTo("201");
 
-        mvc.perform(get("/reports/results/export").param("classId", classId.toString()).session(adminSession))
+        mvc.perform(post("/reports/results/export").with(csrf()).param("classId", classId.toString()).session(adminSession))
                 .andExpect(status().isForbidden());
-        mvc.perform(get("/reports/results/export").param("classId", classId.toString()).session(studentIn))
+        mvc.perform(post("/reports/results/export").with(csrf()).param("classId", classId.toString()).session(studentIn))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void dualRoleChecksEachAssignmentOnce() throws Exception {
+        var session = sessionFor(coordinatorId, "gv01", UserType.LECTURER);
+        var list = new java.util.ArrayList<vn.edu.ptit.courseproject.registration.contracts.dto.AssignmentOption>();
+        for (long i = 1; i <= 10; i++) {
+            list.add(new vn.edu.ptit.courseproject.registration.contracts.dto.AssignmentOption(
+                    i, i, "G" + i, ProjectStatus.IN_PROGRESS));
+            when(projectQuery.getProject(i)).thenReturn(new ProjectContext(i, classId, i, 1L,
+                    ProjectStatus.IN_PROGRESS, 1, i, i == 1 ? coordinatorId : 9999L));
+        }
+        when(assignmentQuery.getVisibleAssignments(classId)).thenReturn(list);
+        var page = mvc.perform(get("/dashboard").param("classId", classId.toString()).session(session))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(page).contains("/projects/1/supervision").doesNotContain("/projects/2/supervision");
+        for (long i = 1; i <= 10; i++) org.mockito.Mockito.verify(projectQuery).getProject(i);
     }
 
     @Test
@@ -297,6 +340,7 @@ class LookupReportDashboardIntegrationTest {
         MockHttpSession coordSession = sessionFor(coordinatorId, "gv01", UserType.LECTURER);
         MockHttpSession studentIn = sessionFor(studentInGroupId, "sv01", UserType.STUDENT);
 
+        when(enrollmentQuery.getMyClassIds()).thenReturn(List.of(classId));
         when(enrollmentQuery.isInScope(classId, studentInGroupId)).thenReturn(true);
         when(enrollmentQuery.getEnrollmentSummary(classId))
                 .thenReturn(new EnrollmentSummary(30, 0, 30, true, List.of()));
@@ -305,17 +349,12 @@ class LookupReportDashboardIntegrationTest {
         when(assignmentQuery.getCapacitySummary(classId))
                 .thenReturn(new CapacitySummary(5, 8, 10, 0, List.of()));
         when(submissionQuery.getClassSubmissionSummary(eq(classId), any()))
-                .thenReturn(new ClassSubmissionSummary(Map.of(), 1L, 2L));
+                .thenReturn(new ClassSubmissionSummary(Map.of(11L, new vn.edu.ptit.courseproject.assessment.contracts.dto.MilestoneCounts(4, 1, 2)), 1L, 2L));
         when(gradingQuery.getClassGradingSummary(eq(classId), any()))
-                .thenReturn(new GradingSummary(Map.of(), 3L, 1L));
+                .thenReturn(new GradingSummary(Map.of(vn.edu.ptit.courseproject.assessment.contracts.dto.GradeSheetStatus.DRAFT, 1L), 3L, 1L));
         when(publishedResultQuery.getPublishedResultSummary(eq(classId), any()))
                 .thenReturn(new PublishedSummary(4L, 12L, Map.of()));
         when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of());
-
-        mvc.perform(get("/dashboard").param("classId", classId.toString()).session(adminSession))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("3 chờ chấm · 1 chờ công bố")))
-                .andExpect(content().string(containsString("4 hồ sơ · 12 sinh viên")));
 
         mvc.perform(get("/dashboard").param("classId", classId.toString()).session(coordSession))
                 .andExpect(status().isOk())
@@ -323,7 +362,24 @@ class LookupReportDashboardIntegrationTest {
 
         mvc.perform(get("/dashboard").param("classId", classId.toString()).session(studentIn))
                 .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Mốc 11"))))
                 .andExpect(content().string(containsString("Lớp L01")));
+
+        jdbc.update("""
+                INSERT INTO course_classes(course_id, semester_id, code, min_members, max_members, status,
+                                           resend_duration, created_at, updated_at)
+                SELECT course_id, semester_id, 'D' || n, 2, 3, 'PREPARING', resend_duration, created_at, updated_at
+                FROM course_classes CROSS JOIN generate_series(1, 200) n WHERE id = ?
+                """, classId);
+        var dashboard = mvc.perform(get("/dashboard").param("classId", classId.toString()).session(adminSession))
+                .andExpect(content().string(containsString("Mốc 11")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("3 chờ chấm · 1 chờ công bố")))
+                .andExpect(content().string(containsString("4 hồ sơ · 12 sinh viên"))).andReturn();
+        var shell = (vn.edu.ptit.courseproject.shared.web.PageShell) dashboard.getModelAndView().getModel().get("shell");
+        assertThat(shell.classes()).hasSize(201);
+        assertThat(shell.selected()).isEqualTo("/dashboard?classId=" + classId);
+        assertThat(shell.classes().get(200).url()).isEqualTo(shell.selected());
     }
 
     private Long insertUser(String username, String email, String fullName, UserType userType, String hash) {
@@ -335,6 +391,20 @@ class LookupReportDashboardIntegrationTest {
                 "INSERT INTO accounts(user_id, username, password_hash, must_change_password, credentials_version, enabled, created_at, updated_at) VALUES (?, ?, ?, false, 1, true, ?, ?)",
                 id, username, hash, now, now);
         return id;
+    }
+
+    @Test
+    void historicalLecturerKeepsDashboardWithoutRubricLink() throws Exception {
+        var actor = sessionFor(coordinatorId, "gv01", UserType.LECTURER);
+        String rubricPath = "/classes/" + classId + "/rubric";
+        var active = mvc.perform(get("/dashboard").param("classId", classId.toString()).session(actor))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(active).contains(rubricPath);
+        jdbc.update("UPDATE coordinator_assignments SET ended_at = started_at WHERE class_id = ?", classId);
+        jdbc.update("UPDATE class_lecturers SET is_active = false WHERE class_id = ?", classId);
+        var historical = mvc.perform(get("/dashboard").param("classId", classId.toString()).session(actor))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertThat(historical).doesNotContain(rubricPath);
     }
 
     private static MockHttpSession sessionFor(Long userId, String username, UserType userType) {

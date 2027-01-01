@@ -44,9 +44,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.academic.AcademicTestContext.class,
+        properties = {"DEMO_SEED=false", "academic.registration-opener.enabled=false"})
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "academic-isolated"})
 @Testcontainers
 class LecturerAllocationIntegrationTest {
     @Container

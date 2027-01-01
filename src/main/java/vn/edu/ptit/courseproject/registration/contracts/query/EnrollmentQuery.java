@@ -11,6 +11,10 @@ import vn.edu.ptit.courseproject.shared.pagination.ReportFilter;
 @NullMarked
 public interface EnrollmentQuery {
 
+    java.util.List<Long> getMyClassIds();
+
+    java.util.Optional<vn.edu.ptit.courseproject.registration.contracts.dto.StudentProject> getMyProject(Long classId);
+
     /** Truy vấn danh sách theo quyền, giới hạn trường hiển thị. */
     PageResult<StudentSummary> getClassStudents(Long classId, ReportFilter filter, PageRequest page);
 

@@ -34,6 +34,15 @@ public class DatabaseClassQuery implements ClassQuery {
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.List<Long> listAdminClassIds() {
+        if (actorGuard.requireActiveActor().userType() != vn.edu.ptit.courseproject.academic.contracts.dto.UserType.ADMIN)
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
+        return repository.findAllSummaries().stream()
+                .sorted(java.util.Comparator.comparing(c -> c.code())).map(c -> c.id()).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public ClassInfo getClassInfo(Long classId) {
         return loadDetail(classId, false).toClassInfo();
     }
@@ -55,6 +64,11 @@ public class DatabaseClassQuery implements ClassQuery {
     public ClassState getClassState(Long classId) {
         boolean lock = !TransactionSynchronizationManager.isCurrentTransactionReadOnly();
         return loadDetail(classId, lock).toClassState();
+    }
+
+    @Override
+    public boolean isRegistrationOpeningTask(Long classId) {
+        return actorGuard.isRegistrationOpeningTask(classId);
     }
 
     private CourseClassDetail loadDetail(Long classId, boolean forUpdate) {

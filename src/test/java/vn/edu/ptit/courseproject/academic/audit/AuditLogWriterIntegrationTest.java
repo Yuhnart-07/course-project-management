@@ -32,8 +32,9 @@ import vn.edu.ptit.courseproject.support.security.TestSessions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
-@ActiveProfiles("test")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.academic.AcademicTestContext.class,
+        properties = {"DEMO_SEED=false", "academic.registration-opener.enabled=false"})
+@ActiveProfiles({"test", "academic-isolated"})
 @Testcontainers
 class AuditLogWriterIntegrationTest {
     @Container

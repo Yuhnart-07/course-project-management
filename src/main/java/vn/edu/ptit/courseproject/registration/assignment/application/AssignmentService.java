@@ -118,11 +118,12 @@ public class AssignmentService {
         if (special) {
             transfer.orElseThrow().transferGradingResponsibility(project,e.assignment(),next,sheetVersion,reason);
         }
-        store.resolved(project,staff.id(),now);
+        boolean waitedForCapacity=store.resolved(project,staff.id(),now);
         String warning=null;
         if (!replace) {
             var opportunity=milestones.orElseThrow().getSubmissionOpportunity(project,next);
-            if (opportunity.unresolved() || opportunity.schedules().isEmpty() || opportunity.evidence().isEmpty() ||
+            // AT06.10 requires explicit coordinator evidence even if the window is still open.
+            if (waitedForCapacity || opportunity.unresolved() || opportunity.schedules().isEmpty() || opportunity.evidence().isEmpty() ||
                     opportunity.schedules().stream().anyMatch(s -> s.projectId()!=project) ||
                     opportunity.schedules().stream().anyMatch(s -> opportunity.accessFrom().isAfter(s.dueAt()))) {
                 warning="Đã phân công. Cần đối chiếu cơ hội nộp đúng hạn.";

@@ -113,6 +113,16 @@ public class MilestoneService {
         this.serverTime = serverTime;
     }
 
+    public AccountSummary requireLecturerActor() {
+        Long actorId = currentUser.requireUserId();
+        AccountSummary account = accountQuery.getAccount(actorId);
+        if (!account.enabled()
+                || account.userType() != vn.edu.ptit.courseproject.academic.contracts.dto.UserType.LECTURER) {
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
+        }
+        return account;
+    }
+
     public AccountSummary requireCoordinator(Long classId) {
         Long actorId = currentUser.requireUserId();
         AccountSummary account = accountQuery.getAccount(actorId);

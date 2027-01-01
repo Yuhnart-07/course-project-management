@@ -64,20 +64,23 @@ public class TopicAndRegistrationLookupService {
     @Transactional(readOnly = true)
     public List<CourseClassSummary> listAccessibleClasses(AccountRecord actor) {
         if (actor.userType() == UserType.ADMIN) {
-            return classRepository.findPage(null, 200, 0);
+            return classRepository.findAllSummaries();
         }
         if (actor.userType() == UserType.LECTURER) {
             // UC-019: Chỉ GV phụ trách lớp hiện hành được tra cứu kho đề tài lớp
             return classRepository.findByCoordinatorId(actor.userId());
         }
-        return classRepository.findPage(null, 200, 0).stream()
-                .filter(c -> actorGuard.isStudentInScope(c.id(), actor.userId()))
-                .toList();
+        return classRepository.findSummariesByIds(actorGuard.myClassIds());
     }
 
     /** UC-019 (GV phụ trách lớp) & UC-020 (Sinh viên): Tra cứu đề tài đúng phạm vi lớp. */
     @Transactional(readOnly = true)
     public PageResult<TopicSummary> searchTopics(Long classId, ReportFilter filter, PageRequest page) {
+        return searchTopics(classId, "", page);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResult<TopicSummary> searchTopics(Long classId, String keyword, PageRequest page) {
         AccountRecord actor = requireActiveAccount();
         if (!canViewClassTopics(actor, classId)) {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
@@ -90,7 +93,36 @@ public class TopicAndRegistrationLookupService {
             return new PageResult<>(List.of(), 0L);
         }
         // C-07: Không truyền status tùy ý sang TopicQuery của M2 để tránh VALIDATION_FAILED
-        return topicQuery.searchTopics(classId, new ReportFilter(null, null, null), page);
+        var filter = new ReportFilter(null, null, null);
+        if (keyword.isBlank()) {
+            return topicQuery.searchTopics(classId, filter, page);
+        }
+        String term = keyword.trim().toLowerCase(java.util.Locale.ROOT);
+        long start = (long) page.page() * page.size();
+        long matches = 0;
+        var items = new java.util.ArrayList<TopicSummary>();
+        int batch = 200;
+        long total = -1;
+        for (int index = 0; total < 0 || (long) index * batch < total; index++) {
+            var source = topicQuery.searchTopics(classId, filter,
+                    new PageRequest(index, batch, "topicId", page.descending()));
+            if (total < 0) {
+                total = source.total();
+            }
+            if (source.total() != total || source.items().size() != Math.min(batch, total - (long) index * batch)) {
+                throw new ContractException(ErrorCode.INVALID_STATE);
+            }
+            for (var topic : source.items()) {
+                if (topic.title().toLowerCase(java.util.Locale.ROOT).contains(term)
+                        || topic.description().toLowerCase(java.util.Locale.ROOT).contains(term)) {
+                    if (matches >= start && items.size() < page.size()) {
+                        items.add(topic);
+                    }
+                    matches++;
+                }
+            }
+        }
+        return new PageResult<>(items, matches);
     }
 
     /** UC-021: Xem hồ sơ đăng ký và lịch sử xét duyệt theo phạm vi quyền. */

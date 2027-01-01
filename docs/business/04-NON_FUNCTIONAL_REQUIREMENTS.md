@@ -10,7 +10,7 @@ Truy vết từng NFR tại [mục 17.2](08-TRACEABILITY_MATRIX.md#nfr). Phân b
 
 | Mã | Yêu cầu và cách kiểm chứng |
 | --- | --- |
-| NFR01 | BCrypt, mật khẩu 10–72 byte UTF-8, đổi mật khẩu tạm, hết phiên sau 30 phút không hoạt động và kiểm tra quyền ở máy chủ theo mục 3.2–3.3. Kiểm tra đăng nhập, khóa tài khoản, phạm vi đọc/ghi/tải tệp. Thiết kế chi tiết bảo vệ yêu cầu thay đổi dữ liệu theo cơ chế xác thực được chọn. |
+| NFR01 | BCrypt, mật khẩu mới 10–15 ký tự và có ít nhất 1 chữ số (tối đa 72 byte UTF-8), đổi mật khẩu tạm, hết phiên sau 30 phút không hoạt động và kiểm tra quyền ở máy chủ theo mục 3.2–3.3. Kiểm tra đăng nhập, khóa tài khoản, phạm vi đọc/ghi/tải tệp. Thiết kế chi tiết bảo vệ yêu cầu thay đổi dữ liệu theo cơ chế xác thực được chọn. |
 | NFR02 | Chỉ nhận PDF/ZIP trong giới hạn. Kiểm tra nội dung định dạng, lưu bằng khóa do máy chủ sinh ở kho riêng, tải sau kiểm tra quyền. Kiểm chứng lỗi tệp, truy cập trái phạm vi và lỗi lưu một phần. |
 | NFR03 | Bảo đảm giao dịch, chống gửi lặp, kiểm soát phiên bản và toàn vẹn liên bảng theo mục 3.18. Kiểm chứng cạnh tranh ghi trên CSDL mục tiêu. |
 | NFR04 | Mục tiêu đề xuất gồm 500 Sinh viên trong 10 lớp đang hoạt động ở giai đoạn đăng ký. Mỗi lớp có 50 Sinh viên, 10 nhóm đang hoạt động gồm 3 thành viên, 30 Sinh viên đã có nhóm và 20 Sinh viên chưa có nhóm. Tổng cộng có 100 nhóm, 300 Sinh viên đã có nhóm và 200 Sinh viên chưa có nhóm. Bố trí năng lực hướng dẫn ở mỗi lớp theo mục 3.9. Bài đo đọc gồm trang 20 dòng, 20 phiên đồng thời, mục tiêu p95 dưới 2 giây, loại trừ truyền tệp và lần khởi động lạnh. Xác nhận chỉ tiêu trước khi dùng để nghiệm thu. Khi đo, ghi cấu hình, kịch bản, dữ liệu và kết quả. |

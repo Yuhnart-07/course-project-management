@@ -65,7 +65,7 @@ public class RubricService {
     @Transactional(readOnly = true)
     public RubricView viewRubric(Long classId) {
         AccountRecord actor = requireActiveAccount();
-        actorGuard.requireClassScope(classId);
+        actorGuard.requireRubricScope(classId);
         CourseClassDetail detail = classRepository.findDetailById(classId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
         List<RubricCriterionRecord> records = rubricRepository.findByClassId(classId);
@@ -96,6 +96,8 @@ public class RubricService {
         requireCoordinatorForEdit(classId);
         CourseClassDetail detail = classRepository.findDetailByIdForUpdate(classId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+        // A coordinator reassignment may have committed while this transaction waited for the class lock.
+        requireCoordinatorForEdit(classId);
         if (detail.status() == ClassStatus.CLOSED
                 || detail.registrationActualOpenAt() != null
                 || detail.rubricLockedAt() != null) {

@@ -23,7 +23,9 @@ public class AcademicWebConfig implements WebMvcConfigurer {
         registry.addInterceptor(preAuthInterceptor)
                 .addPathPatterns(
                         "/admin/**",
-                        "/classes/**",
+                        "/classes/*/lifecycle", "/classes/*/lifecycle/**",
+                        "/classes/*/rubric", "/classes/*/rubric/**",
+                        "/profile", "/change-password",
                         "/dashboard",
                         "/dashboard/**",
                         "/lookup/**",

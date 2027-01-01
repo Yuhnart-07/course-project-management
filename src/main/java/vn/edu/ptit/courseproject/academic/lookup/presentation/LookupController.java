@@ -3,7 +3,6 @@ package vn.edu.ptit.courseproject.academic.lookup.presentation;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Locale;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
@@ -22,7 +21,6 @@ import vn.edu.ptit.courseproject.academic.lookup.application.TopicAndRegistratio
 import vn.edu.ptit.courseproject.registration.contracts.dto.TopicSummary;
 import vn.edu.ptit.courseproject.shared.pagination.PageRequest;
 import vn.edu.ptit.courseproject.shared.pagination.PageResult;
-import vn.edu.ptit.courseproject.shared.pagination.ReportFilter;
 import vn.edu.ptit.courseproject.shared.web.PageLinks;
 import vn.edu.ptit.courseproject.shared.web.PageShell;
 
@@ -50,26 +48,17 @@ public class LookupController {
         Long targetClassId = classId != null ? classId : (classes.isEmpty() ? null : classes.get(0).id());
         PageRequest pageRequest = new PageRequest(Math.max(page, 0), PAGE_SIZE, null, true);
 
+        String normalizedKeyword = keyword == null ? "" : keyword.trim();
         PageResult<TopicSummary> result = targetClassId == null
                 ? new PageResult<>(List.of(), 0L)
-                : service.searchTopics(targetClassId, new ReportFilter(null, null, null), pageRequest);
+                : service.searchTopics(targetClassId, normalizedKeyword, pageRequest);
 
-        String normalizedKeyword = keyword == null ? "" : keyword.trim();
-        List<TopicSummary> topics = normalizedKeyword.isEmpty()
-                ? result.items()
-                : result.items().stream()
-                        .filter(t -> t.title().toLowerCase(Locale.ROOT).contains(normalizedKeyword.toLowerCase(Locale.ROOT))
-                                || t.description().toLowerCase(Locale.ROOT).contains(normalizedKeyword.toLowerCase(Locale.ROOT)))
-                        .toList();
-
-        model.addAttribute("shell", AcademicAdminNavigation.shellFor(
-                actor,
-                AcademicAdminNavigation.TOPICS_LOOKUP_PATH,
-                List.of(new PageShell.Link("Tra cứu đề tài", null, null))));
+        model.addAttribute("shell", AcademicAdminNavigation.classShell(actor,
+                AcademicAdminNavigation.TOPICS_LOOKUP_PATH, "Tra cứu đề tài", classes, targetClassId));
         model.addAttribute("classes", classes);
         model.addAttribute("selectedClassId", targetClassId);
         model.addAttribute("keyword", normalizedKeyword);
-        model.addAttribute("topics", topics);
+        model.addAttribute("topics", result.items());
         model.addAttribute("paging", PageLinks.of(pageRequest, result,
                 p -> "/lookup/topics?page=" + p
                         + (targetClassId != null ? "&classId=" + targetClassId : "")

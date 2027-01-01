@@ -34,9 +34,9 @@
       </td>
       <td class="row">
         <a class="btn" th:href="@{${basePath + '/' + course.id + '/edit'}}">Sửa</a>
-        <form th:if="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/deactivate'}}"
-              onsubmit="return confirm('Xác nhận ngừng sử dụng môn học này?');">
-          <button class="btn danger" type="submit">Ngừng sử dụng</button>
+        <form th:if="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/deactivate'}}">
+          <button type="submit" class="btn danger" th:attr="data-confirm=|stop-${course.id}|">Ngừng sử dụng</button>
+          <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'stop-' + course.id},'Ngừng sử dụng',${course.name},'Xác nhận ngừng sử dụng môn học này?','Ngừng sử dụng')}"></th:block>
         </form>
         <form th:unless="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/activate'}}">
           <button class="btn" type="submit">Kích hoạt lại</button>

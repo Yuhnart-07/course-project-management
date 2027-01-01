@@ -23,6 +23,7 @@ import vn.edu.ptit.courseproject.shared.time.ServerTime;
 @Conditional(AcademicDatabaseCondition.class)
 @ConditionalOnProperty(name = "academic.registration-opener.enabled", havingValue = "true", matchIfMissing = true)
 public class RegistrationOpeningScheduler {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(RegistrationOpeningScheduler.class);
     private final CourseClassRepository classRepository;
     private final ClassLifecycleService lifecycleService;
     private final ServerTime serverTime;
@@ -45,8 +46,10 @@ public class RegistrationOpeningScheduler {
         for (Long classId : dueClassIds) {
             try {
                 lifecycleService.openRegistrationBySystem(classId);
-            } catch (RuntimeException ignored) {
-                // Không để lỗi của một lớp làm gián đoạn các lớp khác trong chu kỳ quét
+            } catch (RuntimeException ex) {
+                String code = ex instanceof vn.edu.ptit.courseproject.shared.exception.ContractException ce
+                        ? ce.code().name() : "UNEXPECTED_ERROR";
+                LOG.warn("Không thể mở đăng ký classId={} code={}", classId, code);
             }
         }
     }

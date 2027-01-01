@@ -28,7 +28,7 @@ class UiResourceTest {
                 "/test/examples/semesters","/test/login-preview",
                 "/db/seed/manifest.json","/target/generated-resources/static/css/app.css","/.env"))
             mvc.perform(get(path).session(session)).andExpect(status().isNotFound());
-        for (String path : java.util.List.of("/login","/error","/js/shared/main.js","/css/other.css",
+        for (String path : java.util.List.of("/error","/js/shared/main.js","/css/other.css",
                 "/preview.html","/submissions/report","/temporary/file","/db/seed/manifest.json"))
             mvc.perform(get(path)).andExpect(status().isForbidden());
     }

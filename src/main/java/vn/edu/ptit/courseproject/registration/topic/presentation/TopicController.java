@@ -14,7 +14,9 @@ import vn.edu.ptit.courseproject.registration.topic.infrastructure.TopicStore;
 @RequestMapping("/registration/classes/{id}/topic")
 public record TopicController(StaffAccess access, TopicStore store, TopicService service) {
     @GetMapping
-    public String list(@PathVariable long id,Model model) {
+    public String list(@PathVariable("id") String rawId,Model model) {
+        access.requireRole(false);
+        long id = StaffAccess.id(rawId);
         var staff = access.check(id,false,false);
         StaffPages.shell(model,staff,"topic",false);
         model.addAttribute("topics",store.list(id,false));
@@ -23,7 +25,9 @@ public record TopicController(StaffAccess access, TopicStore store, TopicService
     }
 
     @PostMapping("/save")
-    public String save(@PathVariable long id,@RequestParam Map<String,String> form,Model model,RedirectAttributes redirect) {
+    public String save(@PathVariable("id") String rawId,@RequestParam Map<String,String> form,Model model,RedirectAttributes redirect) {
+        access.requireRole(false);
+        long id = StaffAccess.id(rawId);
         var error=service.save(id,form);
         if (error==null) {
             redirect.addFlashAttribute("notice","Đã cập nhật đề tài.");
@@ -31,6 +35,6 @@ public record TopicController(StaffAccess access, TopicStore store, TopicService
         }
         model.addAttribute("error",error);
         model.addAttribute("input",form);
-        return list(id,model);
+        return list(rawId,model);
     }
 }

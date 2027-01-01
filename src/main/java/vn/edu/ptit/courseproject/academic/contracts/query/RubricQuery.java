@@ -12,4 +12,6 @@ public interface RubricQuery {
 
     /** Phục vụ chấm. Đủ PROGRESS, PRODUCT, REPORT, trọng số dương tổng 100 và có dấu khóa. Sai điều kiện trả INVALID_STATE. */
     Rubric getLockedRubric(Long classId);
+
+    java.util.Map<Long, vn.edu.ptit.courseproject.academic.contracts.dto.CriterionCode> getPublishedCriterionCodes(Long classId, Long projectId);
 }

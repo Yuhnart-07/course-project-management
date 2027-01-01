@@ -66,7 +66,9 @@ public class MilestoneController {
     }
 
     @GetMapping
-    public String list(@PathVariable Long classId, Model model) {
+    public String list(@PathVariable("classId") String rawClassId, Model model) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
         ClassInfo classInfo = classQuery.getClassInfo(classId);
         List<MilestoneView> items = queryService.listClassMilestonesForCoordinator(classId);
@@ -84,7 +86,9 @@ public class MilestoneController {
     }
 
     @GetMapping("/new")
-    public String newForm(@PathVariable Long classId, Model model) {
+    public String newForm(@PathVariable("classId") String rawClassId, Model model) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
         ClassInfo classInfo = classQuery.getClassInfo(classId);
         prepareFormModel(model, actor, classInfo, null, MilestoneForm.empty(), Map.of(), false, false);
@@ -92,12 +96,14 @@ public class MilestoneController {
     }
 
     @PostMapping
-    public String create(@PathVariable Long classId,
+    public String create(@PathVariable("classId") String rawClassId,
                          @ModelAttribute("form") MilestoneForm form,
                          BindingResult binding,
                          Model model,
                          HttpServletResponse response) {
         // Kiểm tra quyền trước khi xử lý lỗi binding/validation để tránh lộ dữ liệu khi mất quyền.
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
         ClassInfo classInfo = classQuery.getClassInfo(classId);
 
@@ -116,8 +122,13 @@ public class MilestoneController {
     }
 
     @GetMapping("/{milestoneId}/edit")
-    public String editForm(@PathVariable Long classId, @PathVariable Long milestoneId, Model model) {
+    public String editForm(@PathVariable("classId") String rawClassId,
+                           @PathVariable("milestoneId") String rawMilestoneId,
+                           Model model) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
+        Long milestoneId = parsePositiveId(rawMilestoneId);
         ClassInfo classInfo = classQuery.getClassInfo(classId);
         MilestoneView view = queryService.getMilestoneViewForCoordinator(classId, milestoneId);
         prepareFormModel(model, actor, classInfo, milestoneId, MilestoneForm.fromView(view),
@@ -126,13 +137,16 @@ public class MilestoneController {
     }
 
     @PostMapping("/{milestoneId}")
-    public String update(@PathVariable Long classId,
-                         @PathVariable Long milestoneId,
+    public String update(@PathVariable("classId") String rawClassId,
+                         @PathVariable("milestoneId") String rawMilestoneId,
                          @ModelAttribute("form") MilestoneForm form,
                          BindingResult binding,
                          Model model,
                          HttpServletResponse response) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
+        Long milestoneId = parsePositiveId(rawMilestoneId);
         ClassInfo classInfo = classQuery.getClassInfo(classId);
         MilestoneView view = queryService.getMilestoneViewForCoordinator(classId, milestoneId);
 
@@ -152,15 +166,24 @@ public class MilestoneController {
     }
 
     @PostMapping("/{milestoneId}/delete")
-    public String delete(@PathVariable Long classId, @PathVariable Long milestoneId) {
+    public String delete(@PathVariable("classId") String rawClassId,
+                         @PathVariable("milestoneId") String rawMilestoneId) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         service.requireCoordinator(classId);
+        Long milestoneId = parsePositiveId(rawMilestoneId);
         service.deleteMilestone(classId, milestoneId);
         return "redirect:" + basePath(classId);
     }
 
     @GetMapping("/{milestoneId}")
-    public String detail(@PathVariable Long classId, @PathVariable Long milestoneId, Model model) {
+    public String detail(@PathVariable("classId") String rawClassId,
+                         @PathVariable("milestoneId") String rawMilestoneId,
+                         Model model) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
+        Long milestoneId = parsePositiveId(rawMilestoneId);
         ClassInfo classInfo = classQuery.getClassInfo(classId);
         MilestoneTrackingView tracking = queryService.getMilestoneDetailForCoordinator(classId, milestoneId);
 
@@ -177,11 +200,15 @@ public class MilestoneController {
     }
 
     @GetMapping("/{milestoneId}/extend")
-    public String extendForm(@PathVariable Long classId,
-                             @PathVariable Long milestoneId,
-                             @RequestParam(required = false) Long projectId,
+    public String extendForm(@PathVariable("classId") String rawClassId,
+                             @PathVariable("milestoneId") String rawMilestoneId,
+                             @RequestParam(name = "projectId", required = false) String rawProjectId,
                              Model model) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
+        Long milestoneId = parsePositiveId(rawMilestoneId);
+        Long projectId = (rawProjectId == null || rawProjectId.isBlank()) ? null : parsePositiveId(rawProjectId);
         ClassInfo classInfo = classQuery.getClassInfo(classId);
         MilestoneTrackingView tracking = queryService.getMilestoneDetailForCoordinator(classId, milestoneId);
         List<ProjectBrief> projects = queryService.listClassProjectsForCoordinator(classId);
@@ -191,13 +218,16 @@ public class MilestoneController {
     }
 
     @PostMapping("/{milestoneId}/extend")
-    public String extend(@PathVariable Long classId,
-                         @PathVariable Long milestoneId,
+    public String extend(@PathVariable("classId") String rawClassId,
+                         @PathVariable("milestoneId") String rawMilestoneId,
                          @ModelAttribute("form") MilestoneExtensionForm form,
                          BindingResult binding,
                          Model model,
                          HttpServletResponse response) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
+        Long milestoneId = parsePositiveId(rawMilestoneId);
         ClassInfo classInfo = classQuery.getClassInfo(classId);
         MilestoneTrackingView tracking = queryService.getMilestoneDetailForCoordinator(classId, milestoneId);
         List<ProjectBrief> projects = queryService.listClassProjectsForCoordinator(classId);
@@ -217,18 +247,27 @@ public class MilestoneController {
     }
 
     @GetMapping("/{milestoneId}/projects/{projectId}/verify-opportunity")
-    public String reviewOpportunity(@PathVariable Long classId, @PathVariable Long milestoneId,
-                                    @PathVariable Long projectId, Model model) {
+    public String reviewOpportunity(@PathVariable("classId") String rawClassId,
+                                    @PathVariable("milestoneId") String rawMilestoneId,
+                                    @PathVariable("projectId") String rawProjectId,
+                                    Model model) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
+        Long milestoneId = parsePositiveId(rawMilestoneId);
+        Long projectId = parsePositiveId(rawProjectId);
         return prepareReviewPage(classId, milestoneId, projectId, actor, "", Map.of(), model);
     }
 
     @PostMapping("/projects/{projectId}/verify-opportunity")
-    public String verifyOpportunity(@PathVariable Long classId,
-                                    @PathVariable Long projectId,
+    public String verifyOpportunity(@PathVariable("classId") String rawClassId,
+                                    @PathVariable("projectId") String rawProjectId,
                                     @ModelAttribute OpportunityVerificationForm verification,
                                     BindingResult binding, Model model, HttpServletResponse response) {
+        service.requireLecturerActor();
+        Long classId = parsePositiveId(rawClassId);
         AccountSummary actor = service.requireCoordinator(classId);
+        Long projectId = parsePositiveId(rawProjectId);
         if (binding.hasErrors() || verification.returnMilestoneId() == null) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
@@ -346,26 +385,51 @@ public class MilestoneController {
 
     private void prepareShell(Model model, AccountSummary actor, ClassInfo classInfo,
                               String current, List<PageShell.Link> crumbs) {
-        String regRoot = "/registration/classes/" + classInfo.classId() + "/";
-        var scheduleLink = new PageShell.Link("Lịch nộp", basePath(classInfo.classId()), "\uf073");
+        long cid = classInfo.classId();
+        String regRoot = "/registration/classes/" + cid + "/";
+        var overviewLinks = List.of(
+                new PageShell.Link("Bảng điều khiển", "/dashboard?classId=" + cid, "\uf201"),
+                new PageShell.Link("Vòng đời lớp", "/classes/" + cid + "/lifecycle", "\uf013"),
+                new PageShell.Link("Bộ tiêu chí", "/classes/" + cid + "/rubric", "\uf0ae"),
+                new PageShell.Link("Kết quả & Xuất CSV", "/reports/results?classId=" + cid, "\uf080"));
+        var scheduleLink = new PageShell.Link("Lịch nộp", basePath(cid), "\uf073");
         var registrationLinks = List.of(
                 new PageShell.Link("Đề tài", regRoot + "topic", "\uf02d"),
                 new PageShell.Link("Xét duyệt", regRoot + "review/queue", "\uf46d"),
                 new PageShell.Link("Phân công", regRoot + "assignment", "\uf0c0"),
                 new PageShell.Link("Đối chiếu", regRoot + "closure", "\uf00c"));
-        var classOption = new PageShell.Link(classInfo.code(), basePath(classInfo.classId()), null);
+        var accountMenu = List.of(
+                new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
+                new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));
+        var classOption = new PageShell.Link(classInfo.code(), basePath(cid), null);
         model.addAttribute("shell", new PageShell(
                 actor.fullName(),
                 "Giảng viên phụ trách lớp",
                 current,
                 List.of(
+                        new PageShell.Group("Tổng quan", overviewLinks),
                         new PageShell.Group("Đồ án", registrationLinks),
                         new PageShell.Group("Đánh giá", List.of(scheduleLink))),
                 List.of(classOption),
                 classOption.url(),
-                List.of(),
+                accountMenu,
                 crumbs));
         model.addAttribute("serverNow", serverTime.now());
+    }
+
+    private static Long parsePositiveId(String value) {
+        if (value == null || value.isBlank()) {
+            throw new ContractException(ErrorCode.VALIDATION_FAILED);
+        }
+        try {
+            long id = Long.parseLong(value);
+            if (id > 0) {
+                return id;
+            }
+        } catch (NumberFormatException ignored) {
+            throw new ContractException(ErrorCode.VALIDATION_FAILED);
+        }
+        throw new ContractException(ErrorCode.VALIDATION_FAILED);
     }
 
     private static Map<String, String> collectBindingErrors(BindingResult binding) {

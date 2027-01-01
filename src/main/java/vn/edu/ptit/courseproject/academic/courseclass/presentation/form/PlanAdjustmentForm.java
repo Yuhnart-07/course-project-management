@@ -11,7 +11,7 @@ public record PlanAdjustmentForm(
         @Nullable String registrationDueAt,
         @Nullable String resubmissionDueAt,
         @Nullable String reviewDueAt,
-        boolean rescheduleUnopenedRegistration,
+        @Nullable Boolean rescheduleUnopenedRegistration,
         @Nullable Long exceptionId,
         @Nullable Long projectId,
         @Nullable String reason) {

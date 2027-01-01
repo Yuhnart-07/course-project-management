@@ -41,9 +41,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.academic.AcademicTestContext.class,
+        properties = {"DEMO_SEED=false", "academic.registration-opener.enabled=false"})
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "academic-isolated"})
 @Testcontainers
 class AccountManagementIntegrationTest {
     @Container
@@ -111,7 +112,7 @@ class AccountManagementIntegrationTest {
                         .param("email", "sv200@example.invalid")
                         .param("fullName", "Trần Thảo Nhi")
                         .param("userType", "STUDENT")
-                        .param("studentCode", "N23DCCN180"))
+                        .param("studentCode", " n23dccn180 "))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/accounts"))
                 .andExpect(flash().attributeExists("issuedTemporaryPassword"))
@@ -134,7 +135,7 @@ class AccountManagementIntegrationTest {
                         .param("email", "sv200@example.invalid")
                         .param("fullName", "Trùng")
                         .param("userType", "STUDENT")
-                        .param("studentCode", "N23DCCN180"))
+                        .param("studentCode", " n23dccn180 "))
                 .andExpect(status().isBadRequest())
                 .andReturn().getResponse().getContentAsString();
         assertThat(dupHtml).contains("href=\"#username\"", "href=\"#email\"", "href=\"#studentCode\"");
@@ -143,9 +144,24 @@ class AccountManagementIntegrationTest {
         mvc.perform(post("/admin/accounts/" + studentId).session(adminSession).with(csrf())
                         .param("email", "sv200.new@example.invalid")
                         .param("fullName", "Trần Thảo Nhi Cập Nhật")
-                        .param("studentCode", "N23DCCN180"))
+                        .param("studentCode", " n23dccn180 "))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/accounts"));
+
+        for (String invalid : List.of("", "S".repeat(31))) {
+            mvc.perform(post("/admin/accounts/" + studentId).session(adminSession).with(csrf())
+                            .param("email", "sv200.new@example.invalid").param("fullName", "Sinh viên")
+                            .param("studentCode", invalid)).andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/admin/accounts/" + studentId).session(adminSession).with(csrf())
+                        .param("email", "sv200.new@example.invalid").param("fullName", "Sinh viên")
+                        .param("studentCode", "s".repeat(30))).andExpect(status().is3xxRedirection());
+        assertThat(jdbc.queryForObject("SELECT student_code FROM student_profiles WHERE user_id = ?", String.class, studentId))
+                .isEqualTo("S".repeat(30));
+        var html = mvc.perform(get("/admin/accounts").session(adminSession)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("data-confirm=\"lock-" + studentId + "\"", "id=\"lock-" + studentId + "\"",
+                "data-confirm=\"reset-" + studentId + "\"").doesNotContain("onsubmit=");
 
         // Lock lecturer and verify active session is immediately invalidated
         MockHttpSession lecturerSession = sessionFor(lecturerId, "gv01", UserType.LECTURER, 1);

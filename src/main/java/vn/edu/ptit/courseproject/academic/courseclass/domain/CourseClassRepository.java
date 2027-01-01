@@ -11,6 +11,10 @@ import org.jspecify.annotations.Nullable;
 public interface CourseClassRepository {
     List<CourseClassSummary> findPage(@Nullable Long semesterId, int limit, int offset);
 
+    List<CourseClassSummary> findAllSummaries();
+
+    List<CourseClassSummary> findSummariesByIds(List<Long> ids);
+
     List<CourseClassSummary> findAllActiveOrPreparing();
 
     List<CourseClassSummary> findByLecturerId(Long lecturerId);
@@ -33,7 +37,7 @@ public interface CourseClassRepository {
 
     boolean existsByCode(String code, @Nullable Long excludeId);
 
-    Long insert(String code, Long courseId, Long semesterId, Instant now);
+    Long insert(String code, Long courseId, Long semesterId, Instant planStart, Instant planEnd, Instant now);
 
     void update(Long id, String code, Long courseId, Long semesterId, Instant now);
 

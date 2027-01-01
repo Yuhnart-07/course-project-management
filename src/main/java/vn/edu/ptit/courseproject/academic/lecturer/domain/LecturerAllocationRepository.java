@@ -19,6 +19,8 @@ public interface LecturerAllocationRepository {
 
     List<LecturerOption> findEnabledLecturersNotActiveInClass(Long classId);
 
+    boolean coordinatesAnyClass(Long lecturerId);
+
     boolean isCurrentCoordinator(Long classId, Long lecturerId);
 
     void upsertClassLecturer(Long classId, Long lecturerId, boolean active, Instant now);

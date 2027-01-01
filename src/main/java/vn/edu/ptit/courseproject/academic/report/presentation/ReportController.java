@@ -40,7 +40,11 @@ public class ReportController {
 
     private final ResultReportService service;
 
-    public ReportController(ResultReportService service) {
+    private final org.springframework.beans.factory.ObjectProvider<vn.edu.ptit.courseproject.registration.contracts.query.AssignmentQuery> assignments;
+
+    public ReportController(ResultReportService service,
+            org.springframework.beans.factory.ObjectProvider<vn.edu.ptit.courseproject.registration.contracts.query.AssignmentQuery> assignments) {
+        this.assignments = assignments;
         this.service = service;
     }
 
@@ -48,17 +52,28 @@ public class ReportController {
     public String results(
             @RequestParam(name = "classId", required = false) @Nullable Long classId,
             @RequestParam(name = "projectId", required = false) @Nullable Long projectId,
+            @RequestParam(name = "assignmentId", required = false) @Nullable Long assignmentId,
+            @RequestParam(name = "milestoneId", required = false) @Nullable Long milestoneId,
             @RequestParam(name = "page", defaultValue = "0") int page,
             Model model) {
         AccountRecord actor = service.requireActiveAccount();
         if (actor.userType() == UserType.STUDENT) {
-            Optional<PersonalResult> personal = projectId == null ? Optional.empty() : service.getPersonalResult(projectId);
-            model.addAttribute("shell", AcademicAdminNavigation.shellFor(
-                    actor,
-                    AcademicAdminNavigation.RESULTS_PATH,
-                    List.of(new PageShell.Link("Kết quả cá nhân", null, null))));
-            model.addAttribute("projectId", projectId);
-            model.addAttribute("personalResult", personal.orElse(null));
+            ResultReportService.StudentPersonalReportView report = service.loadStudentPersonalReport(classId, projectId);
+            model.addAttribute("shell", report.classes().isEmpty()
+                    ? AcademicAdminNavigation.shellFor(
+                            actor,
+                            AcademicAdminNavigation.RESULTS_PATH,
+                            List.of(new PageShell.Link("Kết quả cá nhân", null, null)))
+                    : AcademicAdminNavigation.classShell(
+                            actor,
+                            AcademicAdminNavigation.RESULTS_PATH,
+                            "Kết quả cá nhân",
+                            report.classes(),
+                            report.selectedClassId()));
+            model.addAttribute("classes", report.classes());
+            model.addAttribute("selectedClassId", report.selectedClassId());
+            model.addAttribute("projectId", report.projectId());
+            model.addAttribute("personalResult", report.personalResult());
             model.addAttribute("fmt", AcademicFormatters.INSTANCE);
             return "academic/report/personal-result";
         }
@@ -68,19 +83,26 @@ public class ReportController {
         PageRequest pageRequest = new PageRequest(Math.max(page, 0), PAGE_SIZE, null, true);
         PageResult<PublishedRow> result = targetClassId == null
                 ? new PageResult<>(List.of(), 0L)
-                : service.searchPublishedResults(targetClassId, new ReportFilter(null, null, null), pageRequest);
+                : service.searchPublishedResults(targetClassId, new ReportFilter(null, milestoneId, assignmentId), pageRequest);
 
-        model.addAttribute("shell", AcademicAdminNavigation.shellFor(
-                actor,
-                AcademicAdminNavigation.RESULTS_PATH,
-                List.of(new PageShell.Link("Kết quả đã công bố", null, null))));
+        model.addAttribute("shell", AcademicAdminNavigation.classShell(actor,
+                AcademicAdminNavigation.RESULTS_PATH, "Kết quả đã công bố", classes, targetClassId));
+        model.addAttribute("milestoneId", milestoneId);
+        var query = assignments.getIfAvailable();
+        model.addAttribute("assignmentOptions", targetClassId == null || query == null ? List.of()
+                : query.getVisibleAssignments(targetClassId).stream()
+                        .filter(a -> a.status() == vn.edu.ptit.courseproject.registration.contracts.dto.ProjectStatus.COMPLETED)
+                        .toList());
+        model.addAttribute("assignmentId", assignmentId);
         model.addAttribute("classes", classes);
         model.addAttribute("selectedClassId", targetClassId);
         model.addAttribute("results", result.items());
         model.addAttribute("fmt", AcademicFormatters.INSTANCE);
-        model.addAttribute("canExportCsv", actor.userType() == UserType.LECTURER && targetClassId != null);
+        model.addAttribute("canExportCsv", targetClassId != null && service.canExport(actor, targetClassId, result.total()));
         model.addAttribute("paging", PageLinks.of(pageRequest, result,
-                p -> "/reports/results?page=" + p + (targetClassId != null ? "&classId=" + targetClassId : "")));
+                p -> "/reports/results?page=" + p + (targetClassId != null ? "&classId=" + targetClassId : "")
+                        + (milestoneId != null ? "&milestoneId=" + milestoneId : "")
+                        + (assignmentId != null ? "&assignmentId=" + assignmentId : "")));
         return "academic/report/results";
     }
 
@@ -98,7 +120,7 @@ public class ReportController {
         return "academic/report/personal-result";
     }
 
-    @GetMapping("/export")
+    @org.springframework.web.bind.annotation.PostMapping("/export")
     public ResponseEntity<byte[]> exportCsv(
             @RequestParam("classId") Long classId,
             @RequestParam(name = "milestoneId", required = false) @Nullable Long milestoneId,

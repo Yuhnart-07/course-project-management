@@ -37,6 +37,8 @@ Gốc `vn.edu.ptit.courseproject.assessment.contracts`. Các chữ ký mô tả 
 
 ## PublishedResultQuery
 
+BM12 · Tìm kiếm, tổng hợp và xuất cùng lọc theo bài cuối kỳ đã khóa. Không truyền mốc để lấy toàn bộ kết quả đã công bố theo quyền. Mốc tiến độ trả `VALIDATION_FAILED`, mốc ngoài lớp trả `ACCESS_DENIED`.
+
 `query/PublishedResultQuery.java` · Bên sử dụng Nhi · 3.3, 3.14, 16.12 · AT12, AT13, AT15
 
 | Phương thức | Dữ liệu trả về | Điều kiện, kết quả và ngoại lệ |
@@ -59,3 +61,7 @@ Gốc `vn.edu.ptit.courseproject.assessment.contracts`. Các chữ ký mô tả 
 PublishedRow giới hạn ở định danh hồ sơ, lớp, Sinh viên, thông tin hiển thị được phép, điểm thành phần, trọng số, tổng và lần công bố theo chức năng. Tính từ grade_finalization_items của published_finalization_id. Xác minh GVHD cuối cùng theo hồ sơ, ngăn người đã bị thay dùng quyền cũ. Không dùng Query tổng hợp để trả điểm nháp.
 
 Chặn ACCESS_DENIED khi truy cập khác nhóm, INVALID_STATE khi thay GVHD trên bảng đã chốt, VERSION_CONFLICT khi phân công hoặc bảng đã đổi. Thử hai lần thay liên tiếp, chỉ chấp nhận dấu rà soát khớp lần phân công hiện hành. Xác nhận điểm cũ giữ entered_by, sửa giá trị ghi người sửa.
+
+### Xác minh chứng cứ khi chuyển trạng thái
+
+M2 gọi `AssessmentEvidenceQuery.verify` sau kiểm tra tác nhân, quyền, phiên bản và phân công. M1 kiểm tra bài cuối kỳ, bảng nháp, lần chốt, trả hoặc công bố đúng hồ sơ theo trạng thái đích. Dùng giao dịch hiện hành, không gọi ngược lệnh chuyển trạng thái. Sai chứng cứ trả INVALID_STATE, sai phiên bản bảng hoặc liên kết lần chốt trả VERSION_CONFLICT. Lỗi làm hủy giao dịch ngoài.

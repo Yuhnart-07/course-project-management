@@ -72,7 +72,8 @@ class WebSecurityTest {
         mvc.perform(get("/probe/group").with(anonymous())).andExpect(status().isForbidden());
         mvc.perform(get("/probe/group").session(session(null))).andExpect(status().isForbidden());
         mvc.perform(get("/error").session(member)).andExpect(status().isForbidden());
-        mvc.perform(get("/login")).andExpect(status().isForbidden());
+        mvc.perform(get("/login")).andExpect(status().isNotFound()); // no datasource in this context
+        mvc.perform(post("/login")).andExpect(status().isForbidden());
     }
 
     @Test

@@ -94,5 +94,8 @@ public class RubricController {
         model.addAttribute("rubric", view);
         model.addAttribute("form", form);
         model.addAttribute("errors", errors);
+        Map<String, String> summary = new LinkedHashMap<>();
+        errors.forEach((key, value) -> summary.put("weights".equals(key) ? "" : key, value));
+        model.addAttribute("summaryErrors", summary);
     }
 }

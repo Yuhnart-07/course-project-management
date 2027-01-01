@@ -34,7 +34,7 @@ class M1M2EndToEndFlowIntegrationTest extends M1M2IntegrationTestSupport {
 
     record Setup(long projectId, long groupId, long topicId, long progressId, long finalId, long assignmentId) {}
 
-    private Setup createMilestonesAndApprovedProject(Instant progressDue, Instant progressClose,
+    protected Setup createMilestonesAndApprovedProject(Instant progressDue, Instant progressClose,
                                                      Instant finalDue, Instant finalClose,
                                                      boolean assignNow) throws Exception {
         as(COORD_ID);
@@ -388,19 +388,17 @@ class M1M2EndToEndFlowIntegrationTest extends M1M2IntegrationTestSupport {
                 s.projectId(), s.assignmentId(), projectVersion(s.projectId()), draft.newVersion(), "rb-fin");
 
         as(ADMIN_ID);
-        control.failAudit = true;
-        control.failAuditAction = "PROJECT_TRANSITION";
+        Class<? extends RuntimeException> failure = rejectTransitionAudit();
         assertThatThrownBy(() -> publicationService.publishGradeSheet(
                 s.projectId(), fin.finalizationId(), s.assignmentId(),
                 projectVersion(s.projectId()), fin.sheetVersion(), "rb-pub"))
-                .isInstanceOf(IllegalStateException.class);
+                .isInstanceOf(failure);
         assertThat(projectStatus(s.projectId())).isEqualTo("GRADED");
         assertThat(sheetStatus(s.projectId())).isEqualTo("FINALIZED");
         assertThat(assignmentQuery.getCurrentAssignment(s.projectId())).isPresent();
 
         // UC-063: gia hạn riêng kiểm tra thật MilestoneQuery.checkScheduleConsistency
-        control.failAudit = false;
-        control.failAuditAction = null;
+        restoreTransitionAudit();
         control.now = Instant.parse("2026-10-02T01:00:00Z");
         as(SV3_ID);
         assertThat(groupService.change(CLASS_ID, "create", "", "", "Nhóm 2")).isNull();
@@ -429,5 +427,15 @@ class M1M2EndToEndFlowIntegrationTest extends M1M2IntegrationTestSupport {
                 "until", "2026-10-13T17:00"), false)).isNull();
         assertThat(jdbc.queryForObject("select count(*) from registration_extensions where project_id = ?", Integer.class, p2))
                 .isEqualTo(1);
+    }
+    protected Class<? extends RuntimeException> rejectTransitionAudit() {
+        control.failAudit = true;
+        control.failAuditAction = "PROJECT_TRANSITION";
+        return IllegalStateException.class;
+    }
+
+    protected void restoreTransitionAudit() {
+        control.failAudit = false;
+        control.failAuditAction = null;
     }
 }

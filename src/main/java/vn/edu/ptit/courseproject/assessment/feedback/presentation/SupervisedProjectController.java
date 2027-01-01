@@ -130,14 +130,22 @@ public class SupervisedProjectController {
         }
         List<PageShell.Link> navLinks = List.copyOf(navList);
 
+        List<PageShell.Link> overviewLinks = List.of(
+                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
+                new PageShell.Link("Kết quả & Xuất CSV", "/reports/results", "\uf080"));
+        List<PageShell.Link> accountMenu = List.of(
+                new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
+                new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));
         model.addAttribute("shell", new PageShell(
                 account.fullName(),
                 "Giảng viên hướng dẫn",
                 supervisionPath,
-                List.of(new PageShell.Group("Thực hiện đồ án", navLinks)),
+                List.of(
+                        new PageShell.Group("Tổng quan", overviewLinks),
+                        new PageShell.Group("Thực hiện đồ án", navLinks)),
                 List.of(),
                 null,
-                List.of(),
+                accountMenu,
                 List.of(new PageShell.Link("Hồ sơ hướng dẫn", supervisionPath, null))));
         model.addAttribute("page", new SupervisedProjectPage(
                 view,

@@ -15,7 +15,9 @@ import vn.edu.ptit.courseproject.registration.review.presentation.StaffPages;
 @RequestMapping("/registration/classes/{id}/closure")
 public record ClosureController(StaffAccess access,ClosureStore store,RosterStore roster,ClosureService service) {
     @GetMapping
-    public String list(@PathVariable long id,Model model) {
+    public String list(@PathVariable("id") String rawId,Model model) {
+        access.requireRole(false);
+        long id=StaffAccess.id(rawId);
         var staff=access.check(id,false,false);
         StaffPages.shell(model,staff,"closure",false);
         model.addAttribute("cases",store.cases(id,false));
@@ -30,13 +32,15 @@ public record ClosureController(StaffAccess access,ClosureStore store,RosterStor
     }
 
     @PostMapping("/{action:student|project}")
-    public String confirm(@PathVariable long id,@PathVariable String action,
+    public String confirm(@PathVariable("id") String rawId,@PathVariable String action,
             @RequestParam Map<String,String> data,Model model,RedirectAttributes redirect) {
+        access.requireRole(false);
+        long id=StaffAccess.id(rawId);
         var error=service.confirm(id,action.equals("student"),data);
         if (error!=null) {
             model.addAttribute("error",error);
             model.addAttribute("input",data);
-            return list(id,model);
+            return list(rawId,model);
         }
         redirect.addFlashAttribute("notice","Đã ghi nhận kết quả đối chiếu.");
         return "redirect:/registration/classes/"+id+"/closure";

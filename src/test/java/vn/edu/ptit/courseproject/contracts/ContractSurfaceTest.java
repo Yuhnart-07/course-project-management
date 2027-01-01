@@ -61,8 +61,8 @@ class ContractSurfaceTest {
                 }
             }
         }
-        assertThat(interfaces).isEqualTo(18);
-        assertThat(methods).isEqualTo(57);
+        assertThat(interfaces).isEqualTo(20);
+        assertThat(methods).isEqualTo(70);
         var expected = Files.readAllLines(Path.of("src/test/resources/contracts/public-api.txt"));
         assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
     }

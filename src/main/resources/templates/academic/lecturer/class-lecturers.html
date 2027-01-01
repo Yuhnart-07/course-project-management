@@ -96,9 +96,9 @@
       </td>
       <td>
         <form th:if="${overview.courseClass.status.name() != 'CLOSED' and lec.isActive and !lec.currentCoordinator}"
-              method="post" th:action="@{${classBasePath + '/lecturers/' + lec.lecturerId + '/deactivate'}}"
-              onsubmit="return confirm('Xác nhận ngừng phân bổ giảng viên này khỏi lớp? Lịch sử phân công vẫn được bảo toàn.');">
-          <button class="btn danger" type="submit">Ngừng tham gia</button>
+              method="post" th:action="@{${classBasePath + '/lecturers/' + lec.lecturerId + '/deactivate'}}">
+          <button type="submit" class="btn danger" th:attr="data-confirm=|remove-${lec.lecturerId}|">Ngừng tham gia</button>
+          <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'remove-' + lec.lecturerId},'Ngừng tham gia',${lec.fullName},'Xác nhận ngừng phân bổ giảng viên này khỏi lớp? Lịch sử phân công vẫn được bảo toàn.','Ngừng tham gia')}"></th:block>
         </form>
       </td>
     </tr>

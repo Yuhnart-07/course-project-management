@@ -4,7 +4,7 @@
   <!-- Thẻ Công bố toàn bảng (BM11.4 · UC-038) -->
   <section class="card pad stack">
     <h2>Công bố toàn bộ bảng điểm</h2>
-    <p class="muted" th:text="|Công bố toàn bộ ${page.view.lockedMembers.size} sinh viên thuộc lần chốt #${page.view.activeSequenceNo}. Sau khi công bố, bảng điểm được lưu bất biến, phân công GVHD kết thúc và sinh viên xem được điểm cá nhân của chính mình.|"></p>
+    <p class="muted" th:text="|Công bố toàn bộ ${#lists.size(page.view.lockedMembers)} sinh viên thuộc lần chốt #${page.view.activeSequenceNo}. Sau khi công bố, bảng điểm được lưu bất biến, phân công GVHD kết thúc và sinh viên xem được điểm cá nhân của chính mình.|"></p>
     <p class="alert danger" th:if="${page.view.integrityReport != null and !page.view.integrityReport.passed}">
       Bảng điểm chưa đạt đủ kiểm tra toàn vẹn bắt buộc nên chưa thể công bố.
     </p>
@@ -18,7 +18,7 @@
       <button type="submit" class="btn primary" data-confirm="confirm-publish" data-publish-trigger>Công bố toàn bảng</button>
     </form>
     <th:block th:if="${page.view.integrityReport != null and page.view.integrityReport.passed and page.view.assignment != null}">
-      <th:block th:replace="~{fragments/ui/confirm-dialog :: render('confirm-publish','Xác nhận công bố kết quả',|${page.view.classInfo.code} · ${page.view.group.name} (${page.view.lockedMembers.size} sinh viên)|,'Bảng điểm sẽ chuyển sang Đã công bố bất biến, hồ sơ chuyển Hoàn thành, phân công hướng dẫn kết thúc và giải phóng định mức. Không thể hoàn tác hay chỉnh sửa sau khi công bố.','Xác nhận công bố')}"></th:block>
+      <th:block th:replace="~{fragments/ui/confirm-dialog :: render('confirm-publish','Xác nhận công bố kết quả',|${page.view.classInfo.code} · ${page.view.group.name} (${#lists.size(page.view.lockedMembers)} sinh viên)|,'Bảng điểm sẽ chuyển sang Đã công bố bất biến, hồ sơ chuyển Hoàn thành, phân công hướng dẫn kết thúc và giải phóng định mức. Không thể hoàn tác hay chỉnh sửa sau khi công bố.','Xác nhận công bố')}"></th:block>
     </th:block>
   </section>
 

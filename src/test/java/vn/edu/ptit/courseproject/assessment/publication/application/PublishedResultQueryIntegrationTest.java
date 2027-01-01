@@ -74,6 +74,14 @@ class PublishedResultQueryIntegrationTest extends PublicationTestSupport {
         assertThatThrownBy(() -> publishedResultQuery.getPublishedResultsForExport(CLASS_ID, filter, new PageRequest(0, 10, null, false)))
                 .isInstanceOfSatisfying(ContractException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.ACCESS_DENIED));
 
+        Long last = jdbc.queryForObject("select id from milestones where class_id=? and type='FINAL'",
+                Long.class, CLASS_ID);
+        assertThat(publishedResultQuery.getPublishedResultSummary(CLASS_ID,
+                new ReportFilter(null, last, null)).studentCount()).isEqualTo(2);
+        assertThatThrownBy(() -> publishedResultQuery.getPublishedResultSummary(CLASS_ID,
+                new ReportFilter(null, -1L, null)))
+                .isInstanceOfSatisfying(ContractException.class, e -> assertThat(e.code()).isEqualTo(ErrorCode.ACCESS_DENIED));
+
         // Rejects DRAFT status filter
         assertThatThrownBy(() -> publishedResultQuery.searchPublishedResults(
                 CLASS_ID, new ReportFilter("DRAFT", null, null), new PageRequest(0, 10, null, false)))

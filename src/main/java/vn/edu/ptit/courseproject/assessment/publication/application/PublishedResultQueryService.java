@@ -169,6 +169,12 @@ public class PublishedResultQueryService implements PublishedResultQuery {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
 
+        Long milestone = filter == null ? null : filter.milestoneId();
+        if (milestone != null) {
+            String type = repository.milestoneType(classId, milestone)
+                    .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
+            if (!"FINAL".equals(type)) throw new ContractException(ErrorCode.VALIDATION_FAILED);
+        }
         List<Long> completedProjectIds = visible.stream()
                 .filter(entry -> entry.status() == ProjectStatus.COMPLETED)
                 .filter(entry -> assignmentFilter == null || assignmentFilter.equals(entry.assignmentId()))
@@ -179,7 +185,7 @@ public class PublishedResultQueryService implements PublishedResultQuery {
             return new ArrayList<>();
         }
 
-        List<SheetRow> publishedSheets = repository.findPublishedSheetsByProjectIds(completedProjectIds);
+        List<SheetRow> publishedSheets = repository.findPublishedSheetsByProjectIds(completedProjectIds, milestone);
         if (publishedSheets.isEmpty()) {
             return new ArrayList<>();
         }
@@ -203,9 +209,11 @@ public class PublishedResultQueryService implements PublishedResultQuery {
                     .add(item);
         }
 
-        Rubric rubric = GradingPolicy.validateLockedRubric(rubrics.getLockedRubric(classId));
-        Map<Long, CriterionCode> codeByCriterionId = rubric.criteria().stream()
-                .collect(Collectors.toMap(Criterion::criterionId, Criterion::code));
+        // The class rubric is immutable. Historical supervisors can read codes only.
+        Map<Long, CriterionCode> codeByCriterionId = ctx.monitorsClass()
+                ? GradingPolicy.validateLockedRubric(rubrics.getLockedRubric(classId)).criteria().stream()
+                        .collect(Collectors.toMap(Criterion::criterionId, Criterion::code))
+                : rubrics.getPublishedCriterionCodes(classId, publishedProjectIds.get(0));
 
         Map<Long, StudentSummary> studentById = new HashMap<>();
         if (scope != null) {

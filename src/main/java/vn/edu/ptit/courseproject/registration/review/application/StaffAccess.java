@@ -16,6 +16,13 @@ public record StaffAccess(CurrentUser current, Optional<AccountQuery> accounts, 
 
     public record Staff(long id, String name, ClassInfo course) {}
 
+    public void requireRole(boolean office) {
+        long actor = current.requireUserId();
+        var user = accounts.orElseThrow(StaffAccess::denied).getAccount(actor);
+        if (!user.enabled() || user.userId() != actor || user.userType() != (office ? UserType.ADMIN : UserType.LECTURER))
+            throw denied();
+    }
+
     public Staff check(long classroom, boolean office, boolean write) {
         long actor = current.requireUserId();
         var user = accounts.orElseThrow(StaffAccess::denied).getAccount(actor);

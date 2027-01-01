@@ -56,6 +56,22 @@ public class AuthenticationController {
         this.currentUser = currentUser;
     }
 
+    @GetMapping("/")
+    public String home(HttpServletRequest request) {
+        if (currentUser.userId().isEmpty()) {
+            return "redirect:" + LOGIN_PATH;
+        }
+        try {
+            AccountRecord account = authenticationService.requireActiveAccount();
+            return "redirect:" + (account.mustChangePassword()
+                    ? CHANGE_PASSWORD_PATH
+                    : AcademicAdminNavigation.DASHBOARD_PATH);
+        } catch (ContractException ignored) {
+            clearSession(request);
+            return "redirect:" + LOGIN_PATH + "?expired=1";
+        }
+    }
+
     @GetMapping(LOGIN_PATH)
     public String loginPage(
             @RequestParam(name = "expired", required = false) @Nullable String expired,

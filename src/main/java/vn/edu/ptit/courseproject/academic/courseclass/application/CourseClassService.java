@@ -123,8 +123,15 @@ public class CourseClassService {
         }
 
         Instant now = serverTime.now();
+        // Snapshot the selected academic calendar. UC-059 owns later plan adjustments.
+        Long semesterId = Objects.requireNonNull(command.semesterId());
+        var semester = semesterRepository.findById(semesterId)
+                .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+        Instant planStart = semester.startsOn().atStartOfDay(ServerTime.DISPLAY_ZONE).toInstant();
+        Instant planEnd = semester.endsOn().plusDays(1).atStartOfDay(ServerTime.DISPLAY_ZONE)
+                .toInstant().minusMillis(1);
         Long id = repository.insert(code, Objects.requireNonNull(command.courseId()),
-                Objects.requireNonNull(command.semesterId()), now);
+                semesterId, planStart, planEnd, now);
 
         // BR15: khởi tạo khung rubric mặc định 20% / 50% / 30% cho lớp mới.
         rubricRepository.upsertCriterion(id, CriterionCode.PROGRESS, RubricPolicy.defaultName(CriterionCode.PROGRESS), new BigDecimal("20.00"), now);
@@ -133,7 +140,9 @@ public class CourseClassService {
 
         String details = "{\"code\":" + AcademicJson.quote(code)
                 + ",\"courseId\":" + command.courseId()
-                + ",\"semesterId\":" + command.semesterId() + "}";
+                + ",\"semesterId\":" + semesterId
+                + ",\"planStartsAt\":" + AcademicJson.quote(planStart.toString())
+                + ",\"planEndsAt\":" + AcademicJson.quote(planEnd.toString()) + "}";
         auditLogWriter.record(new AuditEvent(
                 "CREATE_CLASS",
                 "COURSE_CLASS",

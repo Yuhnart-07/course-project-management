@@ -9,7 +9,8 @@ public record TopicSummary(
         String title,
         String description,
         TopicSource source,
-        boolean available) {
+        boolean available,
+        @org.jspecify.annotations.Nullable String ownerGroupName) {
 
     public TopicSummary {
         Objects.requireNonNull(topicId, "topicId");

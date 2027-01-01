@@ -1,6 +1,7 @@
 package vn.edu.ptit.courseproject.academic.dashboard.application.dto;
 
 import java.util.List;
+import vn.edu.ptit.courseproject.registration.contracts.dto.StudentProject;
 import java.util.Objects;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -19,6 +20,7 @@ import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectSummary;
 public record DashboardView(
         UserType role,
         boolean coordinatorOfSelectedClass,
+        boolean canViewRubric,
         List<CourseClassSummary> classes,
         @Nullable CourseClassDetail selectedClass,
         @Nullable EnrollmentSummary enrollmentSummary,
@@ -27,7 +29,9 @@ public record DashboardView(
         @Nullable ClassSubmissionSummary submissionSummary,
         @Nullable GradingSummary gradingSummary,
         @Nullable PublishedSummary publishedSummary,
-        List<ExceptionSummary> openExceptions) {
+        List<ExceptionSummary> openExceptions,
+        @Nullable StudentProject studentProject,
+        boolean officialMember) {
 
     public DashboardView {
         Objects.requireNonNull(role, "role");

@@ -122,7 +122,9 @@ public class MilestoneQueryService implements MilestoneQuery {
 
     @Override
     public ScheduleCheck checkScheduleConsistency(Long classId, ProposedPlan proposedPlan) {
-        requireAdminOrCoordinator(classId);
+        if (!classQuery.isRegistrationOpeningTask(classId) || !proposedPlan.changes().isEmpty()) {
+            requireAdminOrCoordinator(classId);
+        }
         classQuery.getClassInfo(classId);
         List<MilestoneEntity> list = milestones.findByClassIdOrdered(classId);
         Map<Long, List<MilestoneExtensionEntity>> byMilestone = loadExtensionsByMilestone(list);
@@ -179,6 +181,15 @@ public class MilestoneQueryService implements MilestoneQuery {
         Long actorId = currentUser.requireUserId();
         AccountSummary account = accountQuery.getAccount(actorId);
         if (!account.enabled() || !lecturerQuery.isCurrentCoordinator(classId, actorId)) {
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
+        }
+        return account;
+    }
+
+    public AccountSummary requireStudentActor() {
+        Long actorId = currentUser.requireUserId();
+        AccountSummary account = accountQuery.getAccount(actorId);
+        if (!account.enabled() || account.userType() != UserType.STUDENT) {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
         return account;

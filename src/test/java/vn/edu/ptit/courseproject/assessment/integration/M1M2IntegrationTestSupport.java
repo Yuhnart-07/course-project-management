@@ -84,12 +84,25 @@ import vn.edu.ptit.courseproject.support.security.TestSessions;
  * cho đúng 5 hợp đồng của M3 ({@code AccountQuery}, {@code ClassQuery}, {@code LecturerQuery},
  * {@code RubricQuery}, {@code AuditLogWriter}).
  */
-@SpringBootTest(properties = "DEMO_SEED=false")
-@ActiveProfiles("test")
+@SpringBootTest(classes = M1M2IntegrationTestSupport.PairContext.class, properties = "DEMO_SEED=false")
+@ActiveProfiles({"test", "m1m2-isolated"})
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
-@Import(M1M2IntegrationTestSupport.AcademicDoubles.class)
+@Import({M1M2IntegrationTestSupport.TestClock.class, M1M2IntegrationTestSupport.AcademicDoubles.class})
 public abstract class M1M2IntegrationTestSupport {
+
+    @org.springframework.context.annotation.Configuration(proxyBeanMethods = false)
+    @org.springframework.context.annotation.Profile("m1m2-isolated")
+    @org.springframework.boot.autoconfigure.EnableAutoConfiguration(exclude =
+            org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration.class)
+    @org.springframework.context.annotation.ComponentScan(basePackages = {
+            "vn.edu.ptit.courseproject.assessment", "vn.edu.ptit.courseproject.registration",
+            "vn.edu.ptit.courseproject.shared", "vn.edu.ptit.courseproject.config"},
+            excludeFilters = @org.springframework.context.annotation.ComponentScan.Filter(
+                    type = org.springframework.context.annotation.FilterType.CUSTOM,
+                    classes = org.springframework.boot.context.TypeExcludeFilter.class))
+    @org.springframework.boot.autoconfigure.AutoConfigurationPackage(basePackages = "vn.edu.ptit.courseproject")
+    static class PairContext {}
 
     @Container
     protected static final PostgreSQLContainer POSTGRES = PostgresTestContainer.create();
@@ -277,7 +290,7 @@ public abstract class M1M2IntegrationTestSupport {
     }
 
     @TestConfiguration(proxyBeanMethods = false)
-    public static class AcademicDoubles {
+    public static class TestClock {
 
         @Bean
         M3Control m3Control() {
@@ -306,9 +319,22 @@ public abstract class M1M2IntegrationTestSupport {
             return new ServerTime(mutable);
         }
 
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    @org.springframework.context.annotation.Profile("m1m2-isolated")
+    public static class AcademicDoubles {
         @Bean
         AccountQuery accountQuery(JdbcTemplate jdbc) {
             return new AccountQuery() {
+                @Override public java.util.Map<Long,String> getStudentCodes(Set<Long> ids) {
+                    return ids.stream().collect(java.util.stream.Collectors.toMap(id -> id,
+                            id -> jdbc.queryForObject("select student_code from student_profiles where user_id=?", String.class, id)));
+                }
+                @Override public java.util.Map<String,Long> resolveStudentCodes(Set<String> codes) {
+                    return codes.stream().collect(java.util.stream.Collectors.toMap(code -> code,
+                            code -> jdbc.queryForObject("select user_id from student_profiles where student_code=?", Long.class, code)));
+                }
                 @Override
                 public AccountSummary getAccount(Long userId) {
                     return jdbc.query("""
@@ -391,6 +417,9 @@ public abstract class M1M2IntegrationTestSupport {
         ClassQuery classQuery(JdbcTemplate jdbc, CurrentUser currentUser,
                               AccountQuery accounts, LecturerQuery lecturers) {
             return new ClassQuery() {
+            @Override public java.util.List<Long> listAdminClassIds() {
+                return jdbc.queryForList("select id from course_classes order by code",Long.class);
+            }
                 private void requireView(Long classId) {
                     Long actor = currentUser.requireUserId();
                     AccountSummary acc = accounts.getAccount(actor);
@@ -462,6 +491,9 @@ public abstract class M1M2IntegrationTestSupport {
                 }
 
                 @Override
+                public boolean isRegistrationOpeningTask(Long classId) { return false; }
+
+                @Override
                 public ClassState getClassState(Long classId) {
                     requireView(classId);
                     return jdbc.queryForObject("""
@@ -480,6 +512,11 @@ public abstract class M1M2IntegrationTestSupport {
         @Bean
         RubricQuery rubricQuery(JdbcTemplate jdbc) {
             return new RubricQuery() {
+                @Override public java.util.Map<Long, vn.edu.ptit.courseproject.academic.contracts.dto.CriterionCode> getPublishedCriterionCodes(Long classId, Long projectId) {
+                    return getLockedRubric(classId).criteria().stream().collect(java.util.stream.Collectors.toMap(
+                            c -> c.criterionId(), c -> c.code()));
+                }
+
                 @Override
                 public Rubric getRubric(Long classId) {
                     return read(classId, false);

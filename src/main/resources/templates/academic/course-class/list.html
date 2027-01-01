@@ -44,7 +44,9 @@
         <a th:if="${item.status.name() != 'CLOSED'}" class="btn" th:href="@{${basePath + '/' + item.id + '/edit'}}">Sửa</a>
         <a class="btn" th:href="@{${basePath + '/' + item.id + '/lecturers'}}">Giảng viên &amp; Phụ trách</a>
         <a class="btn" th:href="@{${'/classes/' + item.id + '/rubric'}}">Tiêu chí</a>
+        <a class="btn" th:href="@{/registration/classes/{id}/enrollment(id=${item.id})}">Danh sách sinh viên</a>
         <a class="btn" th:href="@{${'/classes/' + item.id + '/lifecycle'}}">Vòng đời</a>
+        <a class="btn" th:href="@{/publications(classId=${item.id})}">Công bố điểm</a>
       </td>
     </tr>
   </tbody>

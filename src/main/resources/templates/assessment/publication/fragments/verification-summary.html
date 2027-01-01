@@ -23,7 +23,7 @@
     <div class="between flex-wrap gap-2">
       <h2>Dấu hiệu bất thường cần lưu ý</h2>
       <span class="badge" th:classappend="${view.anomalies.empty ? 'success' : 'warning'}"
-            th:text="${view.anomalies.empty ? 'Không có cảnh báo' : view.anomalies.size + ' cảnh báo'}"></span>
+            th:text="${view.anomalies.empty ? 'Không có cảnh báo' : #lists.size(view.anomalies) + ' cảnh báo'}"></span>
     </div>
     <p class="muted">Các dấu hiệu dưới đây chỉ mang tính cảnh báo để Phòng Giáo vụ xác minh với Giảng viên hướng dẫn — không tự động chặn công bố.</p>
     <p class="muted" th:if="${view.anomalies.empty}">Không phát hiện chênh lệch mạnh, điểm biên, điểm đồng nhất, nộp trễ hay biến động học vụ.</p>

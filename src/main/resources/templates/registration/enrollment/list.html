@@ -6,7 +6,7 @@
   <header th:replace="~{fragments/ui/page-header :: render('Phân bổ sinh viên','Kiểm tra danh sách của cả lớp trước khi lưu.',~{})}"></header>
   <form class="card pad stack" method="post" th:action="@{${root+'enrollment/update'}}">
     <input type="hidden" name="stamp" th:value="${page.stamp}">
-    <label class="field" th:unless="${closed}">ID tài khoản cần thêm, cách nhau bằng dấu phẩy
+    <label class="field" th:unless="${closed}">Mã sinh viên cần thêm, cách nhau bằng dấu phẩy
       <input name="add" th:value="${input?.get('add')}">
     </label>
     <h2>Danh sách hiện tại</h2>

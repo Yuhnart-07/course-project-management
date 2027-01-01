@@ -77,8 +77,8 @@ class SubmissionProviderBeans {
 
     @Bean
     @ConditionalOnMissingBean(SubmissionProjectScope.class)
-    SubmissionProjectScope submissionProjectScope(JdbcTemplate jdbc, LecturerQuery lecturers) {
-        return new JdbcSubmissionProjectScope(jdbc, lecturers);
+    SubmissionProjectScope submissionProjectScope(JdbcTemplate jdbc, ProjectQuery projects) {
+        return new JdbcSubmissionProjectScope(jdbc, projects);
     }
 
     @Bean

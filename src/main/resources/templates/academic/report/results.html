@@ -1,16 +1,26 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Tra cứu và xuất kết quả',${shell},~{::article})}">
 <article class="stack">
-  <th:block th:replace="~{fragments/ui/page-header :: render('Kết quả đồ án đã công bố','Chỉ hiển thị bảng điểm đã được Phòng Giáo vụ công bố chính thức trong phạm vi quyền.',~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/page-header :: render('Kết quả đồ án đã công bố','Kết quả tính trên bài cuối kỳ đã khóa và bảng điểm đã được Phòng Giáo vụ công bố.',~{})}"></th:block>
 
   <section class="card stack pad">
     <form class="row" method="get" th:action="@{/reports/results}">
-      <select name="classId" aria-label="Chọn lớp học phần">
-        <option th:each="c : ${classes}" th:value="${c.id}" th:selected="${c.id == selectedClassId}"
-                th:text="${c.code + ' · ' + c.courseName}"></option>
-      </select>
+      <input type="hidden" name="classId" th:value="${selectedClassId}">
+      <input th:if="${milestoneId != null}" type="hidden" name="milestoneId" th:value="${milestoneId}">
+      <label>Nhóm đã công bố
+        <select name="assignmentId">
+          <option value="">Tất cả nhóm trong phạm vi</option>
+          <option th:each="a : ${assignmentOptions}" th:value="${a.assignmentId}"
+                  th:selected="${assignmentId == a.assignmentId}" th:text="${a.groupName}"></option>
+        </select>
+      </label>
       <th:block th:replace="~{fragments/ui/button :: render('Tra cứu','submit','primary',false,null)}"></th:block>
-      <a th:if="${canExportCsv}" class="btn" th:href="@{${'/reports/results/export?classId=' + selectedClassId}}">Xuất CSV kết quả</a>
+    </form>
+    <form th:if="${canExportCsv}" method="post" th:action="@{/reports/results/export}">
+      <input type="hidden" name="classId" th:value="${selectedClassId}">
+      <input th:if="${milestoneId != null}" type="hidden" name="milestoneId" th:value="${milestoneId}">
+      <input th:if="${assignmentId != null}" type="hidden" name="assignmentId" th:value="${assignmentId}">
+      <button class="btn" type="submit">Xuất CSV kết quả</button>
     </form>
 
     <th:block th:if="${results.empty}">

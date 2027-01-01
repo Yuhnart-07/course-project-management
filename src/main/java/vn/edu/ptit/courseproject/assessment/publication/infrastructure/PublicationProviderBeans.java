@@ -64,8 +64,8 @@ class PublicationProviderBeans {
 
     @Bean
     @ConditionalOnMissingBean(PublicationProjectScope.class)
-    PublicationProjectScope publicationProjectScope(JdbcTemplate jdbc, LecturerQuery lecturers) {
-        return new JdbcPublicationProjectScope(jdbc, lecturers);
+    PublicationProjectScope publicationProjectScope(ProjectQuery projects, ClassQuery classes) {
+        return new JdbcPublicationProjectScope(projects, classes);
     }
 
     @Bean

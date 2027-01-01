@@ -22,6 +22,9 @@ import vn.edu.ptit.courseproject.shared.time.ServerTime;
 @Service
 @Conditional(AcademicDatabaseCondition.class)
 public class DatabaseAuditLogWriter implements AuditLogWriter {
+    private static final tools.jackson.databind.json.JsonMapper JSON =
+            tools.jackson.databind.json.JsonMapper.builder()
+                    .enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
     private static final int MAX_ACTION_LENGTH = 50;
     private static final int MAX_ENTITY_TYPE_LENGTH = 50;
     private static final int MAX_STATUS_LENGTH = 30;
@@ -54,9 +57,17 @@ public class DatabaseAuditLogWriter implements AuditLogWriter {
         if (actorId == null) {
             String systemContext = SystemAuditContext.current()
                     .orElseThrow(() -> new ContractException(ErrorCode.ACCESS_DENIED));
-            if (details == null) {
-                details = "{\"systemContext\":" + AcademicJson.quote(systemContext) + "}";
+            var data = JSON.createObjectNode();
+            if (details != null) {
+                var value = JSON.readTree(details);
+                if (value instanceof tools.jackson.databind.node.ObjectNode object) {
+                    data = object;
+                } else {
+                    data.set("details", value);
+                }
             }
+            data.put("systemContext", systemContext);
+            details = JSON.writeValueAsString(data);
         }
         Instant now = serverTime.now();
 

@@ -50,11 +50,11 @@ public class AssignmentStore {
                 """).params(classroom,project,type,reason,actor,now,now,now,project,type).update();
     }
 
-    public void resolved(long project,long actor,Timestamp now) {
-        db.sql("""
+    public boolean resolved(long project,long actor,Timestamp now) {
+        return db.sql("""
                 update business_exceptions set resolved_at=?,updated_at=?,resolved_by=?,
                     resolution_note='Đã ghi phân công hợp lệ'
                 where project_id=? and exception_type='SUPERVISOR_CAPACITY' and resolved_at is null
-                """).params(now,now,actor,project).update();
+                """).params(now,now,actor,project).update() > 0;
     }
 }

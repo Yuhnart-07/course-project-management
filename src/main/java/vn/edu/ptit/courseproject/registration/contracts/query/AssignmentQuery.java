@@ -8,6 +8,8 @@ import vn.edu.ptit.courseproject.registration.contracts.dto.CapacitySummary;
 /** Lấy ngữ cảnh từ máy chủ và lọc theo quyền trước khi trả dữ liệu. */
 @NullMarked
 public interface AssignmentQuery {
+    java.util.List<vn.edu.ptit.courseproject.registration.contracts.dto.AssignmentOption> getVisibleAssignments(Long classId);
+
 
     /** Phân công còn hiệu lực của hồ sơ. */
     Optional<Assignment> getCurrentAssignment(Long projectId);

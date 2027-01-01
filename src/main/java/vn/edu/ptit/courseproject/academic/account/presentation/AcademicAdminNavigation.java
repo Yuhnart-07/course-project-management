@@ -16,10 +16,19 @@ public final class AcademicAdminNavigation {
     public static final String CLASSES_PATH = "/admin/classes";
     public static final String COORDINATION_PATH = "/admin/coordination";
     public static final String DASHBOARD_PATH = "/dashboard";
+    public static final String PUBLICATIONS_PATH = "/publications";
     public static final String TOPICS_LOOKUP_PATH = "/lookup/topics";
     public static final String RESULTS_PATH = "/reports/results";
 
     private AcademicAdminNavigation() {
+    }
+
+    public static PageShell classShell(AccountRecord actor, String path, String title,
+            List<vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary> classes,
+            @Nullable Long selectedId) {
+        var links = classes.stream().map(c -> new PageShell.Link(c.code(), path + "?classId=" + c.id(), null)).toList();
+        return shellFor(actor, path, List.of(new PageShell.Link(title, null, null)), links,
+                selectedId == null ? null : path + "?classId=" + selectedId);
     }
 
     public static PageShell shellFor(AccountRecord account, String currentPath, List<PageShell.Link> crumbs) {
@@ -31,8 +40,8 @@ public final class AcademicAdminNavigation {
             String currentPath,
             List<PageShell.Link> crumbs,
             List<PageShell.Link> classLinks,
-            @Nullable String currentClassLabel) {
-        return shellFor(account.fullName(), account.userType(), currentPath, crumbs, classLinks, currentClassLabel);
+            @Nullable String selectedUrl) {
+        return shellFor(account.fullName(), account.userType(), currentPath, crumbs, classLinks, selectedUrl);
     }
 
     public static PageShell shellFor(String fullName, UserType userType, String currentPath, List<PageShell.Link> crumbs) {
@@ -45,11 +54,11 @@ public final class AcademicAdminNavigation {
             String currentPath,
             List<PageShell.Link> crumbs,
             List<PageShell.Link> classLinks,
-            @Nullable String currentClassLabel) {
+            @Nullable String selectedUrl) {
         return switch (userType) {
-            case ADMIN -> adminShell(fullName, currentPath, crumbs, classLinks, currentClassLabel);
-            case LECTURER -> lecturerShell(fullName, currentPath, crumbs, classLinks, currentClassLabel);
-            case STUDENT -> studentShell(fullName, currentPath, crumbs, classLinks, currentClassLabel);
+            case ADMIN -> adminShell(fullName, currentPath, crumbs, classLinks, selectedUrl);
+            case LECTURER -> lecturerShell(fullName, currentPath, crumbs, classLinks, selectedUrl);
+            case STUDENT -> studentShell(fullName, currentPath, crumbs, classLinks, selectedUrl);
         };
     }
 
@@ -66,11 +75,12 @@ public final class AcademicAdminNavigation {
             String currentPath,
             List<PageShell.Link> crumbs,
             List<PageShell.Link> classLinks,
-            @Nullable String currentClassLabel) {
+            @Nullable String selectedUrl) {
         var overviewGroup = new PageShell.Group(
                 null,
                 List.of(
                         new PageShell.Link("Bảng điều khiển", DASHBOARD_PATH, "\uf201"),
+                        new PageShell.Link("Kiểm tra & công bố điểm", PUBLICATIONS_PATH, "\uf058"),
                         new PageShell.Link("Kết quả & Lịch sử", RESULTS_PATH, "\uf080")));
         var managementGroup = new PageShell.Group(
                 "Quản lý đào tạo",
@@ -88,7 +98,7 @@ public final class AcademicAdminNavigation {
                 normalizeSidebarPath(currentPath),
                 List.of(overviewGroup, managementGroup, coordinationGroup),
                 classLinks,
-                currentClassLabel,
+                selectedUrl,
                 accountMenu(),
                 crumbs);
     }
@@ -98,7 +108,7 @@ public final class AcademicAdminNavigation {
             String currentPath,
             List<PageShell.Link> crumbs,
             List<PageShell.Link> classLinks,
-            @Nullable String currentClassLabel) {
+            @Nullable String selectedUrl) {
         var mainGroup = new PageShell.Group(
                 null,
                 List.of(
@@ -108,10 +118,10 @@ public final class AcademicAdminNavigation {
         return new PageShell(
                 fullName,
                 "Giảng viên",
-                normalizeSidebarPath(currentPath),
+                currentPath.startsWith("/classes/") ? DASHBOARD_PATH : currentPath,
                 List.of(mainGroup),
                 classLinks,
-                currentClassLabel,
+                selectedUrl,
                 accountMenu(),
                 crumbs);
     }
@@ -121,7 +131,7 @@ public final class AcademicAdminNavigation {
             String currentPath,
             List<PageShell.Link> crumbs,
             List<PageShell.Link> classLinks,
-            @Nullable String currentClassLabel) {
+            @Nullable String selectedUrl) {
         var mainGroup = new PageShell.Group(
                 null,
                 List.of(
@@ -131,12 +141,19 @@ public final class AcademicAdminNavigation {
         return new PageShell(
                 fullName,
                 "Sinh viên",
-                normalizeSidebarPath(currentPath),
+                currentPath.startsWith("/classes/") ? DASHBOARD_PATH : currentPath,
                 List.of(mainGroup),
                 classLinks,
-                currentClassLabel,
+                selectedUrl,
                 accountMenu(),
                 crumbs);
+    }
+
+    public static PageShell withoutTopicLookup(PageShell shell) {
+        var groups = shell.groups().stream().map(group -> new PageShell.Group(group.title(),
+                group.links().stream().filter(link -> !TOPICS_LOOKUP_PATH.equals(link.url())).toList())).toList();
+        return new PageShell(shell.user(), shell.role(), shell.current(), groups, shell.classes(), shell.selected(),
+                shell.account(), shell.crumbs());
     }
 
     private static String normalizeSidebarPath(String currentPath) {

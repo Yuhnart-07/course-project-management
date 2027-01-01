@@ -71,8 +71,27 @@ public class AcademicActorGuard {
 
     @Transactional(readOnly = true)
     public void requireClassScope(Long classId) {
+        requireClassScope(classId, false);
+    }
+
+    // Historical project access does not grant access to the live class rubric.
+    @Transactional(readOnly = true)
+    public void requireRubricScope(Long classId) {
+        requireClassScope(classId, true);
+    }
+
+    public boolean hasActiveAllocation(Long classId, Long lecturerId) {
+        return lecturerAllocationRepository.findByClassIdAndLecturerId(classId, lecturerId)
+                .filter(allocation -> allocation.isActive() && allocation.accountEnabled()).isPresent();
+    }
+
+    public boolean isRegistrationOpeningTask(Long classId) {
+        return currentUser.userId().isEmpty() && SystemAuditContext.opening(classId);
+    }
+
+    private void requireClassScope(Long classId, boolean activeAllocationRequired) {
         Objects.requireNonNull(classId, "classId");
-        if (currentUser.userId().isEmpty() && SystemAuditContext.current().isPresent()) {
+        if (!activeAllocationRequired && isRegistrationOpeningTask(classId)) {
             return;
         }
         AccountRecord actor = requireActiveActor();
@@ -80,7 +99,10 @@ public class AcademicActorGuard {
             return;
         }
         if (actor.userType() == UserType.LECTURER) {
-            if (lecturerAllocationRepository.findByClassIdAndLecturerId(classId, actor.userId()).isPresent()) {
+            boolean allowed = activeAllocationRequired
+                    ? hasActiveAllocation(classId, actor.userId())
+                    : lecturerAllocationRepository.findByClassIdAndLecturerId(classId, actor.userId()).isPresent();
+            if (allowed) {
                 return;
             }
             throw new ContractException(ErrorCode.ACCESS_DENIED);
@@ -92,6 +114,12 @@ public class AcademicActorGuard {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
         throw new ContractException(ErrorCode.ACCESS_DENIED);
+    }
+
+    public java.util.List<Long> myClassIds() {
+        var query = enrollmentQueryProvider.getIfAvailable();
+        if (query == null) throw new ContractException(ErrorCode.INVALID_STATE);
+        return query.getMyClassIds();
     }
 
     public boolean isStudentInScope(Long classId, Long studentId) {

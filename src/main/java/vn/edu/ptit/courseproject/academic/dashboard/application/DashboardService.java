@@ -1,6 +1,8 @@
 package vn.edu.ptit.courseproject.academic.dashboard.application;
 
 import java.util.List;
+import vn.edu.ptit.courseproject.registration.contracts.dto.AssignmentOption;
+import vn.edu.ptit.courseproject.registration.contracts.query.GroupQuery;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -43,6 +45,7 @@ import vn.edu.ptit.courseproject.shared.pagination.ReportFilter;
 @Service
 @Conditional(AcademicDatabaseCondition.class)
 public class DashboardService {
+    private final ObjectProvider<GroupQuery> groups;
     private final CourseClassRepository classRepository;
     private final LecturerAllocationRepository lecturerRepository;
     private final AcademicActorGuard actorGuard;
@@ -55,6 +58,7 @@ public class DashboardService {
     private final ObjectProvider<PublishedResultQuery> publishedResultQueryProvider;
 
     public DashboardService(
+            ObjectProvider<GroupQuery> groups,
             CourseClassRepository classRepository,
             LecturerAllocationRepository lecturerRepository,
             AcademicActorGuard actorGuard,
@@ -65,6 +69,7 @@ public class DashboardService {
             ObjectProvider<SubmissionQuery> submissionQueryProvider,
             ObjectProvider<GradingQuery> gradingQueryProvider,
             ObjectProvider<PublishedResultQuery> publishedResultQueryProvider) {
+        this.groups = groups;
         this.classRepository = Objects.requireNonNull(classRepository, "classRepository");
         this.lecturerRepository = Objects.requireNonNull(lecturerRepository, "lecturerRepository");
         this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
@@ -83,7 +88,6 @@ public class DashboardService {
     }
 
     /** UC-043 (GVPT), UC-045 (GVHD), UC-047 (SV), UC-068 (Phòng Giáo vụ): Bảng điều khiển theo quyền. */
-    @Transactional(readOnly = true)
     public DashboardView buildDashboard(@Nullable Long requestedClassId, ReportFilter filter) {
         AccountRecord actor = requireActiveAccount();
         List<CourseClassSummary> classes = accessibleClasses(actor);
@@ -92,7 +96,7 @@ public class DashboardService {
                 : (classes.isEmpty() ? null : classes.get(0).id());
 
         if (targetClassId == null) {
-            return new DashboardView(actor.userType(), false, classes, null, null, null, null, null, null, null, List.of());
+            return new DashboardView(actor.userType(), false, false, classes, null, null, null, null, null, null, null, List.of(), null, false);
         }
 
         boolean inAccessible = classes.stream().anyMatch(c -> c.id().equals(targetClassId));
@@ -106,7 +110,11 @@ public class DashboardService {
                 && lecturerRepository.isCurrentCoordinator(targetClassId, actor.userId());
 
         if (actor.userType() == UserType.STUDENT) {
-            return new DashboardView(UserType.STUDENT, false, classes, detail, null, null, null, null, null, null, List.of());
+            var project = enrollmentQueryProvider.getObject().getMyProject(targetClassId).orElse(null);
+            boolean official = project != null && project.status() != ProjectStatus.DRAFT
+                    && groups.getObject().isOfficialMember(project.projectId(), actor.userId());
+            return new DashboardView(UserType.STUDENT, false, true, classes, detail, null, null, null, null, null, null, List.of(),
+                    project, official);
         }
 
         // C-07: Chuẩn hóa filter.status riêng cho từng hợp đồng để tránh gửi enum không hợp lệ gây VALIDATION_FAILED
@@ -115,13 +123,13 @@ public class DashboardService {
                 : filter.status().trim().toUpperCase(Locale.ROOT);
         ReportFilter projectFilter = new ReportFilter(
                 isProjectStatus(normalizedStatus) ? normalizedStatus : null,
-                filter.milestoneId(),
+                null,
                 filter.assignmentId());
         ReportFilter gradingFilter = new ReportFilter(
                 isGradeSheetStatus(normalizedStatus) ? normalizedStatus : null,
-                filter.milestoneId(),
+                null,
                 filter.assignmentId());
-        ReportFilter publishedFilter = new ReportFilter(null, filter.milestoneId(), filter.assignmentId());
+        ReportFilter publishedFilter = new ReportFilter(null, null, filter.assignmentId());
 
         boolean classLevelViewer = actor.userType() == UserType.ADMIN || isCoordinator;
 
@@ -143,7 +151,8 @@ public class DashboardService {
         SubmissionQuery submissionQuery = submissionQueryProvider.getIfAvailable();
         ClassSubmissionSummary submissionSummary = submissionQuery == null
                 ? null
-                : safeCall(() -> submissionQuery.getClassSubmissionSummary(targetClassId, projectFilter));
+                : safeCall(() -> submissionQuery.getClassSubmissionSummary(targetClassId,
+                        new ReportFilter(projectFilter.status(), filter.milestoneId(), filter.assignmentId())));
 
         GradingQuery gradingQuery = gradingQueryProvider.getIfAvailable();
         GradingSummary gradingSummary = gradingQuery == null
@@ -163,6 +172,7 @@ public class DashboardService {
         return new DashboardView(
                 actor.userType(),
                 isCoordinator,
+                actor.userType() == UserType.ADMIN || actorGuard.hasActiveAllocation(targetClassId, actor.userId()),
                 classes,
                 detail,
                 enrollmentSummary,
@@ -171,19 +181,36 @@ public class DashboardService {
                 submissionSummary,
                 gradingSummary,
                 publishedSummary,
-                openExceptions);
+                openExceptions, null, false);
+    }
+
+    public List<AssignmentOption> supervisedProjects(AccountRecord actor, DashboardView dashboard) {
+        var selected = dashboard.selectedClass();
+        if (actor.userType() != UserType.LECTURER || selected == null) return List.of();
+        var assignments = assignmentQueryProvider.getObject().getVisibleAssignments(selected.id());
+        if (!dashboard.coordinatorOfSelectedClass()) return assignments;
+
+        // Coordinators see the whole class in reports, but only their own projects here.
+        var projects = projectQueryProvider.getObject();
+        return assignments.stream().filter(option -> {
+            var project = projects.getProject(option.projectId());
+            if (!selected.id().equals(project.classId()) || project.status() != option.status()
+                    || !actor.userId().equals(project.supervisorId())) return false;
+            return switch (project.status()) {
+                case COMPLETED, NOT_COMPLETED -> project.currentAssignmentId() == null;
+                default -> option.assignmentId().equals(project.currentAssignmentId());
+            };
+        }).toList();
     }
 
     private List<CourseClassSummary> accessibleClasses(AccountRecord actor) {
         if (actor.userType() == UserType.ADMIN) {
-            return classRepository.findPage(null, 200, 0);
+            return classRepository.findAllSummaries();
         }
         if (actor.userType() == UserType.LECTURER) {
             return classRepository.findByLecturerIdIncludingHistorical(actor.userId());
         }
-        return classRepository.findPage(null, 200, 0).stream()
-                .filter(c -> actorGuard.isStudentInScope(c.id(), actor.userId()))
-                .toList();
+        return classRepository.findSummariesByIds(actorGuard.myClassIds());
     }
 
     private static <T> @Nullable T safeCall(Supplier<T> supplier) {

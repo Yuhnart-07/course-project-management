@@ -8,6 +8,7 @@
     <th:block th:if="${canEditCatalog}">
       <th:block th:replace="~{fragments/form/select :: render('courseId','Môn học',${courseOptions},${form.courseId != null ? form.courseId.toString() : ''},true,null,${errors['courseId']})}"></th:block>
       <th:block th:replace="~{fragments/form/select :: render('semesterId','Học kỳ',${semesterOptions},${form.semesterId != null ? form.semesterId.toString() : ''},true,null,${errors['semesterId']})}"></th:block>
+      <p th:if="${submitPath == basePath}">Kế hoạch ban đầu tính từ đầu ngày bắt đầu đến hết ngày kết thúc của học kỳ đã chọn theo giờ Việt Nam. Sau khi tạo lớp, điều chỉnh kế hoạch tại trang vòng đời lớp.</p>
     </th:block>
     <th:block th:replace="~{fragments/form/form-actions :: render(~{fragments/ui/button :: render('Lưu','submit','primary',false,null)},~{::#cancel})}"></th:block>
   </form>

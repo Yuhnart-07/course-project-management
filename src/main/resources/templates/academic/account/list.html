@@ -59,13 +59,13 @@
       </td>
       <td class="row">
         <a class="btn" th:href="@{${basePath + '/' + acc.userId + '/edit'}}">Sửa</a>
-        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/reset-password'}}"
-              onsubmit="return confirm('Xác nhận cấp lại mật khẩu tạm? Phiên đăng nhập hiện tại của tài khoản sẽ bị vô hiệu hóa.');">
-          <button class="btn" type="submit">Cấp lại MK tạm</button>
+        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/reset-password'}}">
+          <button type="submit" class="btn danger" th:attr="data-confirm=|reset-${acc.userId}|">Cấp lại mật khẩu tạm</button>
+          <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'reset-' + acc.userId},'Cấp lại mật khẩu tạm',${acc.username},'Xác nhận cấp lại mật khẩu tạm? Phiên đăng nhập hiện tại của tài khoản sẽ bị vô hiệu hóa.','Cấp lại mật khẩu tạm')}"></th:block>
         </form>
-        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/lock'}}"
-              onsubmit="return confirm('Xác nhận khóa tài khoản này? Người dùng sẽ bị đăng xuất ngay lập tức.');">
-          <button class="btn danger" type="submit">Khóa</button>
+        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/lock'}}">
+          <button type="submit" class="btn danger" th:attr="data-confirm=|lock-${acc.userId}|">Khóa</button>
+          <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'lock-' + acc.userId},'Khóa',${acc.username},'Xác nhận khóa tài khoản này? Người dùng sẽ bị đăng xuất ngay lập tức.','Khóa')}"></th:block>
         </form>
         <form th:if="${!acc.enabled}" method="post" th:action="@{${basePath + '/' + acc.userId + '/unlock'}}">
           <button class="btn" type="submit">Mở khóa</button>

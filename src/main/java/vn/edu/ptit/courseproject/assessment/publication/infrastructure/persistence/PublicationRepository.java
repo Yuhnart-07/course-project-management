@@ -177,7 +177,12 @@ public class PublicationRepository {
                 """, PublicationRepository::mapSheet, projectId).stream().findFirst();
     }
 
-    public List<SheetRow> findPublishedSheetsByProjectIds(Collection<Long> projectIds) {
+    public Optional<String> milestoneType(Long classId, Long milestoneId) {
+        return jdbc.queryForList("select type from milestones where class_id=? and id=?",
+                String.class, classId, milestoneId).stream().findFirst();
+    }
+
+    public List<SheetRow> findPublishedSheetsByProjectIds(Collection<Long> projectIds, @Nullable Long milestoneId) {
         if (projectIds.isEmpty()) {
             return List.of();
         }
@@ -189,11 +194,15 @@ public class PublicationRepository {
                        grading_assignment_id, review_required
                 from grade_sheets
                 where project_id in (:ids)
+                  and (cast(:milestone as bigint) is null or exists (
+                      select 1 from submissions s where s.id=grade_sheets.final_submission_id
+                      and s.milestone_id=:milestone and s.project_id=grade_sheets.project_id))
                   and status = 'PUBLISHED'
                   and published_finalization_id is not null
                   and published_at is not null
                 order by project_id asc
-                """, new MapSqlParameterSource("ids", projectIds), PublicationRepository::mapSheet);
+                """, new MapSqlParameterSource("ids", projectIds).addValue("milestone", milestoneId),
+                PublicationRepository::mapSheet);
     }
 
     public Optional<FinalizationRow> findFinalizationById(Long finalizationId) {

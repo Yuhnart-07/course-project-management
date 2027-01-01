@@ -355,14 +355,22 @@ public class GradingController {
             }
         }
 
+        List<PageShell.Link> overviewLinks = List.of(
+                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
+                new PageShell.Link("Kết quả & Xuất CSV", "/reports/results", "\uf080"));
+        List<PageShell.Link> accountMenu = List.of(
+                new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
+                new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));
         model.addAttribute("shell", new PageShell(
                 actorName,
                 "Giảng viên hướng dẫn",
                 gradingPath,
-                List.of(new PageShell.Group("Đánh giá đồ án", tabs)),
+                List.of(
+                        new PageShell.Group("Tổng quan", overviewLinks),
+                        new PageShell.Group("Đánh giá đồ án", tabs)),
                 List.of(),
                 null,
-                List.of(),
+                accountMenu,
                 List.of(new PageShell.Link("Chấm điểm", gradingPath, null))));
         model.addAttribute("page", new GradingPage(
                 view,

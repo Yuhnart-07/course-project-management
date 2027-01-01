@@ -38,6 +38,10 @@ public class RequestService {
         static Result error(String text) { return new Result(text,false); }
     }
 
+    public void requireStudent() {
+        students.requireStudent();
+    }
+
     @Transactional(readOnly = true)
     public Page page(long classroom) {
         return load(classroom,false);

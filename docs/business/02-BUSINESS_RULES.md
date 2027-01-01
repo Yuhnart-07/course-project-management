@@ -10,7 +10,7 @@ Xác định [quyền](01-ACTORS_AND_PERMISSIONS.md) và tra điều kiện chi 
 
 | Hạng mục | Quy định |
 | --- | --- |
-| **Mật khẩu và tài khoản** | Phòng Giáo vụ cấp tài khoản cá nhân và cấp lại mật khẩu tạm. Hệ thống không cho tự đăng ký hoặc khôi phục qua email. Mật khẩu dài **10–72 byte UTF-8** và được băm bằng **BCrypt**. Người dùng phải đổi mật khẩu tạm ở lần đăng nhập đầu tiên với mật khẩu đó. Phiên làm việc hết hạn sau **30 phút** không hoạt động. |
+| **Mật khẩu và tài khoản** | Phòng Giáo vụ cấp tài khoản cá nhân và cấp lại mật khẩu tạm. Hệ thống không cho tự đăng ký hoặc khôi phục qua email. Mật khẩu mới dài **10–15 ký tự, có ít nhất 1 chữ số** (tối đa **72 byte UTF-8**) và được băm bằng **BCrypt**. Người dùng phải đổi mật khẩu tạm ở lần đăng nhập đầu tiên với mật khẩu đó. Phiên làm việc hết hạn sau **30 phút** không hoạt động. |
 | **Sĩ số theo lớp** | Sĩ số tối thiểu và tối đa là số nguyên dương, tối thiểu không lớn hơn tối đa. Mặc định **2–3 Sinh viên**. Nhóm nháp có từ **1 đến sĩ số tối đa**. Nhóm gửi đăng ký phải đạt sĩ số cấu hình và điều kiện tại mục 3.5–3.6. |
 | **Thời lượng gửi lại hồ sơ** | Mặc định **48 giờ**, cấu hình trước khi mở đăng ký. Chỉ cấp và lưu hạn gửi lại cho quyết định yêu cầu sửa hoặc từ chối có thời lượng gửi lại hợp lệ theo mục 3.7. |
 | **Hạn mức đề tài** | Mỗi đề tài trong một lớp được duyệt cho tối đa **1 nhóm**. Đề tài tự đề xuất chỉ dành cho nhóm đề xuất. |

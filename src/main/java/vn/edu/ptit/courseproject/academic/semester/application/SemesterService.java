@@ -93,7 +93,7 @@ public class SemesterService {
                 null,
                 null,
                 null,
-                "{\"code\":" + AcademicJson.quote(valid.code()) + ",\"name\":" + AcademicJson.quote(valid.name()) + "}"));
+                semesterJson(valid.code(), valid.name(), valid.startsOn(), valid.endsOn())));
         return id;
     }
 
@@ -105,11 +105,16 @@ public class SemesterService {
         ValidatedSemester valid = validate(command, id);
         Instant now = serverTime.now();
         repository.update(id, valid.code(), valid.name(), valid.startsOn(), valid.endsOn(), now);
-        String details = "{\"before\":{\"code\":" + AcademicJson.quote(existing.code())
-                + ",\"name\":" + AcademicJson.quote(existing.name())
-                + "},\"after\":{\"code\":" + AcademicJson.quote(valid.code())
-                + ",\"name\":" + AcademicJson.quote(valid.name()) + "}}";
+        String details = "{\"before\":" + semesterJson(existing.code(), existing.name(), existing.startsOn(), existing.endsOn())
+                + ",\"after\":" + semesterJson(valid.code(), valid.name(), valid.startsOn(), valid.endsOn()) + "}";
         auditLogWriter.record(new AuditEvent("UPDATE_SEMESTER", "SEMESTER", id, null, null, null, details));
+    }
+
+    private static String semesterJson(String code, String name, LocalDate startsOn, LocalDate endsOn) {
+        return "{\"code\":" + AcademicJson.quote(code)
+                + ",\"name\":" + AcademicJson.quote(name)
+                + ",\"startsOn\":" + AcademicJson.quote(startsOn.toString())
+                + ",\"endsOn\":" + AcademicJson.quote(endsOn.toString()) + "}";
     }
 
     private ValidatedSemester validate(SemesterCommand command, @Nullable Long excludeId) {

@@ -14,7 +14,9 @@ import vn.edu.ptit.courseproject.registration.enrollment.application.RosterServi
 @RequestMapping("/registration/classes/{id}")
 public record RosterController(StaffAccess access,RosterService service) {
     @GetMapping("/enrollment")
-    public String roster(@PathVariable long id,Model model) {
+    public String roster(@PathVariable("id") String rawId,Model model) {
+        access.requireRole(true);
+        long id=StaffAccess.id(rawId);
         var staff=access.check(id,true,false);
         StaffPages.shell(model,staff,"enrollment",true);
         model.addAttribute("page",service.page(id));
@@ -23,8 +25,10 @@ public record RosterController(StaffAccess access,RosterService service) {
     }
 
     @PostMapping({"/enrollment/update","/group/replace-leader"})
-    public String save(@PathVariable long id,@RequestParam MultiValueMap<String,String> data,
+    public String save(@PathVariable("id") String rawId,@RequestParam MultiValueMap<String,String> data,
             jakarta.servlet.http.HttpServletRequest request,Model model,RedirectAttributes redirect) {
+        access.requireRole(true);
+        long id=StaffAccess.id(rawId);
         access.check(id,true,false);
         boolean replace=request.getRequestURI().endsWith("/replace-leader");
         var remove=data.getOrDefault("remove",List.of()).stream().map(StaffAccess::id).toList();
@@ -36,6 +40,6 @@ public record RosterController(StaffAccess access,RosterService service) {
         model.addAttribute("error",error);
         model.addAttribute("input",data.toSingleValueMap());
         model.addAttribute("removed",remove);
-        return roster(id,model);
+        return roster(rawId,model);
     }
 }

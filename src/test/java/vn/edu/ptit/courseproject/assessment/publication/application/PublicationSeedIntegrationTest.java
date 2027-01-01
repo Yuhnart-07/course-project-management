@@ -38,8 +38,9 @@ import vn.edu.ptit.courseproject.support.seed.SeedSettings;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
-@ActiveProfiles("test")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.assessment.AssessmentTestContext.class,
+        properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
+@ActiveProfiles({"test", "assessment-isolated"})
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Import({MilestoneTestSupport.class, PublicationTestDependencies.class})

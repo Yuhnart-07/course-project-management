@@ -12,7 +12,9 @@ import vn.edu.ptit.courseproject.registration.review.infrastructure.ReviewStore;
 @RequestMapping("/registration/classes/{id}/review")
 public record ReviewController(StaffAccess access,ReviewStore store,ReviewService service,vn.edu.ptit.courseproject.shared.time.ServerTime time) {
     @GetMapping("/queue")
-    public String queue(@PathVariable long id,Model model) {
+    public String queue(@PathVariable("id") String rawId,Model model) {
+        access.requireRole(false);
+        long id=StaffAccess.id(rawId);
         var staff=access.check(id,false,false);
         StaffPages.shell(model,staff,"review/queue",false);
         model.addAttribute("entries",store.queue(id));
@@ -26,7 +28,9 @@ public record ReviewController(StaffAccess access,ReviewStore store,ReviewServic
     }
 
     @PostMapping("/{action:decide|extend}")
-    public String decide(@PathVariable long id,@PathVariable String action,@RequestParam Map<String,String> form,Model model,RedirectAttributes redirect) {
+    public String decide(@PathVariable("id") String rawId,@PathVariable String action,@RequestParam Map<String,String> form,Model model,RedirectAttributes redirect) {
+        access.requireRole(false);
+        long id=StaffAccess.id(rawId);
         String error=service.decide(id,form,action.equals("extend"));
         if (error==null) {
             redirect.addFlashAttribute("notice","Đã cập nhật xét duyệt.");
@@ -34,6 +38,6 @@ public record ReviewController(StaffAccess access,ReviewStore store,ReviewServic
         }
         model.addAttribute("error",error);
         model.addAttribute("input",form);
-        return queue(id,model);
+        return queue(rawId,model);
     }
 }

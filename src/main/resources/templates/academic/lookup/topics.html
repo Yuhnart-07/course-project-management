@@ -34,7 +34,7 @@
     <tr id="topic-row" th:each="t : ${topics}" th:attr="id=null">
       <td th:text="${t.title}"></td>
       <td th:text="${t.description}"></td>
-      <td th:text="${t.source.name() == 'CATALOG' ? 'Danh mục lớp' : 'Nhóm đề xuất'}"></td>
+      <td th:text="${t.source.name() == 'CATALOG' ? 'Danh mục lớp' : (t.ownerGroupName != null ? t.ownerGroupName : 'Nhóm đề xuất')}"></td>
       <td>
         <span class="badge" th:classappend="${t.available ? 'success' : 'neutral'}"
               th:text="${t.available ? 'Còn chỗ' : 'Đã sử dụng'}"></span>

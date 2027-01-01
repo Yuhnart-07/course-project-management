@@ -35,9 +35,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.academic.AcademicTestContext.class,
+        properties = {"DEMO_SEED=false", "academic.registration-opener.enabled=false"})
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "academic-isolated"})
 @Testcontainers
 class CatalogAndClassIntegrationTest {
     @Container
@@ -108,6 +109,16 @@ class CatalogAndClassIntegrationTest {
                 .andExpect(redirectedUrl("/admin/semesters"));
         Long semesterId = jdbc.queryForObject("SELECT id FROM semesters WHERE code = 'HK1-2627'", Long.class);
 
+        mvc.perform(post("/admin/semesters/" + semesterId).session(adminSession).with(csrf())
+                        .param("code", "HK1-2627").param("name", "Học kỳ 1 năm 2026-2027")
+                        .param("startsOn", "2026-09-02").param("endsOn", "2026-12-30"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(jdbc.queryForObject("""
+                SELECT concat_ws('/', details #>> '{before,startsOn}', details #>> '{before,endsOn}',
+                                 details #>> '{after,startsOn}', details #>> '{after,endsOn}')
+                FROM audit_logs WHERE action = 'UPDATE_SEMESTER'
+                """, String.class)).isEqualTo("2026-09-01/2026-12-31/2026-09-02/2026-12-30");
+
         // UC-008: Create course, deactivate, verify inactive course rejected for new class, then reactivate
         mvc.perform(post("/admin/courses").session(adminSession).with(csrf())
                         .param("code", "INT1416")
@@ -138,6 +149,11 @@ class CatalogAndClassIntegrationTest {
                 .andExpect(redirectedUrl("/admin/classes"));
 
         Long classId = jdbc.queryForObject("SELECT id FROM course_classes WHERE code = 'D23CQCN01-N01'", Long.class);
+        assertThat(jdbc.queryForObject("""
+                select c.plan_starts_at = (s.starts_on::timestamp at time zone 'Asia/Ho_Chi_Minh')
+                   and c.plan_ends_at = ((s.ends_on + 1)::timestamp at time zone 'Asia/Ho_Chi_Minh') - interval '1 millisecond'
+                from course_classes c join semesters s on s.id=c.semester_id where c.id=?
+                """, Boolean.class, classId)).isTrue();
         assertThat(jdbc.queryForObject("SELECT status FROM course_classes WHERE id = ?", String.class, classId))
                 .isEqualTo("PREPARING");
 

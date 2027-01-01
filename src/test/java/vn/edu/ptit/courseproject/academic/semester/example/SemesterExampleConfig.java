@@ -8,17 +8,15 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import vn.edu.ptit.courseproject.academic.semester.example.application.SemesterExampleService;
-import vn.edu.ptit.courseproject.academic.semester.example.domain.SemesterExampleEntity;
 import vn.edu.ptit.courseproject.academic.semester.example.infrastructure.SemesterExampleRepository;
 import vn.edu.ptit.courseproject.academic.semester.example.presentation.SemesterExampleController;
-import vn.edu.ptit.courseproject.academic.contracts.command.AuditLogWriter;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AuditEvent;
 import vn.edu.ptit.courseproject.shared.security.CurrentUser;
 import vn.edu.ptit.courseproject.shared.time.ServerTime;
 
 @TestConfiguration(proxyBeanMethods=false)
-@EntityScan(basePackageClasses=SemesterExampleEntity.class)
-@EnableJpaRepositories(basePackageClasses=SemesterExampleRepository.class)
+@EntityScan(basePackages="vn.edu.ptit.courseproject")
+@EnableJpaRepositories(basePackages="vn.edu.ptit.courseproject")
 public class SemesterExampleConfig {
     @Bean
     SemesterExampleController semesterExampleController(SemesterExampleService service) {
@@ -28,13 +26,13 @@ public class SemesterExampleConfig {
     @Bean
     SemesterExampleService semesterExampleService(SemesterExampleRepository repo, JdbcTemplate db,
                                                    CurrentUser user, ExampleAudit audit) {
-        return new SemesterExampleService(repo,db,user,audit.time,audit);
+        return new SemesterExampleService(repo,db,user,audit.time,audit::record);
     }
 
     @Bean
     ExampleAudit exampleAudit(JdbcTemplate db,CurrentUser user) { return new ExampleAudit(db,user); }
 
-    public static final class ExampleAudit implements AuditLogWriter {
+    public static final class ExampleAudit {
         private final JdbcTemplate db;
         private final CurrentUser user;
         private final ServerTime time=new ServerTime(Clock.fixed(Instant.parse("2026-12-29T03:00:00Z"),ZoneOffset.UTC));
@@ -45,7 +43,7 @@ public class SemesterExampleConfig {
             this.user=user;
         }
 
-        @Override public void record(AuditEvent event) {
+        public void record(AuditEvent event) {
             db.update("""
                     insert into audit_logs(actor_id,action,entity_type,entity_id,occurred_at,created_at,details)
                     values (?,?,?,?,?,?,?::jsonb)

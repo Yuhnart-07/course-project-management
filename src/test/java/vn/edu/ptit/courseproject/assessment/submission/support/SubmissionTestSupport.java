@@ -42,8 +42,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static vn.edu.ptit.courseproject.assessment.milestone.support.MilestoneTestSupport.*;
 
-@SpringBootTest(properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
-@ActiveProfiles("test")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.assessment.AssessmentTestContext.class,
+        properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
+@ActiveProfiles({"test", "assessment-isolated"})
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @Import({MilestoneTestSupport.class, SubmissionTestSupport.Dependencies.class})

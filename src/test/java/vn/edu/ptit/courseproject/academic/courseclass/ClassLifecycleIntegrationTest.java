@@ -68,11 +68,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.academic.AcademicTestContext.class,
+        properties = {"DEMO_SEED=false", "academic.registration-opener.enabled=false"})
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "academic-isolated"})
 @Testcontainers
 class ClassLifecycleIntegrationTest {
     @Container
@@ -245,6 +247,12 @@ class ClassLifecycleIntegrationTest {
         when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of(
                 new ExceptionSummary(55L, new Scope(classId, null, null),
                         ExceptionType.REGISTRATION_NOT_OPENED, "Blocked", now)));
+        when(exceptionCommand.resolveRegistrationOpeningBlock(eq(classId), any(), any()))
+                .thenThrow(new ContractException(ErrorCode.INVALID_STATE)).thenReturn(null);
+        assertThatThrownBy(() -> lifecycleService.openRegistration(classId)).isInstanceOf(ContractException.class);
+        assertThat(classQuery.getClassState(classId).actualOpenAt()).isNull();
+        assertThat(classQuery.getClassState(classId).rubricLockedAt()).isNull();
+        org.mockito.Mockito.clearInvocations(exceptionCommand);
         OpenRegistrationResult opened = lifecycleService.openRegistration(classId);
         assertThat(opened.opened()).isTrue();
         assertThat(opened.actualOpenAt()).isNotNull();
@@ -262,14 +270,18 @@ class ClassLifecycleIntegrationTest {
                 .isInstanceOf(ContractException.class)
                 .extracting("code").isEqualTo(ErrorCode.INVALID_STATE);
 
+        assertThatThrownBy(() -> lifecycleService.configurePolicy(classId, new ClassPolicyCommand(
+                null, null, null, null, null, null, null, null, Duration.ofHours(24))))
+                .isInstanceOf(ContractException.class)
+                .extracting("code").isEqualTo(ErrorCode.INVALID_STATE);
+
         // ClassQuery DTO verification
         assertThat(classQuery.getClassInfo(classId).status()).isEqualTo(ClassStatus.ACTIVE);
         assertThat(classQuery.getRegistrationPolicy(classId).actualOpenAt()).isNotNull();
         assertThat(classQuery.getClassPlan(classId).reviewDueAt()).isNotNull();
     }
 
-    @Test
-    void uc059Uc060At18_12At18_13At22_4At22_8At22_12PlanAdjustmentAndClosureReadiness() {
+    private Instant activateWithExpiredRegistration() {
         setAuth(coordinatorId, "gv01", UserType.LECTURER);
         Instant now = Instant.now();
         // Set past registration window (never opened)
@@ -288,6 +300,44 @@ class ClassLifecycleIntegrationTest {
         when(assignmentQuery.getCapacitySummary(classId))
                 .thenReturn(new CapacitySummary(4, 5, 10, 0, List.of()));
         lifecycleService.activateClass(classId);
+        return now;
+    }
+
+    @Test
+    void mixedAdjustmentRequiresOptInBeforeSavingAnyMilestone() throws Exception {
+        Instant now = activateWithExpiredRegistration().truncatedTo(java.time.temporal.ChronoUnit.SECONDS);
+        SecurityContextHolder.clearContext();
+        var actor = sessionFor(adminId, "admin01", UserType.ADMIN);
+        String url = "/classes/" + classId + "/lifecycle/plan-adjustment";
+        when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of(
+                new ExceptionSummary(72L, new Scope(classId, null, null), ExceptionType.PLAN_ADJUSTMENT, "Đổi lịch", now)));
+        var request = post(url).session(actor).with(csrf()).param("reason", "Đổi lịch đăng ký")
+                .param("exceptionId", "72")
+                .param("registrationOpensAt", now.minusSeconds(300).toString())
+                .param("registrationDueAt", now.plusSeconds(600).toString())
+                .param("planEndsAt", now.plusSeconds(86400).toString());
+        var response = mvc.perform(request).andExpect(status().isBadRequest()).andReturn().getResponse();
+        assertThat(response.getContentAsString()).contains("href=\"#adjRegistrationOpensAt\"",
+                "href=\"#adjRegistrationDueAt\"", "id=\"adjReschedule\"");
+        assertThat(jdbc.queryForObject("SELECT plan_ends_at IS NULL FROM course_classes WHERE id = ?",
+                Boolean.class, classId)).isTrue();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_logs WHERE action='ADJUST_CLASS_PLAN'",
+                Integer.class)).isZero();
+        org.mockito.Mockito.verifyNoInteractions(exceptionCommand);
+
+        mvc.perform(request.param("rescheduleUnopenedRegistration", "true")).andExpect(status().is3xxRedirection());
+        assertThat(jdbc.queryForObject("""
+                SELECT registration_opens_at = ? AND registration_due_at = ? AND plan_ends_at = ?
+                FROM course_classes WHERE id = ?
+                """, Boolean.class, now.minusSeconds(300).atOffset(ZoneOffset.UTC),
+                now.plusSeconds(600).atOffset(ZoneOffset.UTC), now.plusSeconds(86400).atOffset(ZoneOffset.UTC),
+                classId)).isTrue();
+        verify(exceptionCommand).resolvePlanAdjustment(eq(new Scope(classId, null, null)), eq(72L), any());
+    }
+
+    @Test
+    void uc059Uc060At18_12At18_13At22_4At22_8At22_12PlanAdjustmentAndClosureReadiness() {
+        Instant now = activateWithExpiredRegistration();
 
         // AT18.12: Coordinator cannot edit schedule via UC-061 after due date when never opened
         assertThatThrownBy(() -> lifecycleService.configurePolicy(classId, new ClassPolicyCommand(
@@ -390,7 +440,9 @@ class ClassLifecycleIntegrationTest {
         mvc.perform(post("/classes/" + classId + "/lifecycle/plan-adjustment").session(adminSession).with(csrf())
                         .param("exceptionId", "abc")
                         .param("reason", "Test"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(org.hamcrest.Matchers.containsString("href=\"#adjExceptionId\"")));
 
         // H-06 & M-03: System auto-opening writes audit_logs with actor_id = null inside SystemAuditContext
         setAuth(coordinatorId, "gv01", UserType.LECTURER);
@@ -413,6 +465,113 @@ class ClassLifecycleIntegrationTest {
                 "SELECT COUNT(*) FROM audit_logs WHERE action = 'OPEN_REGISTRATION' AND actor_id IS NULL",
                 Integer.class);
         assertThat(sysAuditCount).isEqualTo(1);
+    }
+
+    @Test
+    void changingOnlyDurationLeavesTrace() {
+        setAuth(coordinatorId, "gv01", UserType.LECTURER);
+        lifecycleService.configurePolicy(classId, new ClassPolicyCommand(null, null, null, null,
+                null, null, null, null, Duration.ofHours(36)));
+        assertThat(jdbc.queryForObject("""
+                SELECT (details #>> '{before,resendDuration}') || '/' || (details #>> '{after,resendDuration}')
+                FROM audit_logs WHERE action = 'CONFIGURE_CLASS_POLICY'
+                """, String.class)).isEqualTo("PT48H/PT36H");
+    }
+
+    @Test
+    void scheduleRejectsImpossibleDatesAndRecordsDurationChange() throws Exception {
+        var actor = sessionFor(coordinatorId, "gv01", UserType.LECTURER);
+        String url = "/classes/" + classId + "/lifecycle/policy";
+        for (String invalid : List.of("2026-02-31T10:15", "2026-04-30T24:00", "2026-04-30T24:00:00Z")) {
+            mvc.perform(post(url).session(actor).with(csrf()).param("registrationOpensAt", invalid))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post(url).session(actor).with(csrf())
+                        .param("registrationOpensAt", "2028-02-29T10:15")
+                        .param("resendDurationHours", "36"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(jdbc.queryForObject("SELECT registration_opens_at FROM course_classes WHERE id = ?",
+                OffsetDateTime.class, classId).toInstant()).isEqualTo(Instant.parse("2028-02-29T03:15:00Z"));
+        assertThat(jdbc.queryForObject("""
+                SELECT (details #>> '{before,resendDuration}') || '/' || (details #>> '{after,resendDuration}')
+                FROM audit_logs WHERE action = 'CONFIGURE_CLASS_POLICY'
+                """, String.class)).isEqualTo("PT48H/PT36H");
+    }
+
+    @Test
+    void adjustmentOffersOnlyApplicableExceptionsAndUsesTheirScope() throws Exception {
+        var actor = sessionFor(adminId, "admin01", UserType.ADMIN);
+        var now = Instant.now();
+        when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of(
+                new ExceptionSummary(71L, new Scope(classId, 91L, null), ExceptionType.PLAN_ADJUSTMENT, "Đổi <mốc>", now),
+                new ExceptionSummary(72L, new Scope(classId, null, null), ExceptionType.PLAN_ADJUSTMENT, "Toàn lớp", now),
+                new ExceptionSummary(73L, new Scope(classId, null, null), ExceptionType.REGISTRATION_NOT_OPENED, "Chưa mở", now),
+                new ExceptionSummary(74L, new Scope(classId + 1, null, null), ExceptionType.PLAN_ADJUSTMENT, "Sai lớp", now)));
+        var url = "/classes/" + classId + "/lifecycle";
+        var html = mvc.perform(get(url).session(actor)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).doesNotContain("id=\"adjReschedule\"")
+                .containsPattern("id=\"adjRegistrationOpensAt\"[^>]*readonly")
+                .containsPattern("id=\"adjRegistrationDueAt\"[^>]*readonly");
+        assertThat(html).contains("<select id=\"adjExceptionId\"", "value=\"71\"", "value=\"72\"",
+                "Đổi &lt;mốc&gt;", "91").doesNotContain("value=\"73\"", "value=\"74\"", "name=\"projectId\"");
+        mvc.perform(post(url + "/plan-adjustment").session(actor).with(csrf())
+                        .param("exceptionId", "71").param("reason", "Không đổi lịch"))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model()
+                        .attribute("errors", org.hamcrest.Matchers.hasKey("schedule")));
+        mvc.perform(post(url + "/plan-adjustment").session(actor).with(csrf())
+                        .param("exceptionId", "71").param("planEndsAt", "2026-02-29T15:00").param("reason", "Sai ngày"))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model()
+                        .attribute("errors", org.hamcrest.Matchers.hasKey("planEndsAt")));
+        org.mockito.Mockito.verifyNoInteractions(exceptionCommand);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_logs WHERE action='ADJUST_CLASS_PLAN'",
+                Integer.class)).isZero();
+        mvc.perform(post(url + "/plan-adjustment").session(actor).with(csrf())
+                        .param("exceptionId", "71").param("planEndsAt", "2028-02-29T15:00").param("reason", "Dời lịch"))
+                .andExpect(status().is3xxRedirection());
+        verify(exceptionCommand).resolvePlanAdjustment(eq(new Scope(classId, 91L, null)), eq(71L), any());
+        assertThat(jdbc.queryForObject("SELECT details->>'projectId' FROM audit_logs WHERE action='ADJUST_CLASS_PLAN'",
+                String.class)).isEqualTo("91");
+    }
+
+    @Test
+    void unchangedBrowserTimeAndStaleExceptionCannotResolvePlan() throws Exception {
+        jdbc.update("UPDATE course_classes SET plan_ends_at = ? WHERE id = ?",
+                OffsetDateTime.parse("2028-02-29T08:00:47.123456Z"), classId);
+        var actor = sessionFor(adminId, "admin01", UserType.ADMIN);
+        String url = "/classes/" + classId + "/lifecycle";
+        when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of(
+                new ExceptionSummary(72L, new Scope(classId, null, null), ExceptionType.PLAN_ADJUSTMENT, "Mốc", Instant.now())));
+        var html = mvc.perform(get(url).session(actor)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(html).contains("2028-02-29T15:00:47.123");
+        mvc.perform(post(url + "/plan-adjustment").session(actor).with(csrf())
+                        .param("exceptionId", "72").param("planEndsAt", "2028-02-29T15:00:47.123")
+                        .param("reason", "Giữ nguyên"))
+                .andExpect(status().isBadRequest())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model()
+                        .attribute("errors", org.hamcrest.Matchers.hasKey("schedule")));
+        when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of());
+        setAuth(adminId, "admin01", UserType.ADMIN);
+        assertThatThrownBy(() -> lifecycleService.adjustPlanByException(classId, new PlanAdjustmentCommand(
+                null, Instant.parse("2028-03-01T08:00:00Z"), null, null, null, null, false, 72L, null, "Đã xử lý")))
+                .isInstanceOf(ContractException.class).extracting("code").isEqualTo(ErrorCode.INVALID_STATE);
+        org.mockito.Mockito.verifyNoInteractions(exceptionCommand);
+        assertThat(jdbc.queryForObject("SELECT plan_ends_at FROM course_classes WHERE id = ?",
+                OffsetDateTime.class, classId).toInstant()).isEqualTo(Instant.parse("2028-02-29T08:00:47.123456Z"));
+    }
+
+    @Test
+    void noChangeCannotResolveClassException() {
+        setAuth(adminId, "admin01", UserType.ADMIN);
+        when(exceptionQuery.getOpenExceptions(classId)).thenReturn(List.of(
+                new ExceptionSummary(72L, new Scope(classId, null, null), ExceptionType.PLAN_ADJUSTMENT, "Mốc", Instant.now())));
+        assertThatThrownBy(() -> lifecycleService.adjustPlanByException(classId, new PlanAdjustmentCommand(
+                null, null, null, null, null, null, false, 72L, null, "Không đổi mốc")))
+                .isInstanceOf(vn.edu.ptit.courseproject.academic.account.application.dto.FieldValidationException.class);
+        org.mockito.Mockito.verifyNoInteractions(exceptionCommand);
     }
 
     private static MockHttpSession sessionFor(Long userId, String username, UserType userType) {

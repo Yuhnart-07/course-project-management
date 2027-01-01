@@ -128,6 +128,20 @@ public class JdbcLecturerAllocationRepository implements LecturerAllocationRepos
     }
 
     @Override
+    public boolean coordinatesAnyClass(Long lecturerId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM coordinator_assignments ca
+                    JOIN class_lecturers cl ON cl.class_id = ca.class_id AND cl.lecturer_id = ca.lecturer_id
+                    JOIN accounts a ON a.user_id = ca.lecturer_id
+                    WHERE ca.lecturer_id = ? AND ca.ended_at IS NULL AND cl.is_active
+                      AND a.enabled AND NOT a.must_change_password)
+                """,
+                Boolean.class, lecturerId));
+    }
+
+    @Override
     public boolean isCurrentCoordinator(Long classId, Long lecturerId) {
         Integer count = jdbc.queryForObject(
                 """

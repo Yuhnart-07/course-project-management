@@ -30,6 +30,22 @@ public class DatabaseAccountQuery implements AccountQuery {
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.Map<Long, String> getStudentCodes(Set<Long> userIds) {
+        actorGuard.requireActiveActor();
+        return repository.findAllByIds(userIds).stream().filter(row -> row.studentCode() != null)
+                .collect(java.util.stream.Collectors.toUnmodifiableMap(ManagedAccount::userId, ManagedAccount::studentCode));
+    }
+
+    @Override
+    @Transactional
+    public java.util.Map<String, Long> resolveStudentCodes(Set<String> codes) {
+        if (actorGuard.requireActiveActor().userType() != vn.edu.ptit.courseproject.academic.contracts.dto.UserType.ADMIN)
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
+        return repository.resolveStudentCodes(codes);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public AccountSummary getAccount(Long userId) {
         Objects.requireNonNull(userId, "userId");
         actorGuard.requireActiveActorOrSystem();

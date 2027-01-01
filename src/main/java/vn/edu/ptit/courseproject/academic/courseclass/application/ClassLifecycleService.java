@@ -2,6 +2,7 @@ package vn.edu.ptit.courseproject.academic.courseclass.application;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -147,18 +148,28 @@ public class ClassLifecycleService {
     }
 
     @Transactional(readOnly = true)
-    public List<ExceptionSummary> listOpenExceptions(Long classId) {
-        requireAdminOrCoordinator(classId);
+    public List<ExceptionSummary> listPlanAdjustments(Long classId) {
+        requireAdmin();
+        return openPlanAdjustments(classId);
+    }
+
+    private List<ExceptionSummary> openPlanAdjustments(Long classId) {
         BusinessExceptionQuery query = exceptionQueryProvider.getIfAvailable();
-        return query == null ? List.of() : query.getOpenExceptions(classId);
+        if (query == null) {
+            return List.of();
+        }
+        return query.getOpenExceptions(classId).stream()
+                .filter(ex -> ex.exceptionType() == ExceptionType.PLAN_ADJUSTMENT)
+                .filter(ex -> classId.equals(ex.scope().classId()) && ex.scope().studentId() == null)
+                .toList();
     }
 
     /** UC-061, AT18.2, AT18.12, AT18.13: Cấu hình sĩ số và lịch đăng ký bởi Giảng viên phụ trách lớp. */
     @Transactional
     public void configurePolicy(Long classId, ClassPolicyCommand command) {
         requireCoordinator(classId);
-        CourseClassDetail existing = classRepository.findDetailByIdForUpdate(classId)
-                .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+        CourseClassDetail existing = lockClass(classId);
+        requireCoordinator(classId);
         if (existing.status() == ClassStatus.CLOSED) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
@@ -180,10 +191,10 @@ public class ClassLifecycleService {
 
         int targetMin = command.minMembers() != null ? command.minMembers() : existing.minMembers();
         int targetMax = command.maxMembers() != null ? command.maxMembers() : existing.maxMembers();
-        Instant opensAt = command.registrationOpensAt() != null ? command.registrationOpensAt() : existing.registrationOpensAt();
-        Instant dueAt = command.registrationDueAt() != null ? command.registrationDueAt() : existing.registrationDueAt();
-        Instant resubAt = command.resubmissionDueAt() != null ? command.resubmissionDueAt() : existing.resubmissionDueAt();
-        Instant reviewAt = command.reviewDueAt() != null ? command.reviewDueAt() : existing.reviewDueAt();
+        Instant opensAt = effectiveTime(command.registrationOpensAt(), existing.registrationOpensAt());
+        Instant dueAt = effectiveTime(command.registrationDueAt(), existing.registrationDueAt());
+        Instant resubAt = effectiveTime(command.resubmissionDueAt(), existing.resubmissionDueAt());
+        Instant reviewAt = effectiveTime(command.reviewDueAt(), existing.reviewDueAt());
         Instant planStart = existing.planStartsAt();
         Instant planEnd = existing.planEndsAt();
         Duration resendDuration = command.resendDuration() != null ? command.resendDuration() : existing.resendDuration();
@@ -215,12 +226,14 @@ public class ClassLifecycleService {
 
         String details = "{\"before\":{\"min\":" + existing.minMembers()
                 + ",\"max\":" + existing.maxMembers()
+                + ",\"resendDuration\":" + AcademicJson.quote(existing.resendDuration().toString())
                 + ",\"opensAt\":" + jsonString(existing.registrationOpensAt())
                 + ",\"dueAt\":" + jsonString(existing.registrationDueAt())
                 + ",\"resubAt\":" + jsonString(existing.resubmissionDueAt())
                 + ",\"reviewAt\":" + jsonString(existing.reviewDueAt())
                 + "},\"after\":{\"min\":" + targetMin
                 + ",\"max\":" + targetMax
+                + ",\"resendDuration\":" + AcademicJson.quote(resendDuration.toString())
                 + ",\"opensAt\":" + jsonString(opensAt)
                 + ",\"dueAt\":" + jsonString(dueAt)
                 + ",\"resubAt\":" + jsonString(resubAt)
@@ -239,8 +252,8 @@ public class ClassLifecycleService {
     @Transactional
     public ActivationResult activateClass(Long classId) {
         requireCoordinator(classId);
-        CourseClassDetail detail = classRepository.findDetailByIdForUpdate(classId)
-                .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+        CourseClassDetail detail = lockClass(classId);
+        requireCoordinator(classId);
         if (detail.status() != ClassStatus.PREPARING) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
@@ -274,20 +287,26 @@ public class ClassLifecycleService {
     @Transactional
     public OpenRegistrationResult openRegistration(Long classId) {
         requireAdminOrCoordinator(classId);
-        return openRegistrationInternal(classId);
+        CourseClassDetail detail = lockClass(classId);
+        requireAdminOrCoordinator(classId);
+        return openRegistrationInternal(detail);
     }
 
     /** H-06: Tác vụ hệ thống tự mở đăng ký khi đến hạn (actor_id = null với SystemAuditContext). */
     @Transactional
     public OpenRegistrationResult openRegistrationBySystem(Long classId) {
-        return SystemAuditContext.callAsSystem(
-                "SYSTEM_REGISTRATION_OPENING",
-                () -> openRegistrationInternal(classId));
+        return SystemAuditContext.openingTask(classId,
+                () -> openRegistrationInternal(lockClass(classId)));
     }
 
-    private OpenRegistrationResult openRegistrationInternal(Long classId) {
-        CourseClassDetail detail = classRepository.findDetailByIdForUpdate(classId)
+    // Recheck user permissions after this lock, since the current coordinator may have changed.
+    private CourseClassDetail lockClass(Long classId) {
+        return classRepository.findDetailByIdForUpdate(classId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+    }
+
+    private OpenRegistrationResult openRegistrationInternal(CourseClassDetail detail) {
+        Long classId = detail.id();
         if (detail.status() != ClassStatus.ACTIVE || detail.registrationActualOpenAt() != null) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
@@ -295,7 +314,7 @@ public class ClassLifecycleService {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
 
-        Instant now = serverTime.now();
+        Instant now = serverTime.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         if (now.isBefore(detail.registrationOpensAt()) || now.isAfter(detail.registrationDueAt())) {
             throw new ContractException(ErrorCode.DEADLINE_VIOLATION);
         }
@@ -323,16 +342,17 @@ public class ClassLifecycleService {
             return new OpenRegistrationResult(false, null, blockers, warnings);
         }
 
-        classRepository.markRegistrationOpened(classId, now, now);
         BusinessExceptionQuery exceptionQuery = exceptionQueryProvider.getIfAvailable();
-        if (exceptionQuery != null && exceptionCommand != null) {
-            boolean hasOpenNotOpenedException = exceptionQuery.getOpenExceptions(classId).stream()
-                    .anyMatch(ex -> ex.exceptionType() == ExceptionType.REGISTRATION_NOT_OPENED);
-            if (hasOpenNotOpenedException) {
-                exceptionCommand.resolveRegistrationOpeningBlock(classId, now, new Evidence(
-                        "Lớp đủ điều kiện và đã mở đăng ký thực tế.", now, "COURSE_CLASS", classId,
-                        "OPEN_BLOCKED", "OPENED"));
-            }
+        if (exceptionQuery == null || exceptionCommand == null) {
+            throw new ContractException(ErrorCode.INVALID_STATE);
+        }
+        boolean blocked = exceptionQuery.getOpenExceptions(classId).stream()
+                .anyMatch(ex -> ex.exceptionType() == ExceptionType.REGISTRATION_NOT_OPENED);
+        classRepository.markRegistrationOpened(classId, now, now);
+        if (blocked) {
+            exceptionCommand.resolveRegistrationOpeningBlock(classId, now, new Evidence(
+                    "Lớp đủ điều kiện và đã mở đăng ký thực tế.", now, "COURSE_CLASS", classId,
+                    "OPEN_BLOCKED", "OPENED"));
         }
         auditLogWriter.record(new AuditEvent(
                 "OPEN_REGISTRATION",
@@ -348,10 +368,10 @@ public class ClassLifecycleService {
     /** H-06: Ghi nhận yêu cầu ngoại lệ điều chỉnh kế hoạch (PLAN_ADJUSTMENT) qua M2 BusinessExceptionCommand. */
     @Transactional
     public ExceptionSummary recordPlanAdjustmentRequest(Long classId, @Nullable Long projectId, String reason) {
-        requireAdminOrCoordinator(classId);
-        CourseClassDetail existing = classRepository.findDetailByIdForUpdate(classId)
-                .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
-        if (existing.status() == ClassStatus.CLOSED) {
+        requireCoordinator(classId);
+        CourseClassDetail existing = lockClass(classId);
+        requireCoordinator(classId);
+        if (existing.status() != ClassStatus.ACTIVE) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
         String trimmed = reason == null ? "" : reason.trim();
@@ -363,27 +383,41 @@ public class ClassLifecycleService {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
         Instant now = serverTime.now();
+        for (ExceptionSummary pending : openPlanAdjustments(classId)) {
+            if (Objects.equals(projectId, pending.scope().projectId())) {
+                if (trimmed.equals(pending.reason())) return pending;
+                throw new FieldValidationException(Map.of("reason",
+                        "Đã có đề nghị đang chờ xử lý cho phạm vi này. Nội dung mới chưa được lưu."));
+            }
+        }
         return exceptionCommand.recordPlanAdjustment(
                 new Scope(classId, projectId, null),
                 new Evidence(trimmed, now, "COURSE_CLASS", classId, existing.status().name(), "PLAN_ADJUSTMENT_REQUESTED"));
+    }
+
+    public boolean canRescheduleUnopenedRegistration(CourseClassDetail detail) {
+        return canRescheduleUnopenedRegistration(detail, serverTime.now());
+    }
+
+    private static boolean canRescheduleUnopenedRegistration(CourseClassDetail detail, Instant now) {
+        return detail.status() == ClassStatus.ACTIVE && detail.registrationActualOpenAt() == null
+                && detail.registrationDueAt() != null && now.isAfter(detail.registrationDueAt());
     }
 
     /** UC-059, AT18.12, AT18.13, AT07.13, AT20.4: Phòng Giáo vụ điều chỉnh kế hoạch lớp theo ngoại lệ. */
     @Transactional
     public void adjustPlanByException(Long classId, PlanAdjustmentCommand command) {
         requireAdmin();
-        CourseClassDetail existing = classRepository.findDetailByIdForUpdate(classId)
-                .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+        CourseClassDetail existing = lockClass(classId);
+        requireAdmin();
         if (existing.status() == ClassStatus.CLOSED) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
-        // AT18.13: Từ chối áp dụng nhánh điều chỉnh đợt chưa mở cho lớp đã mở thực tế hoặc chưa ACTIVE
-        if (command.rescheduleUnopenedRegistration()
-                && (existing.registrationActualOpenAt() != null || existing.status() != ClassStatus.ACTIVE)) {
+        Instant now = serverTime.now();
+        boolean canReschedule = canRescheduleUnopenedRegistration(existing, now);
+        if (command.rescheduleUnopenedRegistration() && !canReschedule) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
-
-        Instant now = serverTime.now();
         Map<String, String> errors = new LinkedHashMap<>();
         String reason = command.reason() == null ? "" : command.reason().trim();
         if (reason.isEmpty()) {
@@ -392,21 +426,37 @@ public class ClassLifecycleService {
             errors.put("reason", "Lý do điều chỉnh tối đa 2.000 ký tự.");
         }
 
-        Instant planStart = command.planStartsAt() != null ? command.planStartsAt() : existing.planStartsAt();
-        Instant planEnd = command.planEndsAt() != null ? command.planEndsAt() : existing.planEndsAt();
-        Instant opensAt = existing.registrationOpensAt();
-        Instant dueAt = existing.registrationDueAt();
-        Instant resubAt = command.resubmissionDueAt() != null ? command.resubmissionDueAt() : existing.resubmissionDueAt();
-        Instant reviewAt = command.reviewDueAt() != null ? command.reviewDueAt() : existing.reviewDueAt();
+        Instant planStart = effectiveTime(command.planStartsAt(), existing.planStartsAt());
+        Instant planEnd = effectiveTime(command.planEndsAt(), existing.planEndsAt());
+        Instant opensAt = effectiveTime(command.registrationOpensAt(), existing.registrationOpensAt());
+        Instant dueAt = effectiveTime(command.registrationDueAt(), existing.registrationDueAt());
+        Instant resubAt = effectiveTime(command.resubmissionDueAt(), existing.resubmissionDueAt());
+        Instant reviewAt = effectiveTime(command.reviewDueAt(), existing.reviewDueAt());
 
-        if (command.rescheduleUnopenedRegistration()) {
-            opensAt = command.registrationOpensAt() != null ? command.registrationOpensAt() : existing.registrationOpensAt();
-            dueAt = command.registrationDueAt() != null ? command.registrationDueAt() : existing.registrationDueAt();
-            if (dueAt != null && dueAt.isBefore(now)) {
-                errors.put("registrationDueAt", "Hạn đăng ký lần đầu mới không được nằm trong quá khứ.");
+        if (!command.rescheduleUnopenedRegistration()) {
+            String message = canReschedule
+                    ? "Chọn đặt lại khung đăng ký để thay đổi mốc này."
+                    : "Lớp chưa đủ điều kiện đặt lại khung đăng ký. Vui lòng tải lại lịch.";
+            if (!Objects.equals(opensAt, existing.registrationOpensAt())) {
+                errors.put("registrationOpensAt", message);
             }
+            if (!Objects.equals(dueAt, existing.registrationDueAt())) {
+                errors.put("registrationDueAt", message);
+            }
+            if (errors.containsKey("registrationOpensAt") || errors.containsKey("registrationDueAt")) {
+                throw new FieldValidationException(errors);
+            }
+        } else if (dueAt == null || !dueAt.isAfter(now)) {
+            errors.put("registrationDueAt", "Hạn đăng ký lần đầu mới phải sau thời điểm hiện tại.");
         }
 
+        if (Objects.equals(planStart, existing.planStartsAt()) && Objects.equals(planEnd, existing.planEndsAt())
+                && Objects.equals(opensAt, existing.registrationOpensAt())
+                && Objects.equals(dueAt, existing.registrationDueAt())
+                && Objects.equals(resubAt, existing.resubmissionDueAt())
+                && Objects.equals(reviewAt, existing.reviewDueAt())) {
+            errors.put("schedule", "Cần thay đổi ít nhất một mốc thời gian trong kế hoạch.");
+        }
         errors.putAll(validatePolicyFields(
                 existing.minMembers(), existing.maxMembers(),
                 opensAt, dueAt, resubAt, reviewAt, planStart, planEnd, existing.resendDuration()));
@@ -416,6 +466,30 @@ public class ClassLifecycleService {
 
         checkMilestoneScheduleOrThrow(classId, new ProposedPlan(
                 planStart, planEnd, opensAt, dueAt, resubAt, reviewAt, List.of()));
+
+        if (existing.registrationActualOpenAt() != null
+                && (shortened(resubAt, existing.resubmissionDueAt())
+                || shortened(reviewAt, existing.reviewDueAt()) || shortened(planEnd, existing.planEndsAt()))) {
+            ProjectQuery projects = projectQueryProvider.getIfAvailable();
+            if (projects == null) {
+                throw new ContractException(ErrorCode.INVALID_STATE);
+            }
+            Instant end = projects.getClosureReadiness(classId).effectiveRegistrationEnd();
+            if (shortened(resubAt, end) || shortened(reviewAt, end) || shortened(planEnd, end)) {
+                throw new ContractException(ErrorCode.INVALID_STATE);
+            }
+        }
+        Scope scope = new Scope(classId, null, null);
+        if (command.exceptionId() != null) {
+            scope = openPlanAdjustments(classId).stream()
+                    .filter(ex -> command.exceptionId().equals(ex.exceptionId()))
+                    .map(ExceptionSummary::scope)
+                    .findFirst()
+                    .orElseThrow(() -> new ContractException(ErrorCode.INVALID_STATE));
+        }
+        if (command.projectId() != null && !command.projectId().equals(scope.projectId())) {
+            throw new ContractException(ErrorCode.INVALID_STATE);
+        }
 
         classRepository.updatePolicy(
                 classId, existing.minMembers(), existing.maxMembers(),
@@ -441,13 +515,13 @@ public class ClassLifecycleService {
                 throw new ContractException(ErrorCode.INVALID_STATE);
             }
             exceptionCommand.resolvePlanAdjustment(
-                    new Scope(classId, command.projectId(), null),
+                    scope,
                     command.exceptionId(),
                     new Evidence(reason, now, "COURSE_CLASS", classId, beforeJson, afterJson));
         }
 
         String details = "{\"exceptionId\":" + (command.exceptionId() == null ? "null" : command.exceptionId())
-                + ",\"projectId\":" + (command.projectId() == null ? "null" : command.projectId())
+                + ",\"projectId\":" + scope.projectId()
                 + ",\"rescheduleUnopenedRegistration\":" + command.rescheduleUnopenedRegistration()
                 + ",\"before\":" + beforeJson
                 + ",\"after\":" + afterJson + "}";
@@ -465,8 +539,8 @@ public class ClassLifecycleService {
     @Transactional
     public void closeClass(Long classId) {
         requireAdmin();
-        CourseClassDetail detail = classRepository.findDetailByIdForUpdate(classId)
-                .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
+        CourseClassDetail detail = lockClass(classId);
+        requireAdmin();
         if (detail.status() != ClassStatus.ACTIVE) {
             throw new ContractException(ErrorCode.INVALID_STATE);
         }
@@ -483,7 +557,7 @@ public class ClassLifecycleService {
         List<String> blockers = new ArrayList<>();
         // AT22.12: Phải có mốc mở đăng ký thực tế mới được kết thúc lớp
         if (detail.registrationActualOpenAt() == null) {
-            blockers.add("Lớp chưa từng mở đăng ký thực tế nên không thể kết thúc.");
+            throw new LifecycleBlockException(List.of("Lớp chưa từng mở đăng ký thực tế nên không thể kết thúc."));
         }
 
         ClosureReadiness readiness = projectQuery.getClosureReadiness(classId);
@@ -613,10 +687,14 @@ public class ClassLifecycleService {
         }
     }
 
+    private static boolean shortened(@Nullable Instant proposed, @Nullable Instant original) {
+        return proposed != null && original != null && proposed.isBefore(original);
+    }
+
     private void checkMilestoneScheduleOrThrow(Long classId, ProposedPlan proposedPlan) {
         MilestoneQuery milestoneQuery = milestoneQueryProvider.getIfAvailable();
         if (milestoneQuery == null) {
-            return;
+            throw new ContractException(ErrorCode.INVALID_STATE);
         }
         ScheduleCheck check = milestoneQuery.checkScheduleConsistency(classId, proposedPlan);
         if (!check.valid()) {
@@ -679,6 +757,14 @@ public class ClassLifecycleService {
 
     private AccountRecord requireActiveAccount() {
         return actorGuard.requireActiveActor();
+    }
+
+    // Browser inputs preserve milliseconds, while PostgreSQL stores microseconds.
+    private static @Nullable Instant effectiveTime(@Nullable Instant proposed, @Nullable Instant current) {
+        if (proposed == null || (current != null && proposed.equals(current.truncatedTo(ChronoUnit.MILLIS)))) {
+            return current;
+        }
+        return proposed.truncatedTo(ChronoUnit.MICROS);
     }
 
     private static String jsonString(@Nullable Instant instant) {

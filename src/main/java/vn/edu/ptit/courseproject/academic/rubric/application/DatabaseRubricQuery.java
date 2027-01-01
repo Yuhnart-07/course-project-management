@@ -25,11 +25,14 @@ public class DatabaseRubricQuery implements RubricQuery {
     private final RubricRepository rubricRepository;
     private final CourseClassRepository classRepository;
     private final AcademicActorGuard actorGuard;
+    private final org.springframework.beans.factory.ObjectProvider<vn.edu.ptit.courseproject.registration.contracts.query.ProjectQuery> projects;
 
     public DatabaseRubricQuery(
             RubricRepository rubricRepository,
             CourseClassRepository classRepository,
-            AcademicActorGuard actorGuard) {
+            AcademicActorGuard actorGuard,
+            org.springframework.beans.factory.ObjectProvider<vn.edu.ptit.courseproject.registration.contracts.query.ProjectQuery> projects) {
+        this.projects = projects;
         this.rubricRepository = Objects.requireNonNull(rubricRepository, "rubricRepository");
         this.classRepository = Objects.requireNonNull(classRepository, "classRepository");
         this.actorGuard = Objects.requireNonNull(actorGuard, "actorGuard");
@@ -39,7 +42,7 @@ public class DatabaseRubricQuery implements RubricQuery {
     @Transactional(readOnly = true)
     public Rubric getRubric(Long classId) {
         Objects.requireNonNull(classId, "classId");
-        actorGuard.requireClassScope(classId);
+        actorGuard.requireRubricScope(classId);
         CourseClassDetail detail = classRepository.findDetailById(classId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
         List<RubricCriterionRecord> records = rubricRepository.findByClassId(classId);
@@ -53,7 +56,7 @@ public class DatabaseRubricQuery implements RubricQuery {
     @Transactional(readOnly = true)
     public Rubric getLockedRubric(Long classId) {
         Objects.requireNonNull(classId, "classId");
-        actorGuard.requireClassScope(classId);
+        actorGuard.requireRubricScope(classId);
         CourseClassDetail detail = classRepository.findDetailById(classId)
                 .orElseThrow(() -> new ContractException(ErrorCode.RESOURCE_NOT_FOUND));
         List<RubricCriterionRecord> records = rubricRepository.findByClassId(classId);
@@ -64,5 +67,21 @@ public class DatabaseRubricQuery implements RubricQuery {
                 classId,
                 records.stream().map(RubricCriterionRecord::toContract).toList(),
                 detail.rubricLockedAt());
+    }
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<Long, vn.edu.ptit.courseproject.academic.contracts.dto.CriterionCode> getPublishedCriterionCodes(Long classId, Long projectId) {
+        var actor = actorGuard.requireActiveActor();
+        var project = projects.getObject().getProject(projectId);
+        if (actor.userType() != vn.edu.ptit.courseproject.academic.contracts.dto.UserType.LECTURER
+                || !actor.userId().equals(project.supervisorId()) || !classId.equals(project.classId())
+                || project.status() != vn.edu.ptit.courseproject.registration.contracts.dto.ProjectStatus.COMPLETED) {
+            throw new ContractException(ErrorCode.ACCESS_DENIED);
+        }
+        var records = rubricRepository.findByClassId(classId);
+        if (classRepository.findDetailById(classId).orElseThrow().rubricLockedAt() == null
+                || !RubricPolicy.isCompleteAndValid(records)) throw new ContractException(ErrorCode.INVALID_STATE);
+        return records.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(
+                RubricCriterionRecord::id, RubricCriterionRecord::code));
     }
 }

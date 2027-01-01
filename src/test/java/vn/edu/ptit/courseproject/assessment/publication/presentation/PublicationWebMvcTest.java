@@ -32,6 +32,22 @@ class PublicationWebMvcTest extends PublicationTestSupport {
     @Autowired
     private MockMvc mvc;
 
+    @Test
+    void rendersWarningsAndMemberCountAfterReturnAndRefinalization() throws Exception {
+        as(ADMIN_ID);
+        publicationService.returnGradeSheet(PROJECT_A_ID, finalizationA1Id, projectAVersion, sheetAVersion,
+                "Kiểm tra điểm", "detail-return");
+        as(ADVISOR_ID);
+        gradingService.finalizeGradeSheet(PROJECT_A_ID, ASSIGNMENT_A_ID, projectVersion(PROJECT_A_ID),
+                sheetVersion(PROJECT_A_ID), "detail-refinalize");
+        as(ADMIN_ID);
+        mvc.perform(get("/projects/{pid}/publication", PROJECT_A_ID)
+                        .with(securityContext(TestSessions.forUser(ADMIN_ID))))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lịch sử bàn giao chấm hoặc trả lại bảng điểm")))
+                .andExpect(content().string(containsString("Công bố toàn bộ 2 sinh viên thuộc lần chốt #2")));
+    }
+
     @BeforeEach
     void clearBeforeMvc() {
         SecurityContextHolder.clearContext();

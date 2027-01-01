@@ -9,18 +9,16 @@
   <th:block th:if="${rubric.isLocked()}">
     <th:block th:replace="~{fragments/ui/alert :: render('information','Trọng số đánh giá đã được khóa khi lớp mở đăng ký chính thức và chỉ hiển thị ở chế độ đọc.',~{})}"></th:block>
   </th:block>
-  <th:block th:if="${errors.containsKey('weights')}">
-    <th:block th:replace="~{fragments/ui/alert :: render('danger',${errors.get('weights')},~{})}"></th:block>
-  </th:block>
+  <th:block th:replace="~{fragments/form/error-summary :: render(${summaryErrors})}"></th:block>
 
   <section class="card stack pad">
-    <h2 class="h3">Danh sách 3 tiêu chí bắt buộc</h2>
+    <h2>Danh sách 3 tiêu chí bắt buộc</h2>
     <th:block th:if="${rubric.criteria.empty}">
       <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa cấu hình bộ tiêu chí','Giảng viên phụ trách lớp cần thiết lập đủ 3 trọng số (Tiến độ, Sản phẩm, Báo cáo) có tổng 100% trước khi đưa lớp vào hoạt động.',~{})}"></th:block>
     </th:block>
     <th:block th:unless="${rubric.criteria.empty}">
       <div class="scroll">
-        <table class="tbl">
+        <table>
           <thead>
             <tr>
               <th scope="col">Mã tiêu chí</th>
@@ -46,7 +44,7 @@
   </section>
 
   <section class="card stack pad" th:if="${rubric.editable}">
-    <h2 class="h3">Cập nhật trọng số (tổng phải bằng 100%)</h2>
+    <h2>Cập nhật trọng số (tổng phải bằng 100%)</h2>
     <form class="stack" method="post" th:action="@{${'/classes/' + rubric.courseClass.id + '/rubric'}}">
       <div class="field">
         <label for="progressWeight">Tiến độ (PROGRESS) %</label>

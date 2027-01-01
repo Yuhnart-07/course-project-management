@@ -120,6 +120,8 @@ public class MilestoneTestSupport {
     @Bean
     AccountQuery testAccountQuery(JdbcTemplate jdbc) {
         return new AccountQuery() {
+            @Override public java.util.Map<Long,String> getStudentCodes(java.util.Set<Long> ids) { return java.util.Map.of(); }
+            @Override public java.util.Map<String,Long> resolveStudentCodes(java.util.Set<String> codes) { return java.util.Map.of(); }
             @Override
             public AccountSummary getAccount(Long userId) {
                 List<AccountSummary> rows = jdbc.query("""
@@ -196,6 +198,9 @@ public class MilestoneTestSupport {
     ClassQuery testClassQuery(JdbcTemplate jdbc, CurrentUser currentUser,
                               AccountQuery accounts, LecturerQuery lecturers) {
         return new ClassQuery() {
+            @Override public java.util.List<Long> listAdminClassIds() {
+                return jdbc.queryForList("select id from course_classes order by code",Long.class);
+            }
             private void requireClassView(Long classId) {
                 Long actor = currentUser.requireUserId();
                 AccountSummary acc = accounts.getAccount(actor);
@@ -278,6 +283,9 @@ public class MilestoneTestSupport {
             }
 
             @Override
+            public boolean isRegistrationOpeningTask(Long classId) { return false; }
+
+            @Override
             public ClassState getClassState(Long classId) {
                 requireClassView(classId);
                 return jdbc.queryForObject("""
@@ -357,10 +365,73 @@ public class MilestoneTestSupport {
     }
 
     @Bean
+    vn.edu.ptit.courseproject.registration.contracts.command.ProjectLockCommand testProjectLocks(JdbcTemplate jdbc) {
+        return new vn.edu.ptit.courseproject.registration.contracts.command.ProjectLockCommand() {
+            /** Khóa một hồ sơ đồ án ({@code projects FOR UPDATE}) trước khi khóa mốc nộp hoặc bảng điểm. */
+            public void lockProject(Long projectId) {
+                jdbc.query("select id from projects where id = ? for update", rs -> { }, projectId);
+            }
+
+            /** Khóa toàn bộ hồ sơ chưa giải tán của lớp theo thứ tự ID tăng dần (dùng khi gia hạn chung toàn lớp). */
+            public void lockClassProjects(Long classId) {
+                jdbc.query("""
+                        select p.id
+                        from projects p
+                        join student_groups g on g.id = p.group_id
+                        where g.class_id = ? and g.dissolved_at is null
+                        order by p.id asc
+                        for update of p
+                        """, rs -> { }, classId);
+            }
+        };
+    }
+
+    @Bean
     ProjectQuery testProjectQuery(JdbcTemplate jdbc, CurrentUser currentUser,
                                   AccountQuery accounts, LecturerQuery lecturers,
                                   GroupQuery groups, AssignmentQuery assignments) {
         return new ProjectQuery() {
+            @Override public List<vn.edu.ptit.courseproject.registration.contracts.dto.AssessmentProject> getAssessmentProjects(Long classId) {
+                long actor=currentUser.requireUserId();
+                boolean monitor=accounts.getAccount(actor).userType()==vn.edu.ptit.courseproject.academic.contracts.dto.UserType.ADMIN
+                        || lecturers.isCurrentCoordinator(classId,actor);
+                return jdbc.query("""
+                select p.id project_id, g.name group_name, p.status, sa.id assignment_id,
+                       exists(select 1 from supervisor_assignments prev where prev.project_id=p.id) ever_assigned
+                from projects p
+                join student_groups g on g.id = p.group_id
+                left join lateral (
+                    select a.id, a.lecturer_id
+                    from supervisor_assignments a
+                    where a.project_id = p.id
+                      and (
+                          (p.status in ('COMPLETED', 'NOT_COMPLETED') and a.ended_at is not null
+                           and not exists (select 1 from supervisor_assignments cur where cur.project_id = p.id and cur.ended_at is null))
+                          or (p.status not in ('COMPLETED', 'NOT_COMPLETED') and a.ended_at is null)
+                      )
+                    order by a.ended_at desc nulls first, a.started_at desc, a.id desc
+                    limit 1
+                ) sa on true
+                where g.class_id = ? and g.dissolved_at is null
+                and (? or sa.lecturer_id=?)
+                order by g.name, p.id
+                """, (rs,i) -> new vn.edu.ptit.courseproject.registration.contracts.dto.AssessmentProject(
+                        rs.getLong(1),rs.getString(2),ProjectStatus.valueOf(rs.getString(3)),
+                        rs.getObject(4,Long.class),rs.getBoolean(5)),classId,monitor,actor);
+            }
+
+            @Override public List<vn.edu.ptit.courseproject.registration.contracts.dto.StudentSummary> getAssessmentStudents(Long classId, java.util.Set<Long> ids) {
+                return new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc).query("""
+                        select distinct m.student_id, sp.student_code, u.full_name, cs.in_scope
+                        from projects p join student_groups g on g.id=p.group_id
+                        join group_members m on m.group_id=g.id and m.ended_at is null
+                        join class_students cs on cs.class_id=g.class_id and cs.student_id=m.student_id
+                        join student_profiles sp on sp.user_id=m.student_id join users u on u.id=m.student_id
+                        where g.class_id=:classId and g.dissolved_at is null and p.id in (:ids)
+                        """, java.util.Map.of("classId",classId,"ids",ids),
+                        (rs,i)->new vn.edu.ptit.courseproject.registration.contracts.dto.StudentSummary(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getBoolean(4)));
+            }
+
             @Override
             public ProjectContext getProject(Long projectId) {
                 List<ProjectContext> rows = jdbc.query("""
@@ -473,6 +544,9 @@ public class MilestoneTestSupport {
     @Bean
     AssignmentQuery testAssignmentQuery(JdbcTemplate jdbc) {
         return new AssignmentQuery() {
+            @Override public java.util.List<vn.edu.ptit.courseproject.registration.contracts.dto.AssignmentOption> getVisibleAssignments(Long classId) {
+                return java.util.List.of();
+            }
             @Override
             public Optional<Assignment> getCurrentAssignment(Long projectId) {
                 return jdbc.query("""

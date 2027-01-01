@@ -25,7 +25,7 @@
 
       <div class="stack" th:if="${!entry.diffsFromPrevious.empty}">
         <h3>Đối chiếu thay đổi so với lần chốt trước</h3>
-        <div class="table-wrap" tabindex="0">
+        <div class="scroll" tabindex="0">
           <table class="table">
             <thead>
               <tr>
@@ -49,7 +49,7 @@
         </div>
       </div>
 
-      <div class="table-wrap" tabindex="0" th:if="${!entry.rows.empty}">
+      <div class="scroll" tabindex="0" th:if="${!entry.rows.empty}">
         <table class="table">
           <thead>
             <tr>

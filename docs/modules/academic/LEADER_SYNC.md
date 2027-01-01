@@ -51,7 +51,7 @@
 ### Chặng 1 · `AuditLogWriter` + Xác thực người dùng (`UC-001`..`UC-004`)
 - **Mã nguồn đã hoàn thiện**:
   - `academic/audit/`: `DatabaseAuditLogWriter` + `JdbcAuditLogRepository` ghi `audit_logs` (lấy `actor_id` từ `CurrentUser`, `occurred_at` từ `ServerTime`, hỗ trợ sự kiện hệ thống `actor_id = null`, lỗi ghi rollback cả giao dịch).
-  - `academic/authentication/`: `AcademicPrincipal` (`implements AuthenticatedUser`), `PasswordPolicy` (10–72 byte UTF-8), `JdbcAuthAccountRepository` (`FOR UPDATE OF a`), `AuthenticationService`, `AuthenticationController` (`GET/POST /login`, `GET/POST /change-password`, `GET /profile`, `POST /logout`).
+  - `academic/authentication/`: `AcademicPrincipal` (`implements AuthenticatedUser`), `PasswordPolicy` (10–15 ký tự, ít nhất 1 chữ số, tối đa 72 byte UTF-8), `JdbcAuthAccountRepository` (`FOR UPDATE OF a`), `AuthenticationService`, `AuthenticationController` (`GET /`, `GET/POST /login`, `GET/POST /change-password`, `GET /profile`, `POST /logout`).
   - Templates UI01: cập nhật `login.html`, tạo mới `change-password.html` và `profile.html` dùng lại layout/fragment `UI_COMPONENTS.md`, có CSRF và escape dữ liệu.
 - **Kiểm thử đã chạy và đạt**:
   - `.\mvnw.cmd -B -ntp "-Dtest=PasswordPolicyTest,AuditLogWriterIntegrationTest,AuthenticationIntegrationTest,ContractSurfaceTest,ProviderSelectionTest,WebSecurityTest,LayoutRenderingTest,UiResourceTest,SemesterExampleTest" test` → **64/64 đạt** (0 lỗi, 0 bỏ qua).
@@ -61,7 +61,7 @@
 
 ### Chặng 2 · Tài khoản (`UC-005`, `UC-006`, `AccountQuery`), Danh mục & Lớp (`UC-007`..`UC-009`), Giảng viên & Điều phối (`UC-011`, `UC-057`, `LecturerQuery`)
 - **Mã nguồn đã hoàn thiện**:
-  - `academic/account/`: CRUD + khóa/mở khóa tài khoản (tách đúng 3 bảng `users`/`accounts`/`student_profiles`, khóa vô hiệu hóa phiên ngay qua `credentials_version`, chặn tự khóa), cấp lại mật khẩu tạm 16 ký tự ASCII (BCrypt, `must_change_password = true`, flash hiển thị 1 lần, không ghi bản rõ vào `audit_logs`), triển khai `DatabaseAccountQuery implements AccountQuery`.
+  - `academic/account/`: CRUD + khóa/mở khóa tài khoản (tách đúng 3 bảng `users`/`accounts`/`student_profiles`, khóa vô hiệu hóa phiên ngay qua `credentials_version`, chặn tự khóa), cấp lại mật khẩu tạm 12 ký tự ASCII (BCrypt, `must_change_password = true`, flash hiển thị 1 lần, không ghi bản rõ vào `audit_logs`), triển khai `DatabaseAccountQuery implements AccountQuery`.
   - `academic/semester/`, `academic/course/`, `academic/courseclass/`: quản lý học kỳ (`starts_on < ends_on`), môn học (bật/ngừng sử dụng thay cho xóa cứng), lớp học phần (khởi tạo `PREPARING`, chặn mọi thao tác ghi khi `CLOSED` theo `BR21`/`BR25`), phân trang 20 dòng/trang.
   - `academic/lecturer/`: phân bổ/ngừng tham gia GV trong lớp (`class_lecturers`, định mức 10), chỉ định/thay GV phụ trách trong cùng 1 giao dịch (`coordinator_assignments`, tối đa 1 người hiện hành theo `AT18.1`, bảo toàn `supervisor_assignments` theo `AT18.3`/`BR22`), màn hình điều phối `UC-057` tích hợp `AssignmentQuery.getCapacitySummary(classId)` qua `ObjectProvider<AssignmentQuery>`, triển khai `DatabaseLecturerQuery implements LecturerQuery`.
 - **Kiểm thử đã chạy và đạt**:

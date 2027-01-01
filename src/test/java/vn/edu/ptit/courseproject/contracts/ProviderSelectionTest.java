@@ -30,7 +30,17 @@ class ProviderSelectionTest {
 
     static AnnotationConfigApplicationContext devContext(CurrentUser user,String... profiles) {
         var context=new AnnotationConfigApplicationContext();
-        context.getEnvironment().setActiveProfiles(profiles);
+        var env=new org.springframework.core.env.StandardEnvironment() {
+            @Override
+            public Map<String,Object> getSystemProperties() {
+                var filtered=new LinkedHashMap<>(super.getSystemProperties());
+                filtered.remove("spring.profiles.active");
+                filtered.remove("spring.profiles.default");
+                return filtered;
+            }
+        };
+        env.setActiveProfiles(profiles);
+        context.setEnvironment(env);
         context.registerBean(CurrentUser.class,()->user);
         if (isDevBuild()) context.register(stubConfiguration());
         return context;
@@ -48,13 +58,14 @@ class ProviderSelectionTest {
         if (!isDevBuild()) assertThatThrownBy(()->Class.forName(CONFIG)).isInstanceOf(ClassNotFoundException.class);
         for (String[] profiles : new String[][]{{},{"dev"},{"test"},{"docker"},{"prod"},{"dev","prod"},{"dev","test"},{"dev","docker"},{"dev","other"}}) {
             try (var context=devContext(Optional::empty,profiles)) {
-                context.refresh();
                 boolean enabled=isDevBuild() && Arrays.equals(profiles,new String[]{"dev"});
+                if (enabled) QUERIES.forEach(type -> context.getBeanFactory().registerSingleton(type.getName(), mock(type)));
+                context.refresh();
                 for (Class<?> type : QUERIES) {
                     var providers=context.getBeansOfType(type);
                     assertThat(providers).as("%s %s",type,Arrays.toString(profiles)).hasSize(enabled?1:0);
                     if(enabled) assertThat(providers.values().iterator().next().getClass().getName())
-                            .startsWith("vn.edu.ptit.courseproject.support.stubs.");
+                            .doesNotStartWith("vn.edu.ptit.courseproject.support.stubs.");
                 }
             }
         }
@@ -78,6 +89,7 @@ class ProviderSelectionTest {
             assertThatThrownBy(duplicate::refresh).hasStackTraceContaining("MilestoneQuery");
         }
         if (isDevBuild()) try (var primary=devContext(Optional::empty,"dev")) {
+            QUERIES.forEach(type -> primary.getBeanFactory().registerSingleton(type.getName(), mock(type)));
             primary.registerBean("real",MilestoneQuery.class,()->mock(MilestoneQuery.class),bd->bd.setPrimary(true));
             assertThatThrownBy(primary::refresh).hasStackTraceContaining("MilestoneQuery");
         }

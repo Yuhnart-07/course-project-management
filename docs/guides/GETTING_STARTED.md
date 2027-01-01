@@ -38,7 +38,7 @@ Copy-Item .env.example .env
 - `POSTGRES_PASSWORD`: chuỗi ngẫu nhiên riêng trên máy bạn (gợi ý 48–64 ký tự hex).
 - `SUBMISSION_STORAGE_ROOT`: đường dẫn tuyệt đối **nằm ngoài** thư mục mã nguồn và web công khai, trên phân vùng hỗ trợ hard-link (NTFS trên Windows), dùng dấu gạch chéo xuôi, ví dụ `D:/cpm-private/submission_storage`.
 - `DEMO_SEED=false` (chỉ bật `true` khi cần nạp bộ mẫu CPM01 lần đầu, sau đó tắt về `false`).
-- Khi cần nạp CPM01, bổ sung `SEED_REFERENCE_TIME=2026-12-29T10:00:00+07:00` và `SEED_ACCOUNT_PASSWORD` dài `10–72 byte UTF-8` (không đưa mật khẩu vào log hay Git).
+- Khi cần nạp CPM01, bổ sung `SEED_REFERENCE_TIME=2026-12-29T10:00:00+07:00` và `SEED_ACCOUNT_PASSWORD` dùng cho bộ nạp mẫu `CPM01` (`10–72 byte UTF-8`, gợi ý `10–15 ký tự có chữ số` để đồng nhất với quy tắc đổi mật khẩu mới; không đưa mật khẩu vào log hay Git).
 
 ## 3. Chạy nhanh theo hai chế độ
 
@@ -73,7 +73,7 @@ docker compose up --build -d --wait
 
 - Danh mục 6 lớp (`L01`–`L06`), 25 nhóm, 25 hồ sơ, 40 đề tài và 26 tệp mẫu xem tại [SEED_DATA.md](../database/SEED_DATA.md).
 - Tài khoản mẫu trong CPM01 gồm `admin01`–`admin02`, `gv01`–`gv10`, `sv01`–`sv90` (`sv09` yêu cầu đổi mật khẩu tạm, `sv10` bị khóa). Mật khẩu khởi tạo lấy từ `SEED_ACCOUNT_PASSWORD` trên máy của bạn và lưu bằng BCrypt.
-- **Trạng thái khả dụng ở mốc M3**: Nền tảng cung cấp hạ tầng Spring Security, 16 migration Flyway, kho tệp, Base UI 1.0, mẫu hiển thị BM01, ví dụ xuyên tầng BM02.2 và 9 stub cho phát triển độc lập. **Chưa có đăng nhập thật UI01** (thuộc module Academic của Nhi ở giai đoạn nghiệp vụ M4), nên khách truy cập `/` hoặc `/login` nhận `403` theo thiết kế; các tài nguyên công khai (`/css/app.css`, `/images/brand/logo.svg`, font Inter, icon) trả `200`. Để xem đầy đủ 6 mẫu màn hình giao diện, chạy:
+- **Trạng thái khả dụng sau tích hợp 3 module (M4)**: Ứng dụng đã tích hợp đầy đủ **70/70 UC** và **UI01–UI11** (97 template Thymeleaf). Mở `http://127.0.0.1:8080/` tự động chuyển hướng tới `/login` (hoặc `/change-password` với tài khoản mật khẩu tạm như `sv09`, `/dashboard` khi đã đăng nhập). Để xem độc lập 6 mẫu màn hình Base UI 1.0 không cần PostgreSQL, chạy:
   ```powershell
   npm run preview:ui
   ```
@@ -89,10 +89,16 @@ Chạy sau khi đã chạy `npm run build:css` và có Docker Desktop hoạt đ�
 | **Nguyễn Đức Vinh** | Registration (`registration`) | `.\mvnw.cmd -B -ntp "-Dtest=DatabaseStartupTest,ContractSurfaceTest,RegistrationConsumerTest" test` |
 | **Trần Huy** | Assessment (`assessment`) | `.\mvnw.cmd -B -ntp "-Dtest=DatabaseStartupTest,ContractSurfaceTest,AssessmentConsumerTest" test` |
 
-Để kiểm tra thêm với 9 stub của build `dev`:
+Để kiểm tra chế độ build `dev` (xác nhận duy nhất 1 provider thật cho mỗi hợp đồng và chạy tích hợp 3 module):
 
 ```powershell
-.\mvnw.cmd -B -ntp -Pdev "-Dtest=ProviderSelectionTest,AcademicConsumerTest,RegistrationConsumerTest,AssessmentConsumerTest" test
+.\mvnw.cmd -B -ntp -Pdev "-Duser.timezone=Asia/Ho_Chi_Minh" "-Dspring.profiles.active=dev" "-Dtest=ContractSurfaceTest,ProviderSelectionTest,ThreeModuleContextTest" test
+```
+
+Để chạy toàn bộ kiểm thử tích hợp và đóng gói bản chuẩn (`prod`):
+
+```powershell
+.\mvnw.cmd -B -ntp "-Duser.timezone=Asia/Ho_Chi_Minh" verify
 ```
 
 Kiểm tra các ví dụ mẫu và trình duyệt Chrome:

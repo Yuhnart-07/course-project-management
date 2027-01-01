@@ -1,5 +1,9 @@
 package vn.edu.ptit.courseproject.registration.contracts.query;
 
+import java.util.List;
+import java.util.Set;
+import vn.edu.ptit.courseproject.registration.contracts.dto.AssessmentProject;
+import vn.edu.ptit.courseproject.registration.contracts.dto.StudentSummary;
 import org.jspecify.annotations.NullMarked;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ClosureReadiness;
 import vn.edu.ptit.courseproject.registration.contracts.dto.HistoryItem;
@@ -12,6 +16,9 @@ import vn.edu.ptit.courseproject.shared.pagination.ReportFilter;
 /** Lấy ngữ cảnh từ máy chủ và lọc theo quyền trước khi trả dữ liệu. */
 @NullMarked
 public interface ProjectQuery {
+    List<AssessmentProject> getAssessmentProjects(Long classId);
+    List<StudentSummary> getAssessmentStudents(Long classId, Set<Long> projectIds);
+
 
     /** Đọc hồ sơ theo quyền. Các lệnh đánh giá so lại version và phân công. */
     ProjectContext getProject(Long projectId);

@@ -9,6 +9,7 @@ import vn.edu.ptit.courseproject.academic.contracts.dto.RegistrationPolicy;
 /** Lấy ngữ cảnh từ máy chủ và lọc theo quyền trước khi trả dữ liệu. */
 @NullMarked
 public interface ClassQuery {
+    java.util.List<Long> listAdminClassIds();
 
     /** Đọc lớp theo tư cách và phạm vi. */
     ClassInfo getClassInfo(Long classId);
@@ -21,4 +22,6 @@ public interface ClassQuery {
 
     /** Đọc lại dưới khóa trước thao tác ghi. Sau kết thúc chỉ tra cứu theo quyền. */
     ClassState getClassState(Long classId);
+
+    boolean isRegistrationOpeningTask(Long classId);
 }

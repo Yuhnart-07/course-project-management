@@ -13,6 +13,26 @@ import org.jspecify.annotations.NullMarked;
 public final class SystemAuditContext {
     private static final ThreadLocal<String> SYSTEM_CONTEXT = new ThreadLocal<>();
 
+    private static final ThreadLocal<Long> OPENING_CLASS = new ThreadLocal<>();
+
+    public static boolean opening(Long classId) {
+        return classId != null && classId.equals(OPENING_CLASS.get())
+                && current().filter("SYSTEM_REGISTRATION_OPENING"::equals).isPresent()
+                && org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()
+                && !org.springframework.transaction.support.TransactionSynchronizationManager.isCurrentTransactionReadOnly();
+    }
+
+    public static <T> T openingTask(Long classId, Supplier<T> action) {
+        Long previous = OPENING_CLASS.get();
+        OPENING_CLASS.set(Objects.requireNonNull(classId));
+        try {
+            return callAsSystem("SYSTEM_REGISTRATION_OPENING", action);
+        } finally {
+            if (previous == null) OPENING_CLASS.remove();
+            else OPENING_CLASS.set(previous);
+        }
+    }
+
     private SystemAuditContext() {
     }
 

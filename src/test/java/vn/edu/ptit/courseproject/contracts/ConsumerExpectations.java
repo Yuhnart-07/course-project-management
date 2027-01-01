@@ -46,14 +46,7 @@ final class ConsumerExpectations {
         checks.accept(new Scenario(new Queries() {
             @Override public <Q> Q get(Class<Q> type) { return fixtures.get(type); }
         },actor));
-        if (ProviderSelectionTest.isDevBuild()) {
-            try (var context=ProviderSelectionTest.devContext(()->Optional.ofNullable(actor.get()),"dev")) {
-                context.refresh();
-                checks.accept(new Scenario(new Queries() {
-                    @Override public <Q> Q get(Class<Q> type) { return context.getBean(type); }
-                },actor));
-            }
-        }
+        // Real providers require a database and a signed-in user (ThreeModuleContextTest).
     }
 
     static void academic(Scenario s) {

@@ -107,6 +107,19 @@ public class JdbcCourseClassRepository implements CourseClassRepository {
     }
 
     @Override
+    public List<CourseClassSummary> findSummariesByIds(List<Long> ids) {
+        if (ids.isEmpty()) return List.of();
+        return jdbc.query(BASE_SELECT + " WHERE cc.id = ANY (?) ORDER BY cc.id DESC",
+                ps -> ps.setArray(1, ps.getConnection().createArrayOf("int8", ids.toArray())),
+                JdbcCourseClassRepository::mapRow);
+    }
+
+    @Override
+    public List<CourseClassSummary> findAllSummaries() {
+        return jdbc.query(BASE_SELECT + " ORDER BY cc.id DESC", JdbcCourseClassRepository::mapRow);
+    }
+
+    @Override
     public List<CourseClassSummary> findAllActiveOrPreparing() {
         return jdbc.query(
                 BASE_SELECT + " WHERE cc.status IN ('PREPARING', 'ACTIVE') ORDER BY cc.id DESC",
@@ -138,7 +151,10 @@ public class JdbcCourseClassRepository implements CourseClassRepository {
     @Override
     public List<CourseClassSummary> findByCoordinatorId(Long coordinatorId) {
         return jdbc.query(
-                BASE_SELECT + " WHERE ca.lecturer_id = ? ORDER BY cc.id DESC",
+                BASE_SELECT + """
+                        JOIN class_lecturers cl ON cl.class_id = cc.id AND cl.lecturer_id = ca.lecturer_id
+                        WHERE ca.lecturer_id = ? AND cl.is_active ORDER BY cc.id DESC
+                        """,
                 JdbcCourseClassRepository::mapRow,
                 coordinatorId);
     }
@@ -215,20 +231,22 @@ public class JdbcCourseClassRepository implements CourseClassRepository {
     }
 
     @Override
-    public Long insert(String code, Long courseId, Long semesterId, Instant now) {
+    public Long insert(String code, Long courseId, Long semesterId, Instant planStart, Instant planEnd, Instant now) {
         OffsetDateTime ts = OffsetDateTime.ofInstant(now, ZoneOffset.UTC);
         Long id = jdbc.queryForObject(
                 """
                 INSERT INTO course_classes(
                     course_id, semester_id, code, min_members, max_members,
-                    status, resend_duration, created_at, updated_at
-                ) VALUES (?, ?, ?, 2, 3, 'PREPARING', interval '48 hours', ?, ?)
+                    status, resend_duration, plan_starts_at, plan_ends_at, created_at, updated_at
+                ) VALUES (?, ?, ?, 2, 3, 'PREPARING', interval '48 hours', ?, ?, ?, ?)
                 RETURNING id
                 """,
                 Long.class,
                 courseId,
                 semesterId,
                 code,
+                planStart.atOffset(ZoneOffset.UTC),
+                planEnd.atOffset(ZoneOffset.UTC),
                 ts,
                 ts);
         if (id == null) {

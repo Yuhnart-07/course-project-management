@@ -44,8 +44,8 @@ class LoginTemplateTest {
     }
 
     @Test
-    void loginRemainsClosedToGuests() throws Exception {
-        mvc.perform(get("/login")).andExpect(status().isForbidden());
+    void guestGetReachesRoutingWithoutDatabaseAndPostRequiresCsrf() throws Exception {
+        mvc.perform(get("/login")).andExpect(status().isNotFound());
         mvc.perform(post("/login")).andExpect(status().isForbidden());
     }
 

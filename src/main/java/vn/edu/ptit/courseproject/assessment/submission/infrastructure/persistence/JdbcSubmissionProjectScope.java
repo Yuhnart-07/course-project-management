@@ -1,10 +1,9 @@
 package vn.edu.ptit.courseproject.assessment.submission.infrastructure.persistence;
 
 import java.util.List;
+import vn.edu.ptit.courseproject.registration.contracts.query.ProjectQuery;
 import org.springframework.jdbc.core.JdbcTemplate;
 import vn.edu.ptit.courseproject.academic.contracts.dto.AccountSummary;
-import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
-import vn.edu.ptit.courseproject.academic.contracts.query.LecturerQuery;
 import vn.edu.ptit.courseproject.assessment.submission.application.SubmissionProjectScope;
 import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectStatus;
 
@@ -15,53 +14,31 @@ import vn.edu.ptit.courseproject.registration.contracts.dto.ProjectStatus;
 public class JdbcSubmissionProjectScope implements SubmissionProjectScope {
 
     private final JdbcTemplate jdbc;
-    private final LecturerQuery lecturers;
+    private final ProjectQuery projects;
 
-    public JdbcSubmissionProjectScope(JdbcTemplate jdbc, LecturerQuery lecturers) {
+    public JdbcSubmissionProjectScope(JdbcTemplate jdbc, ProjectQuery projects) {
         this.jdbc = jdbc;
-        this.lecturers = lecturers;
+        this.projects = projects;
     }
 
     @Override
     public List<Entry> visibleProjects(Long classId, AccountSummary actor) {
-        boolean monitor = actor.userType() == UserType.ADMIN
-                || (actor.userType() == UserType.LECTURER
-                && lecturers.isCurrentCoordinator(classId, actor.userId()));
-        record Row(Entry entry, Long lecturerId) {}
-        return jdbc.query("""
-                select p.id, p.status, sa.id as assignment_id, sa.lecturer_id,
-                       (exists(select 1 from supervisor_assignments any_sa where any_sa.project_id = p.id)
-                        or exists(select 1 from submissions s where s.project_id = p.id)) as has_execution_artifact
-                from projects p
-                join student_groups g on g.id = p.group_id
-                left join lateral (
-                    select a.id, a.lecturer_id
-                    from supervisor_assignments a
-                    where a.project_id = p.id
-                      and (
-                          (p.status in ('COMPLETED', 'NOT_COMPLETED') and a.ended_at is not null
-                           and not exists (select 1 from supervisor_assignments cur where cur.project_id = p.id and cur.ended_at is null))
-                          or (p.status not in ('COMPLETED', 'NOT_COMPLETED') and a.ended_at is null)
-                      )
-                    order by a.ended_at desc nulls first, a.started_at desc, a.id desc
-                    limit 1
-                ) sa on true
-                where g.class_id = ? and g.dissolved_at is null
-                order by p.id asc
-                """, (rs, row) -> {
-            ProjectStatus status = ProjectStatus.valueOf(rs.getString("status"));
-            boolean hasArtifact = rs.getBoolean("has_execution_artifact");
-            boolean entered = switch (status) {
+        var visible = projects.getAssessmentProjects(classId);
+        var missing = visible.stream().filter(p -> p.status() == ProjectStatus.NOT_COMPLETED && !p.everAssigned())
+                .map(p -> p.projectId()).toList();
+        var submitted = new java.util.HashSet<Long>();
+        if (!missing.isEmpty()) {
+            submitted.addAll(new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc)
+                    .queryForList("select distinct project_id from submissions where project_id in (:ids)",
+                            java.util.Map.of("ids", missing), Long.class));
+        }
+        return visible.stream().map(p -> {
+            boolean entered = switch (p.status()) {
                 case IN_PROGRESS, FINAL_SUBMITTED, GRADING, GRADED, COMPLETED -> true;
-                case NOT_COMPLETED -> hasArtifact;
+                case NOT_COMPLETED -> p.everAssigned() || submitted.contains(p.projectId());
                 default -> false;
             };
-            return new Row(
-                    new Entry(rs.getLong("id"), status, rs.getObject("assignment_id", Long.class), entered),
-                    rs.getObject("lecturer_id", Long.class));
-        }, classId).stream()
-                .filter(row -> monitor || actor.userId().equals(row.lecturerId()))
-                .map(Row::entry)
-                .toList();
+            return new Entry(p.projectId(), p.status(), p.assignmentId(), entered);
+        }).sorted(java.util.Comparator.comparing(Entry::projectId)).toList();
     }
 }

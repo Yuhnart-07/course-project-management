@@ -44,20 +44,28 @@ public class ProjectMilestoneController {
     }
 
     @GetMapping
-    public String view(@PathVariable Long projectId, Model model) {
-        AccountSummary actor = queryService.requireOfficialMember(projectId);
-        ProjectMilestoneView view = queryService.getProjectMilestonesForStudent(projectId);
-        String path = "/projects/" + projectId + "/milestones";
+    public String view(@PathVariable String projectId, Model model) {
+        queryService.requireStudentActor();
+        Long pid = parsePositiveId(projectId);
+        AccountSummary actor = queryService.requireOfficialMember(pid);
+        ProjectMilestoneView view = queryService.getProjectMilestonesForStudent(pid);
+        String path = "/projects/" + pid + "/milestones";
 
         model.addAttribute("shell", new PageShell(
                 actor.fullName(),
                 "Sinh viên",
                 path,
-                List.of(new PageShell.Group("Thực hiện đồ án",
-                        List.of(new PageShell.Link("Mốc nộp của nhóm", path, "\uf073")))),
+                List.of(
+                        new PageShell.Group("Tổng quan", List.of(
+                                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
+                                new PageShell.Link("Kết quả cá nhân", "/reports/results", "\uf080"))),
+                        new PageShell.Group("Thực hiện đồ án",
+                                List.of(new PageShell.Link("Mốc nộp của nhóm", path, "\uf073")))),
                 List.of(),
                 null,
-                List.of(),
+                List.of(
+                        new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
+                        new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084")),
                 List.of(new PageShell.Link("Mốc nộp của nhóm", path, null))));
         model.addAttribute("view", view);
         model.addAttribute("displayFmt", DISPLAY_FMT);
@@ -66,5 +74,23 @@ public class ProjectMilestoneController {
         model.addAttribute("submissionAvailable", submissionHistory != null
                 && submissionHistory.getIfAvailable() != null);
         return "assessment/milestone/project-schedule";
+    }
+
+    private static Long parsePositiveId(String value) {
+        if (value == null || value.isBlank()) {
+            throw new vn.edu.ptit.courseproject.shared.exception.ContractException(
+                    vn.edu.ptit.courseproject.shared.exception.ErrorCode.VALIDATION_FAILED);
+        }
+        try {
+            long id = Long.parseLong(value);
+            if (id > 0) {
+                return id;
+            }
+        } catch (NumberFormatException ignored) {
+            throw new vn.edu.ptit.courseproject.shared.exception.ContractException(
+                    vn.edu.ptit.courseproject.shared.exception.ErrorCode.VALIDATION_FAILED);
+        }
+        throw new vn.edu.ptit.courseproject.shared.exception.ContractException(
+                vn.edu.ptit.courseproject.shared.exception.ErrorCode.VALIDATION_FAILED);
     }
 }

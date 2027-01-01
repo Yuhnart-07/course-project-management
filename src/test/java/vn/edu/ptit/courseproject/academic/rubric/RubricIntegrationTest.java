@@ -47,9 +47,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "DEMO_SEED=false")
+@SpringBootTest(classes = vn.edu.ptit.courseproject.academic.AcademicTestContext.class,
+        properties = {"DEMO_SEED=false", "academic.registration-opener.enabled=false"})
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "academic-isolated"})
 @Testcontainers
 class RubricIntegrationTest {
     @Container
@@ -206,6 +207,51 @@ class RubricIntegrationTest {
         assertThat(locked.lockedAt()).isNotNull();
         assertThat(locked.criteria()).extracting("weightPercent")
                 .containsExactly(new BigDecimal("20"), new BigDecimal("50"), new BigDecimal("30"));
+    }
+
+    @Test
+    void inactiveLecturerCannotReadClassRubric() throws Exception {
+        jdbc.update("UPDATE coordinator_assignments SET ended_at = started_at WHERE class_id = ?", classId);
+        jdbc.update("UPDATE class_lecturers SET is_active = false WHERE class_id = ?", classId);
+        mvc.perform(get("/classes/" + classId + "/rubric").session(sessionFor(coordinatorId, "gv01", UserType.LECTURER)))
+                .andExpect(status().isForbidden());
+        setAuth(coordinatorId, "gv01", UserType.LECTURER);
+        assertThatThrownBy(() -> rubricQuery.getRubric(classId)).isInstanceOf(ContractException.class)
+                .extracting("code").isEqualTo(ErrorCode.ACCESS_DENIED);
+        assertThatThrownBy(() -> rubricQuery.getLockedRubric(classId)).isInstanceOf(ContractException.class)
+                .extracting("code").isEqualTo(ErrorCode.ACCESS_DENIED);
+    }
+
+    @Test
+    void coordinatorLosingRoleWhileWaitingForClassLockCannotWrite(
+            @Autowired org.springframework.transaction.PlatformTransactionManager tx) throws Exception {
+        var executor = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            var result = new org.springframework.transaction.support.TransactionTemplate(tx).execute(status -> {
+                jdbc.queryForObject("SELECT id FROM course_classes WHERE id = ? FOR UPDATE", Long.class, classId);
+                jdbc.update("UPDATE coordinator_assignments SET ended_at = started_at WHERE class_id = ?", classId);
+                var pending = executor.submit(() -> mvc.perform(post("/classes/" + classId + "/rubric")
+                                .session(sessionFor(coordinatorId, "gv01", UserType.LECTURER)).with(csrf())
+                                .param("progressWeight", "20").param("productWeight", "50").param("reportWeight", "30"))
+                        .andReturn().getResponse().getStatus());
+                long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+                while (!Boolean.TRUE.equals(jdbc.queryForObject("""
+                        SELECT EXISTS (SELECT 1 FROM pg_locks
+                          WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid)))
+                        """, Boolean.class))) {
+                    if (pending.isDone() || System.nanoTime() > deadline) {
+                        throw new AssertionError("Yêu cầu không chờ khóa lớp");
+                    }
+                    java.util.concurrent.locks.LockSupport.parkNanos(20_000_000L);
+                }
+                return pending;
+            });
+            assertThat(result.get(10, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(403);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM rubric_criteria WHERE class_id = ?",
+                    Integer.class, classId)).isZero();
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     private Long insertUser(String username, String email, String fullName, UserType userType, String hash) {

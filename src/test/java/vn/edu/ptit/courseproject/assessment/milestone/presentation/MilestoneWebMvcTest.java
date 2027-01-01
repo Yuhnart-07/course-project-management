@@ -34,9 +34,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static vn.edu.ptit.courseproject.assessment.milestone.support.MilestoneTestSupport.*;
 
-@SpringBootTest(properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
+@SpringBootTest(classes = vn.edu.ptit.courseproject.assessment.AssessmentTestContext.class,
+        properties = {"DEMO_SEED=false", "courseproject.integration.registration-providers.enabled=false"})
 @AutoConfigureMockMvc(print = org.springframework.boot.webmvc.test.autoconfigure.MockMvcPrint.NONE)
-@ActiveProfiles("test")
+@ActiveProfiles({"test", "assessment-isolated"})
 @Testcontainers
 @Import(MilestoneTestSupport.class)
 class MilestoneWebMvcTest {
@@ -211,6 +212,17 @@ class MilestoneWebMvcTest {
         // Outside student denied on UC-069
         mvc.perform(as(get("/projects/" + PROJECT_A_ID + "/milestones"), SV2_ID))
                 .andExpect(status().isForbidden());
+
+        // Pre-binding 403 before 400 checks on non-numeric IDs
+        mvc.perform(as(get("/classes/abc/milestones"), SV1_ID)).andExpect(status().isForbidden());
+        mvc.perform(as(get("/classes/abc/milestones"), ADMIN_ID)).andExpect(status().isForbidden());
+        mvc.perform(as(get("/classes/abc/milestones"), LOCKED_LECTURER_ID)).andExpect(status().isForbidden());
+        mvc.perform(as(get(base + "/abc"), OTHER_LECTURER_ID)).andExpect(status().isForbidden());
+        mvc.perform(as(get("/projects/abc/milestones"), ADMIN_ID)).andExpect(status().isForbidden());
+        mvc.perform(as(get("/projects/abc/milestones"), COORD_ID)).andExpect(status().isForbidden());
+
+        // Authorized coordinator sending non-numeric milestoneId gets 400
+        mvc.perform(as(get(base + "/abc"), COORD_ID)).andExpect(status().isBadRequest());
     }
 
     private static MockHttpServletRequestBuilder as(MockHttpServletRequestBuilder req, Long userId) {

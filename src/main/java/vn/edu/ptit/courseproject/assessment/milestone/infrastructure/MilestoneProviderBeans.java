@@ -3,6 +3,8 @@ package vn.edu.ptit.courseproject.assessment.milestone.infrastructure;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import vn.edu.ptit.courseproject.assessment.grading.infrastructure.JdbcAssessmentEvidence;
 import org.springframework.jdbc.core.JdbcTemplate;
 import vn.edu.ptit.courseproject.academic.contracts.command.AuditLogWriter;
 import vn.edu.ptit.courseproject.academic.contracts.query.AccountQuery;
@@ -40,19 +42,25 @@ import vn.edu.ptit.courseproject.shared.time.ServerTime;
 })
 class MilestoneProviderBeans {
 
+    // Also required in non-web contexts, before the grading UI is available.
+    @Bean
+    JdbcAssessmentEvidence assessmentEvidence(JdbcClient db, CurrentUser current) {
+        return new JdbcAssessmentEvidence(db, current);
+    }
+
     @Bean
     AssessmentMilestoneReadDao assessmentMilestoneReadDao(JdbcTemplate jdbc) {
         return new AssessmentMilestoneReadDao(jdbc);
     }
 
     @Bean
-    AssessmentProjectLock assessmentProjectLock(JdbcTemplate jdbc) {
-        return new AssessmentProjectLock(jdbc);
+    AssessmentProjectLock assessmentProjectLock(JdbcTemplate jdbc, vn.edu.ptit.courseproject.registration.contracts.command.ProjectLockCommand locks) {
+        return new AssessmentProjectLock(jdbc, locks);
     }
 
     @Bean
-    ClassProjectDirectory classProjectDirectory(JdbcTemplate jdbc) {
-        return new JdbcClassProjectDirectory(jdbc);
+    ClassProjectDirectory classProjectDirectory(ProjectQuery projects) {
+        return new JdbcClassProjectDirectory(projects);
     }
 
     @Bean

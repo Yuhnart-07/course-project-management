@@ -6,6 +6,7 @@
   <header th:replace="~{fragments/ui/page-header :: render('Đăng ký đề tài', ${page.student.team.name}, ~{})}"></header>
   <p class="alert" th:if="${page.shortage and page.editable}">Số đề tài còn trống ít hơn số nhóm tối thiểu cần bố trí. Nhóm vẫn có thể tự đề xuất đề tài.</p>
   <p class="alert" th:if="${page.request.reason != null}" th:text="${page.request.reason}"></p>
+  <p th:if="${resubmitDeadline != null}" th:text="|Hạn gửi lại của nhóm · ${resubmitDeadline} (giờ Việt Nam)|"></p>
   <form class="card pad stack" method="post" th:action="@{${base + '/draft'}}">
     <input type="hidden" name="project" th:value="${page.request.id}">
     <input type="hidden" name="version" th:value="${page.request.version}">
@@ -27,7 +28,7 @@
       <div th:replace="~{fragments/form/textarea :: render('scope','Phạm vi',${fields.get('scope')},false,'Tối đa 5.000 ký tự.',null)}"></div>
     </fieldset>
     <div th:if="${page.editable}" class="stack">
-      <p>Lần gửi đầu tiên sẽ khóa thành viên và làm hết hiệu lực mọi lời mời đang chờ.</p>
+      <p th:if="${page.request.status == 'DRAFT'}">Lần gửi đầu tiên sẽ khóa thành viên và làm hết hiệu lực mọi lời mời đang chờ.</p>
       <div class="row flex-wrap">
         <button class="btn">Lưu nháp</button>
         <button class="btn primary" th:formaction="@{${base + '/submit'}}" th:text="${page.request.status == 'DRAFT' ? 'Xác nhận gửi' : 'Gửi lại'}"></button>

@@ -77,6 +77,9 @@ public class PublicationTestDependencies {
                     rs.getBigDecimal("weight_percent")), classId);
             return new Rubric(classId, criteria, lockedTs.toInstant());
         });
+        when(query.getPublishedCriterionCodes(any(), any())).thenAnswer(call ->
+                query.getLockedRubric(call.getArgument(0)).criteria().stream()
+                        .collect(java.util.stream.Collectors.toMap(Criterion::criterionId, Criterion::code)));
         return query;
     }
 

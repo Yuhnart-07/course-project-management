@@ -54,6 +54,12 @@ public class GroupService {
         if (!condition) throw new ContractException(ErrorCode.VERSION_CONFLICT);
     }
 
+    public void requireStudent() {
+        long actor = current.requireUserId();
+        var user = accounts.orElseThrow(GroupService::denied).getAccount(actor);
+        if (user.userId() != actor || !user.enabled() || user.userType() != UserType.STUDENT) throw denied();
+    }
+
     private AccountSummary authorize(long classroom) {
         long actor = current.requireUserId();
         var user = accounts.orElseThrow(GroupService::denied).getAccount(actor);

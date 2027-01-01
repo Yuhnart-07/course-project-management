@@ -1,4 +1,4 @@
-# Khung Java, kho tệp và hợp đồng liên module · M3
+# Khung Java, kho tệp và hợp đồng liên module
 
 [Bắt đầu](GETTING_STARTED.md) · [Docker](DOCKER_GUIDE.md) · [Git & Hợp đồng](GIT_WORKFLOW.md) · [Xử lý sự cố](TROUBLESHOOTING.md) · [Kiến trúc và vị trí tệp](../architecture/ARCHITECTURE_MAP.md) · [Chủ dữ liệu](../architecture/MODULE_BOUNDARIES.md) · [Quy ước giao dịch](../contracts/CROSS_MODULE_TRANSACTIONS.md) · [Kết nối PostgreSQL](../../docker/postgres/README.md)
 
@@ -21,9 +21,9 @@ Package gốc `vn.edu.ptit.courseproject`. Chủ chức năng thêm lớp dướ
 
 | Người thực hiện | Hợp đồng cung cấp | Ví dụ sử dụng hợp đồng của hai bên còn lại |
 | --- | --- | --- |
-| Nhi | [Academic](../contracts/ACADEMIC_CONTRACTS.md) · 5 interface, 14 phương thức | [AcademicConsumerTest](../../src/test/java/vn/edu/ptit/courseproject/contracts/AcademicConsumerTest.java) đọc danh sách, định mức, lịch nộp, ngoại lệ |
-| Vinh | [Registration](../contracts/REGISTRATION_CONTRACTS.md) · 8 interface, 28 phương thức | [RegistrationConsumerTest](../../src/test/java/vn/edu/ptit/courseproject/contracts/RegistrationConsumerTest.java) đọc cấu hình lớp, tư cách và cơ hội nộp |
-| Huy | [Assessment](../contracts/ASSESSMENT_CONTRACTS.md) · 5 interface, 15 phương thức | [AssessmentConsumerTest](../../src/test/java/vn/edu/ptit/courseproject/contracts/AssessmentConsumerTest.java) đọc hồ sơ, thành viên, phân công và tiêu chí, nhận lỗi lần chốt cũ |
+| Nhi | [Academic](../contracts/ACADEMIC_CONTRACTS.md) · 5 interface, 18 phương thức | [AcademicConsumerTest](../../src/test/java/vn/edu/ptit/courseproject/contracts/AcademicConsumerTest.java) đọc danh sách, định mức, lịch nộp, ngoại lệ |
+| Vinh | [Registration](../contracts/REGISTRATION_CONTRACTS.md) · 9 interface, 36 phương thức | [RegistrationConsumerTest](../../src/test/java/vn/edu/ptit/courseproject/contracts/RegistrationConsumerTest.java) đọc cấu hình lớp, tư cách và cơ hội nộp |
+| Huy | [Assessment](../contracts/ASSESSMENT_CONTRACTS.md) · 6 interface, 16 phương thức | [AssessmentConsumerTest](../../src/test/java/vn/edu/ptit/courseproject/contracts/AssessmentConsumerTest.java) đọc hồ sơ, thành viên, phân công và tiêu chí, nhận lỗi lần chốt cũ |
 
 Khi cần đọc thông tin, service nhận interface trong `<bên cung cấp>.contracts.query` qua constructor. Lệnh ghi đi qua `contracts.command` trong giao dịch của service chủ trì. Bên cung cấp tự lấy quyền, thời gian, khóa và đọc lại bản ghi theo [11 luồng phối hợp](../contracts/CROSS_MODULE_TRANSACTIONS.md). Dùng ID và DTO công khai khi trao đổi. Giữ Entity, Repository và Service nội bộ trong module sở hữu.
 
@@ -47,7 +47,7 @@ Mockito trong ba ví dụ cung cấp kết quả tối thiểu tại M1. Tại M
 
 ### Phiên và quyền
 
-Academic cung cấp principal máy chủ triển khai `AuthenticatedUser.userId()` khi xác thực thành công. `CurrentUser.requireUserId()` lấy ID từ Spring Security. Khách, anonymous, danh tính chưa xác thực hoặc sai kiểu bị chặn. Chưa có UI01 nên chưa mở đường dẫn công khai, đăng nhập mặc định, HTTP Basic hay tài khoản tự sinh. Khi tích hợp UI01, khai báo đúng phương thức và tài nguyên tối thiểu, nối cơ chế đăng xuất an toàn, kiểm tra tài khoản bị khóa, mật khẩu tạm và vòng đời phiên. Phiên không hoạt động hết hạn sau 30 phút. BCrypt dùng được cả khi nạp seed không mở servlet. Academic kiểm tra 10–72 byte UTF-8 trước khi băm.
+Academic cung cấp principal máy chủ triển khai `AuthenticatedUser.userId()` khi xác thực thành công. `CurrentUser.requireUserId()` lấy ID từ Spring Security. Khách, anonymous, danh tính chưa xác thực hoặc sai kiểu bị chặn. `SecurityConfig` chỉ mở công khai `GET /`, `GET/POST /login` và 6 tài nguyên tĩnh của trang xác thực (`AUTH_ASSETS`), giữ CSRF cho mọi yêu cầu ghi. Academic cung cấp `UI01` (`GET /`, `GET/POST /login`, `GET/POST /change-password`, `GET /profile`, `POST /logout`), kiểm tra tài khoản bị khóa, buộc đổi mật khẩu tạm, đối chiếu `credentials_version` và áp quy tắc mật khẩu mới **10–15 ký tự, có ít nhất 1 chữ số (tối đa 72 byte UTF-8)** trước khi băm BCrypt. Phiên không hoạt động hết hạn sau 30 phút. BCrypt dùng được cả khi nạp seed không mở servlet.
 
 Với biểu mẫu Thymeleaf dùng `th:action` và CSRF do Spring cấp. Với multipart JavaScript gửi token theo tên header từ `_csrf.headerName`, giá trị từ `_csrf.token`, giữ cookie phiên cùng nguồn. Không ghi token vào URL, log hoặc thông báo lỗi. Xem [hướng dẫn Spring Security](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html).
 
@@ -96,6 +96,6 @@ Chạy Wrapper từ gốc dự án theo [README](../../README.md). BM02.2 đi t�
 
 Phần Mockito ban đầu là ca M1 riêng. Các ca mới lấy dữ liệu từ test fixture. [ConsumerSeedParityTest](../../src/test/java/vn/edu/ptit/courseproject/integration/ConsumerSeedParityTest.java) nạp CPM01 vào PostgreSQL và kho tệp tạm để đối chiếu mã, quan hệ và dữ liệu lịch sử. Đồng hồ kịch bản và mốc seed ở 2026-12-29 10:00 giờ Việt Nam.
 
-Stub được đóng gói với Maven -Pdev và đăng ký khi Spring có duy nhất profile dev. Dấu seed-dev.mode xác nhận loại bản dựng. DEMO_SEED chỉ điều khiển bộ nạp. Cấu hình dev cung cấp chín Query cho các phương thức sử dụng trong kịch bản. Phương thức ngoài mẫu báo UnsupportedOperationException. Dữ liệu giả dùng khóa âm riêng. Test cấp danh tính giả bằng CurrentUser trong context thử. Danh tính của phiên ứng dụng dùng ID dương từ máy chủ và cần nhà cung cấp thật hoặc adapter ánh xạ đã kiểm quyền trước khi chạy nghiệp vụ.
+9 stub phát triển ban đầu (cùng `DevScenarioData`) đã được gỡ bỏ sau khi 3 module hoàn thiện đầy đủ provider thật cho 20 interface / 70 phương thức. `DevStubConfiguration` (chỉ đóng gói ở Maven `-Pdev` và chỉ kích hoạt khi Spring có duy nhất profile `dev`, nhận diện qua `seed-dev.mode`) hiện giữ vai trò kiểm tra `requireSingleDevProvider` để bảo đảm mỗi hợp đồng lõi chỉ có đúng một provider thật mà không dùng `@Primary`. `DEMO_SEED` chỉ điều khiển bộ nạp dữ liệu mẫu `CPM01`.
 
-Khi tích hợp provider thật, bỏ bean stub tương ứng trong DevStubConfiguration, giữ đường gọi qua interface và chạy lại kỳ vọng. ProviderSelectionTest kiểm thiếu bean, trùng bean kể cả có @Primary, và profile sai. Kiểm thử khóa, cạnh tranh và rollback qua các module thật theo kế hoạch tích hợp. Các lệnh ghi ở Bước 3 tiếp tục được đối chiếu chữ ký và điều kiện giao dịch đã duyệt.
+`ProviderSelectionTest` kiểm thiếu bean, trùng bean kể cả có `@Primary`, và profile sai. Kiểm thử khóa, cạnh tranh và rollback qua các module thật được thực hiện trong `ThreeModuleContextTest`, `ThreeModuleProjectFlowTest` và `ThreeModuleConcurrencyTest`.
