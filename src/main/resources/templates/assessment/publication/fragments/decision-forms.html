@@ -4,7 +4,7 @@
   <!-- Thẻ Công bố toàn bảng (BM11.4 · UC-038) -->
   <section class="card pad stack">
     <h2>Công bố toàn bộ bảng điểm</h2>
-    <p class="muted" th:text="|Công bố toàn bộ ${#lists.size(page.view.lockedMembers)} sinh viên thuộc lần chốt #${page.view.activeSequenceNo}. Sau khi công bố, bảng điểm được lưu bất biến, phân công GVHD kết thúc và sinh viên xem được điểm cá nhân của chính mình.|"></p>
+    <p class="muted" th:text="|Công bố toàn bộ ${#lists.size(page.view.lockedMembers)} sinh viên thuộc lần chốt #${page.view.activeSequenceNo}. Sau khi công bố, bảng điểm không thể chỉnh sửa, phân công giảng viên hướng dẫn kết thúc và sinh viên xem được điểm cá nhân của chính mình.|"></p>
     <p class="alert danger" th:if="${page.view.integrityReport != null and !page.view.integrityReport.passed}">
       Bảng điểm chưa đạt đủ kiểm tra toàn vẹn bắt buộc nên chưa thể công bố.
     </p>
@@ -25,7 +25,7 @@
   <!-- Thẻ Trả lại bảng điểm (BM11.3 · UC-056) -->
   <section class="card pad stack">
     <h2>Trả lại bảng điểm trước công bố</h2>
-    <p class="muted">Đưa bảng điểm về Nháp và hồ sơ về Đang chấm điểm để GVHD điều chỉnh và chốt lại. Phiên bản bài cuối kỳ đã khóa và phân công GVHD vẫn giữ nguyên.</p>
+    <p class="muted">Đưa bảng điểm về Nháp và hồ sơ về Đang chấm điểm để giảng viên hướng dẫn điều chỉnh và chốt lại. Phiên bản bài cuối kỳ đã khóa và phân công giảng viên hướng dẫn vẫn giữ nguyên.</p>
     <form id="publication-return-form" method="post" th:action="@{${detailPath} + '/return'}" class="stack">
       <input type="hidden" name="finalizationId" th:value="${page.view.activeFinalizationId}">
       <input type="hidden" name="expectedProjectVersion" th:value="${page.view.project.version}">

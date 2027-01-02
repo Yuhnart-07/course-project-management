@@ -109,7 +109,7 @@ class SubmissionNavigationIntegrationTest extends SubmissionTestSupport {
                 .contains(v1FeedbackPath)
                 .contains(v2FeedbackPath)
                 .contains("Phản hồi (1)")
-                .contains("Phản hồi (0)");
+                .contains("Chưa có phản hồi");
     }
 
     @Test

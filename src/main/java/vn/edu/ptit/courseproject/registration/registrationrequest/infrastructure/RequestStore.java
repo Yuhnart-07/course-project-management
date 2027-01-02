@@ -18,7 +18,8 @@ public class RequestStore {
     }
 
     public record Request(long id, int version, String status, String title, String description,
-            String objectives, String scope, Long topicId, String reason, Timestamp deadline, Long lastTopic, String lastSource) {}
+            String objectives, String scope, Long topicId, String reason, Timestamp deadline, Long lastTopic, String lastSource, String submittedTitle, String submittedDescription,
+            String submittedObjectives, String submittedScope, Timestamp submittedAt) {}
     public record Topic(long id, String title, String description, boolean taken) {}
 
     public Request request(long group, boolean lock) {
@@ -27,9 +28,11 @@ public class RequestStore {
                     p.draft_objectives objectives,p.draft_scope scope,p.topic_id,d.reason,
                     coalesce((select max(e.due_after) from registration_extensions e
                         where e.project_id=p.id and e.decision_id=d.id),d.resubmit_due_at) deadline,
+                    r.title_snapshot submitted_title,r.description_snapshot submitted_description,
+                    r.objectives_snapshot submitted_objectives,r.scope_snapshot submitted_scope,r.submitted_at,
                     r.topic_id last_topic, (select source from topics where id=r.topic_id) last_source
                 from projects p
-                left join lateral (select id,topic_id from registrations where project_id=p.id
+                left join lateral (select id,topic_id,title_snapshot,description_snapshot,objectives_snapshot,scope_snapshot,submitted_at from registrations where project_id=p.id
                     order by revision_no desc limit 1) r on true
                 left join lateral (select id,reason,resubmit_due_at from review_decisions
                     where registration_id=r.id order by id desc limit 1) d on true

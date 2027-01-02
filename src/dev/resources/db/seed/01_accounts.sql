@@ -1,5 +1,5 @@
 insert into users(email,full_name,user_type,created_at,updated_at)
-select login||'@example.invalid',label||' '||login,role,t-interval '370 days',t-interval '370 days'
+select login||'@example.invalid',label,role,t-interval '370 days',t-interval '370 days'
 from seed_clock cross join seed_people;
 insert into accounts(user_id,username,password_hash,must_change_password,enabled,created_at,updated_at)
 select id,login,hash,login='sv09',login<>'sv10',created_at,updated_at

@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Kiểm tra và công bố điểm',${shell},~{::article})}">
 <article class="stack">
-  <th:block th:replace="~{fragments/ui/page-header :: render('Kiểm tra và công bố điểm','Hàng chờ thẩm định các bảng điểm đã chốt và lịch sử trả lại, công bố trên toàn hệ thống',~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/page-header :: render('Kiểm tra và công bố điểm','Kiểm tra bảng điểm đã chốt, tra cứu các lần trả lại và công bố.',~{})}"></th:block>
 
-  <div class="grid gap-4 sm:grid-cols-3">
+  <div class="stats">
     <th:block th:replace="~{fragments/ui/stat-card :: render('Chờ kiểm tra & công bố',${queue.view.pendingCount},'&#xf328;','information')}"></th:block>
     <th:block th:replace="~{fragments/ui/stat-card :: render('Đã công bố',${queue.view.publishedCount},'&#xf00c;','success')}"></th:block>
     <th:block th:replace="~{fragments/ui/stat-card :: render('Đã trả lại (đang chấm lại)',${queue.view.returnedCount},'&#xf0e2;','warning')}"></th:block>
@@ -13,7 +13,7 @@
     <div class="pad between flex-wrap gap-3">
       <th:block th:replace="~{fragments/ui/tabs :: render(${queue.tabs},${queue.activeTabUrl})}"></th:block>
 
-      <form method="get" th:action="@{/publications}" class="row gap-2" th:unless="${queue.view.availableClasses.empty}">
+      <form method="get" th:action="@{/publications}" class="row flex-wrap gap-2" th:unless="${queue.view.availableClasses.empty}">
         <input type="hidden" name="tab" th:value="${queue.view.tab}">
         <label for="filter-class" class="muted">Lớp học phần</label>
         <select id="filter-class" name="classId" class="input">

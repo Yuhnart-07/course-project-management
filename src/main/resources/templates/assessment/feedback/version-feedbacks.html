@@ -5,7 +5,7 @@
   <th:block th:replace="~{fragments/ui/tabs :: render(${page.tabs},${(page.view.student or !page.submissionAvailable) ? feedbackPath : submissionsPath})}"></th:block>
 
   <div class="alert success" th:if="${page.recordedFeedback != null}" role="status"
-       th:text="|Đã lưu phản hồi lúc ${display.format(page.recordedFeedback.createdAt)} (UTC+7).|"></div>
+       th:text="|Đã lưu phản hồi lúc ${display.format(page.recordedFeedback.createdAt)} (giờ Việt Nam).|"></div>
 
   <div class="alert information" th:if="${page.view.newerVersionExists}" role="status">
     <span th:text="|Nhóm đã nộp phiên bản mới hơn (v${page.view.latestVersionNo}). Phản hồi tại trang này gắn với phiên bản v${page.view.versionNo}.|"></span>
@@ -14,23 +14,23 @@
        th:text="|Chuyển sang v${page.view.latestVersionNo}|"></a>
   </div>
 
-  <nav th:if="${page.view.milestoneVersions.size() > 1}" class="row" aria-label="Chuyển phiên bản cùng mốc">
+  <nav th:if="${page.view.milestoneVersions.size() > 1}" class="row flex-wrap gap-2" aria-label="Chuyển phiên bản cùng mốc">
     <span class="muted">Phiên bản cùng mốc:</span>
     <a th:each="ver : ${page.view.milestoneVersions}"
        class="btn"
        th:classappend="${ver.current ? 'primary' : 'secondary'}"
        th:attr="aria-current=${ver.current ? 'page' : null}"
        th:href="@{/projects/{pid}/submissions/{sid}/feedbacks(pid=${page.view.project.projectId},sid=${ver.submissionId})}"
-       th:text="|v${ver.versionNo}${ver.late ? ' (Trễ)' : ' (Đúng hạn)'}|"></a>
+       th:text="|Bản ${ver.versionNo}${ver.late ? ' (Trễ)' : ' (Đúng hạn)'}|"></a>
   </nav>
 
-  <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+  <div class="columns">
     <div class="stack">
       <section class="card pad stack">
         <th:block th:replace="~{fragments/ui/section-header :: render(|Phiên bản v${page.view.versionNo} · ${page.view.milestoneName}|,${page.view.late ? 'Nộp trễ' : 'Đúng hạn'},~{})}"></th:block>
         <dl class="stack">
           <div><dt>Người nộp</dt><dd th:text="${page.view.submittedByName}"></dd></div>
-          <div><dt>Thời điểm nộp</dt><dd th:text="|${display.format(page.view.submittedAt)} (UTC+7)|"></dd></div>
+          <div><dt>Thời điểm nộp</dt><dd th:text="|${display.format(page.view.submittedAt)} (giờ Việt Nam)|"></dd></div>
           <div><dt>Lịch áp dụng lúc nộp</dt><dd th:text="|Mở ${display.format(page.view.recordedOpensAt)} · Hạn ${display.format(page.view.recordedDueAt)} · Đóng ${display.format(page.view.recordedClosesAt)}|"></dd></div>
           <div th:unless="${page.view.description.empty}"><dt>Mô tả</dt><dd class="whitespace-pre-wrap break-words" th:text="${page.view.description}"></dd></div>
           <div th:if="${page.view.repositoryUrl != null}"><dt>Kho mã nguồn</dt><dd class="break-all" th:text="${page.view.repositoryUrl}"></dd></div>
@@ -74,10 +74,10 @@
       </section>
       <section class="card pad stack">
         <h2>Lịch hiệu lực của mốc</h2>
-        <p class="muted">Giờ Việt Nam (UTC+7)</p>
+        <p class="muted">Giờ Việt Nam (giờ Việt Nam)</p>
         <dl class="stack">
           <div><dt>Mở nộp</dt><dd th:text="${display.format(page.view.schedule.opensAt)}"></dd></div>
-          <div><dt>Hạn đúng hạn</dt><dd th:text="${display.format(page.view.schedule.dueAt)}"></dd></div>
+          <div><dt>Hạn nộp</dt><dd th:text="${display.format(page.view.schedule.dueAt)}"></dd></div>
           <div><dt>Đóng nhận bài</dt><dd th:text="${display.format(page.view.schedule.closesAt)}"></dd></div>
           <div><dt>Khóa chấm điểm</dt><dd th:text="${page.view.schedule.gradingLocked ? 'Đã khóa' : 'Chưa khóa'}"></dd></div>
         </dl>

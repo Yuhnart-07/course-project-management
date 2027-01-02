@@ -197,7 +197,7 @@ public class GradingController {
                     }
                 } else if (reviewRequired && existingScores.containsKey(cellKey)) {
                     fieldErrors.put(fieldId,
-                            "Không được xóa trắng điểm đã nhập trước khi thay GVHD; hãy xác nhận giữ nguyên hoặc nhập điểm mới.");
+                            "Không được xóa trắng điểm đã nhập trước khi thay giảng viên hướng dẫn; hãy xác nhận giữ nguyên hoặc nhập điểm mới.");
                     invalidCellIds.add(fieldId);
                 }
                 if (entry.comment() != null) {
@@ -281,7 +281,7 @@ public class GradingController {
                             fieldErrors.put(id, row.fullName() + ": chưa nhập điểm.");
                             invalidCellIds.add(id);
                         } else if (reviewRequired && !cell.reviewedByCurrent()) {
-                            fieldErrors.put(id, row.fullName() + ": chưa xác nhận rà soát sau thay GVHD.");
+                            fieldErrors.put(id, row.fullName() + ": chưa xác nhận rà soát sau thay giảng viên hướng dẫn.");
                             invalidCellIds.add(id);
                         }
                     }
@@ -327,7 +327,7 @@ public class GradingController {
             tabs.add(new PageShell.Link("Hồ sơ & nhóm", supervisionPath, null));
         }
         if (subAvailable) {
-            tabs.add(new PageShell.Link("Bài nộp & phản hồi", submissionsPath, null));
+            tabs.add(new PageShell.Link("Bài nộp và phản hồi", submissionsPath, null));
         }
         tabs.add(new PageShell.Link("Chấm điểm", gradingPath, null));
 
@@ -346,18 +346,18 @@ public class GradingController {
         projectDetails.put("Giảng viên hướng dẫn", view.advisorName());
         if (view.sheet() != null) {
             projectDetails.put("Phiên bản bảng điểm", String.valueOf(view.sheet().version()));
-            projectDetails.put("Bắt đầu chấm lúc", DISPLAY.format(view.sheet().gradingStartedAt()) + " (UTC+7)");
+            projectDetails.put("Bắt đầu chấm lúc", DISPLAY.format(view.sheet().gradingStartedAt()) + " (giờ Việt Nam)");
             if (view.sheet().finalizedAt() != null) {
-                projectDetails.put("Chốt gần nhất lúc", DISPLAY.format(view.sheet().finalizedAt()) + " (UTC+7)");
+                projectDetails.put("Chốt gần nhất lúc", DISPLAY.format(view.sheet().finalizedAt()) + " (giờ Việt Nam)");
             }
             if (view.sheet().publishedAt() != null) {
-                projectDetails.put("Công bố lúc", DISPLAY.format(view.sheet().publishedAt()) + " (UTC+7)");
+                projectDetails.put("Công bố lúc", DISPLAY.format(view.sheet().publishedAt()) + " (giờ Việt Nam)");
             }
         }
 
         List<PageShell.Link> overviewLinks = List.of(
-                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
-                new PageShell.Link("Kết quả & Xuất CSV", "/reports/results", "\uf080"));
+                new PageShell.Link("Bảng điều khiển", "/dashboard?classId=" + view.project().classId(), "\uf201"),
+                new PageShell.Link("Kết quả đã công bố", "/reports/results?classId=" + view.project().classId(), "\uf080"));
         List<PageShell.Link> accountMenu = List.of(
                 new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
                 new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));

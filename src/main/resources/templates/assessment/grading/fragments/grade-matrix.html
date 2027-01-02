@@ -2,8 +2,8 @@
   <div class="card stack">
     <div class="pad between">
       <div>
-        <h2>Ma trận điểm cá nhân</h2>
-        <p class="muted" th:text="|Đã nhập ${page.view.enteredCellCount} / ${page.view.totalCellCount} ô · Tổng điểm tính theo trọng số và làm tròn nửa lên 2 chữ số thập phân.|"></p>
+        <h2>Điểm từng sinh viên</h2>
+        <p class="muted" th:text="|Đã nhập ${page.view.enteredCellCount} / ${page.view.totalCellCount} ô · Điểm tổng kết được tính theo trọng số và làm tròn đến hai chữ số thập phân.|"></p>
       </div>
       <div th:if="${page.view.sheet != null and page.view.sheet.reviewRequired}">
         <span class="badge warning"

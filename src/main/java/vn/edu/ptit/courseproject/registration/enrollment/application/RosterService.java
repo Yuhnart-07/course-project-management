@@ -48,6 +48,10 @@ public class RosterService {
         var eligible=users.stream().filter(u -> u.enabled() && u.userType()==UserType.STUDENT)
                 .map(AccountSummary::userId).collect(Collectors.toSet());
         Map<Long,String> names=users.stream().collect(Collectors.toMap(AccountSummary::userId,AccountSummary::fullName));
+        if (!ids.isEmpty()) {
+            var codes = access.accounts().orElseThrow().getStudentCodes(ids);
+            names.replaceAll((id, name) -> codes.containsKey(id) ? name + " · Mã sinh viên " + codes.get(id) : name);
+        }
         return new Page(rows,names,stamp(rows),eligible);
     }
 

@@ -41,6 +41,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "DEMO_SEED=false")
@@ -140,7 +141,7 @@ class AuthenticationIntegrationTest {
                 normalRequest,
                 normalResponse,
                 normalModel);
-        assertThat(normalView).isEqualTo("redirect:/profile");
+        assertThat(normalView).isEqualTo("redirect:/dashboard");
         assertThat(normalRequest.getSession(false)).isNotNull();
 
         var tempRequest = new MockHttpServletRequest("POST", "/login");
@@ -177,6 +178,8 @@ class AuthenticationIntegrationTest {
         mvc.perform(get("/profile").session(tempSession))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/change-password"));
+        mvc.perform(get("/dashboard").session(tempSession))
+                .andExpect(status().isForbidden());
 
         String tempFormHtml = mvc.perform(get("/change-password").session(tempSession))
                 .andExpect(status().isOk())
@@ -216,7 +219,8 @@ class AuthenticationIntegrationTest {
                         .param("newPassword", validPassword)
                         .param("confirmPassword", validPassword))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/profile?passwordChanged=1"));
+                .andExpect(redirectedUrl("/dashboard"))
+                .andExpect(flash().attribute("statusMessage", "Đổi mật khẩu thành công."));
 
         Boolean mustChange = jdbc.queryForObject(
                 "SELECT must_change_password FROM accounts WHERE user_id = ?", Boolean.class, temporaryUserId);
@@ -231,7 +235,9 @@ class AuthenticationIntegrationTest {
                 "SELECT COUNT(*) FROM audit_logs WHERE actor_id = ? AND action = 'CHANGE_PASSWORD' AND from_status = 'TEMPORARY_PASSWORD'",
                 Integer.class, temporaryUserId)).isOne();
 
-        // After changing temporary password, the updated session can access profile
+        mvc.perform(get("/dashboard").session(tempSession))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Đổi mật khẩu thành công.")));
         mvc.perform(get("/profile").session(tempSession))
                 .andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Trần Tạm Thời")));

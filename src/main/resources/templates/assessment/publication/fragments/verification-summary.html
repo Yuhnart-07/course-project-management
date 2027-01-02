@@ -11,7 +11,7 @@
       <li th:each="item : ${view.integrityReport.checks}" class="between gap-3 flex-wrap">
         <div>
           <strong th:text="${item.label}"></strong>
-          <p class="muted" th:text="${item.detail}"></p>
+          <p class="muted" th:text="${item.code == 'FINALIZATION_ACTIVE' and item.passed and view.activeSequenceNo != null ? 'Lần chốt #' + view.activeSequenceNo + ' đang có hiệu lực và chưa bị trả lại.' : item.detail}"></p>
         </div>
         <span class="badge" th:classappend="${item.passed ? 'success' : 'danger'}"
               th:text="${item.passed ? 'Đạt' : 'Chưa đạt'}"></span>

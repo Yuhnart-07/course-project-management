@@ -47,7 +47,48 @@ class ThreeModuleContextTest {
     private MockHttpSession login(MockMvc mvc, String username) throws Exception {
         return (MockHttpSession) mvc.perform(post("/login").with(csrf())
                         .param("username", username).param("password", password))
-                .andExpect(redirectedUrl("/profile")).andReturn().getRequest().getSession(false);
+                .andExpect(redirectedUrl("/dashboard")).andReturn().getRequest().getSession(false);
+    }
+
+    @Test
+    void everyRoleLandsOnDashboardAndCanOpenProfile(@Autowired MockMvc mvc) throws Exception {
+        for (String username : java.util.List.of("admin01", "gv03", "gv07", "sv01")) {
+            var session = login(mvc, username);
+            mvc.perform(get("/login").session(session))
+                    .andExpect(redirectedUrl("/dashboard"));
+            mvc.perform(get("/dashboard").session(session))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString(
+                            "<a href=\"/profile\">Thông tin cá nhân</a>")));
+            mvc.perform(get("/profile").session(session))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("academic/authentication/profile"));
+        }
+    }
+
+    @Test
+    void selectedClassSurvivesNavigationWithoutShowingAnotherClassResult(
+            @Autowired MockMvc mvc, @Autowired DataSource source) throws Exception {
+        var db = new JdbcTemplate(source);
+        Long active = db.queryForObject("select id from course_classes where code='L05'", Long.class);
+        Long first = db.queryForObject("select id from course_classes where code='L01'", Long.class);
+        var admin = login(mvc, "admin01");
+        mvc.perform(get("/dashboard").session(admin))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Đang hoạt động")));
+        mvc.perform(get("/dashboard").session(admin).param("classId", active.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/reports/results?classId=" + active)));
+        mvc.perform(get("/reports/results").session(admin))
+                .andExpect(model().attribute("selectedClassId", active));
+        var student = login(mvc, "sv01");
+        mvc.perform(get("/dashboard").session(student).param("classId", first.toString()))
+                .andExpect(status().isOk());
+        mvc.perform(get("/reports/results").session(student))
+                .andExpect(model().attribute("selectedClassId", first))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Điểm tổng kết"))));
+        mvc.perform(get("/dashboard").session(student).param("classId", active.toString()))
+                .andExpect(status().isForbidden());
     }
 
     private long project(JdbcTemplate db, String code, int group) {
@@ -240,7 +281,7 @@ class ThreeModuleContextTest {
         Long id = db.queryForObject("select id from course_classes where code='L03'", Long.class);
         var session = (MockHttpSession) mvc.perform(post("/login").with(csrf())
                         .param("username", "gv03").param("password", password))
-                .andExpect(redirectedUrl("/profile")).andReturn().getRequest().getSession(false);
+                .andExpect(redirectedUrl("/dashboard")).andReturn().getRequest().getSession(false);
         String path = "/classes/" + id + "/lifecycle";
         mvc.perform(get(path).session(session)).andExpect(status().isOk());
         mvc.perform(post(path + "/plan-adjustment").session(session).with(csrf()))
@@ -265,7 +306,7 @@ class ThreeModuleContextTest {
                 + "and lecturer_id=(select user_id from accounts where username='gv07')", id);
         var session = (MockHttpSession) mvc.perform(post("/login").with(csrf())
                         .param("username", "gv07").param("password", password))
-                .andExpect(redirectedUrl("/profile")).andReturn().getRequest().getSession(false);
+                .andExpect(redirectedUrl("/dashboard")).andReturn().getRequest().getSession(false);
         mvc.perform(get("/classes/{id}/rubric", id).session(session)).andExpect(status().isForbidden());
         Long progress = db.queryForObject("select min(id) from milestones where class_id=? and type='PROGRESS'",
                 Long.class, id);
@@ -290,7 +331,7 @@ class ThreeModuleContextTest {
         mvc.perform(post("/login")).andExpect(status().isForbidden());
         var session = (MockHttpSession) mvc.perform(post("/login").with(csrf())
                         .param("username", "sv19").param("password", password))
-                .andExpect(redirectedUrl("/profile")).andReturn().getRequest().getSession(false);
+                .andExpect(redirectedUrl("/dashboard")).andReturn().getRequest().getSession(false);
         db.update("""
                 insert into course_classes(course_id, semester_id, code, status, created_at, updated_at)
                 select c.course_id,c.semester_id,'OUTSIDE-'||n,'PREPARING',now(),now()
@@ -376,13 +417,13 @@ class ThreeModuleContextTest {
 
         String submissionsPage = mvc.perform(get("/projects/{id}/submissions", completedProjectId).session(student))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        assertThat(submissionsPage).contains("href=\"/dashboard\"", "href=\"/profile\"");
+        assertThat(submissionsPage).contains("href=\"/dashboard?classId=" + l6Id + "\"", "href=\"/profile\"");
 
         String resultsPage = mvc.perform(get("/reports/results").session(student))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(resultsPage)
-                .contains("Hồ sơ đồ án #" + completedProjectId)
-                .doesNotContain("Chưa có kết quả được công bố");
+                .contains("Điểm tổng kết", "Thời điểm công bố")
+                .doesNotContain("Hồ sơ đồ án #", "Chưa có kết quả được công bố");
 
         // 4. Pre-binding 403 before 400 on M2 & M1 non-numeric IDs
         mvc.perform(get("/registration/classes/abc/enrollment").session(student)).andExpect(status().isForbidden());

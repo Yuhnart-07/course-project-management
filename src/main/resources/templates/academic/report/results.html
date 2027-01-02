@@ -34,14 +34,12 @@
 <table hidden>
   <thead>
     <tr id="res-head">
-      <th scope="col">MSSV</th>
+      <th scope="col">Mã sinh viên</th>
       <th scope="col">Họ tên</th>
-      <th scope="col">Hồ sơ</th>
       <th scope="col">Tiến độ</th>
       <th scope="col">Sản phẩm</th>
       <th scope="col">Báo cáo</th>
       <th scope="col">Tổng điểm</th>
-      <th scope="col">Lần chốt</th>
       <th scope="col">Công bố lúc</th>
     </tr>
   </thead>
@@ -49,12 +47,10 @@
     <tr id="res-row" th:each="item : ${results}" th:attr="id=null">
       <td th:text="${item.studentCode}"></td>
       <td th:text="${item.fullName}"></td>
-      <td th:text="${'#' + item.projectId}"></td>
       <td th:text="${item.scores.get(T(vn.edu.ptit.courseproject.academic.contracts.dto.CriterionCode).PROGRESS)}"></td>
       <td th:text="${item.scores.get(T(vn.edu.ptit.courseproject.academic.contracts.dto.CriterionCode).PRODUCT)}"></td>
       <td th:text="${item.scores.get(T(vn.edu.ptit.courseproject.academic.contracts.dto.CriterionCode).REPORT)}"></td>
       <td th:text="${item.total}"></td>
-      <td th:text="${'#' + item.finalizationId}"></td>
       <td th:text="${fmt.dateTime(item.publishedAt)}"></td>
     </tr>
   </tbody>

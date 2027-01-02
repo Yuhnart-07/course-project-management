@@ -36,7 +36,7 @@
   </section>
 
   <section class="card stack pad" th:if="${isCoordinator and courseClass.status.name() != 'CLOSED'}">
-    <h2>Cấu hình sĩ số và lịch đăng ký (UC-061)</h2>
+    <h2>Cấu hình sĩ số và lịch đăng ký</h2>
     <form class="stack" method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/policy'}}">
       <div class="row">
         <div class="field">
@@ -86,7 +86,7 @@
 
     <div class="row" th:if="${courseClass.status.name() == 'PREPARING'}">
       <form method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/activate'}}">
-        <th:block th:replace="~{fragments/ui/button :: render('Đưa lớp vào hoạt động (UC-062)','submit','primary',false,null)}"></th:block>
+        <th:block th:replace="~{fragments/ui/button :: render('Đưa lớp vào hoạt động','submit','primary',false,null)}"></th:block>
       </form>
     </div>
   </section>
@@ -111,7 +111,7 @@
   </section>
 
   <section class="card stack pad" th:if="${isAdmin and courseClass.status.name() != 'CLOSED'}">
-    <h2>Điều chỉnh kế hoạch lớp theo ngoại lệ (UC-059 · Phòng Giáo vụ)</h2>
+    <h2>Điều chỉnh kế hoạch lớp theo ngoại lệ</h2>
     <form class="stack" method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/plan-adjustment'}}">
       <div class="row">
         <div class="field">
@@ -162,7 +162,7 @@
           <option value="">Không giải quyết ngoại lệ</option>
           <option th:each="ex : ${planExceptions}" th:value="${ex.exceptionId}"
                   th:selected="${planForm.exceptionId == ex.exceptionId}"
-                  th:text="${'#' + ex.exceptionId + (ex.scope.projectId == null ? ' · Toàn lớp' : ' · Hồ sơ #' + ex.scope.projectId) + ' · ' + ex.reason}"></option>
+                  th:text="${fmt.exceptionType(ex.exceptionType) + ' · ' + fmt.dateTime(ex.recordedAt) + (ex.scope.projectId == null ? ' · Toàn lớp' : ' · Mã hồ sơ ' + ex.scope.projectId) + ' · ' + ex.reason}"></option>
         </select>
         <p class="error" th:if="${errors.containsKey('exceptionId')}" th:text="${errors.get('exceptionId')}"></p>
       </div>
@@ -178,8 +178,8 @@
 
     <div class="row" th:if="${courseClass.status.name() == 'ACTIVE'}">
       <form method="post" th:action="@{${'/classes/' + courseClass.id + '/lifecycle/close'}}">
-          <button type="submit" class="btn danger" th:attr="data-confirm=|close-${courseClass.id}|">Đối chiếu và kết thúc lớp (UC-060)</button>
-          <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'close-' + courseClass.id},'Đối chiếu và kết thúc lớp (UC-060)',${courseClass.code},'Xác nhận đối chiếu và kết thúc lớp học phần này? Sau khi kết thúc, mọi dữ liệu sẽ chuyển sang chế độ chỉ đọc.','Đối chiếu và kết thúc lớp (UC-060)')}"></th:block>
+          <button type="submit" class="btn danger" th:attr="data-confirm=|close-${courseClass.id}|">Đối chiếu và kết thúc lớp</button>
+          <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'close-' + courseClass.id},'Đối chiếu và kết thúc lớp',${courseClass.code},'Xác nhận đối chiếu và kết thúc lớp học phần này? Sau khi kết thúc, mọi dữ liệu sẽ chuyển sang chế độ chỉ đọc.','Đối chiếu và kết thúc lớp')}"></th:block>
       </form>
     </div>
   </section>

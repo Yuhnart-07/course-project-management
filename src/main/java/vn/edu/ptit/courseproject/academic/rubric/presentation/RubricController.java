@@ -90,7 +90,9 @@ public class RubricController {
                 currentPath,
                 List.of(
                         new PageShell.Link("Lớp " + view.courseClass().code(), null, null),
-                        new PageShell.Link("Bộ tiêu chí đánh giá", null, null))));
+                        new PageShell.Link("Bộ tiêu chí đánh giá", null, null))).forClass(view.courseClass().id(),
+                        actor.userType() != vn.edu.ptit.courseproject.academic.contracts.dto.UserType.LECTURER
+                                || actor.userId().equals(view.courseClass().coordinatorId())));
         model.addAttribute("rubric", view);
         model.addAttribute("form", form);
         model.addAttribute("errors", errors);

@@ -8,7 +8,7 @@
     <th:block th:replace="~{fragments/ui/page-header :: render(${tracking.milestone.name},|Lớp ${classInfo.code} · ${tracking.milestone.type.name() == 'FINAL' ? 'Báo cáo cuối kỳ' : 'Báo cáo tiến độ'}|,~{::#header-actions})}"></th:block>
   </th:block>
 
-  <div class="grid-3">
+  <div class="stats">
     <th:block th:replace="~{fragments/ui/stat-card :: render('Nộp đúng hạn',${tracking.submittedOnTimeCount},'&#xf00c;','success')}"></th:block>
     <th:block th:replace="~{fragments/ui/stat-card :: render('Nộp trễ',${tracking.submittedLateCount},'&#xf017;','warning')}"></th:block>
     <th:block th:replace="~{fragments/ui/stat-card :: render('Chưa nộp',${tracking.missingCount},'&#xf071;','neutral')}"></th:block>
@@ -18,7 +18,7 @@
     <th:block th:replace="~{fragments/ui/section-header :: render('Thông tin lịch chung hiện hành',null,~{})}"></th:block>
     <dl class="detail-list">
       <div><dt>Mở nộp</dt><dd th:text="${displayFmt.format(tracking.milestone.opensAt.atZone(zone))}"></dd></div>
-      <div><dt>Hạn gốc / Hiệu lực chung</dt>
+      <div><dt>Hạn ban đầu → Hạn hiện tại</dt>
         <dd><span th:text="${displayFmt.format(tracking.milestone.baseDueAt.atZone(zone))}"></span>
             → <strong th:text="${displayFmt.format(tracking.milestone.effectiveDueAt.atZone(zone))}"></strong></dd>
       </div>

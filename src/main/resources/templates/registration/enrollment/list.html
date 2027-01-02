@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đồ án môn học', ${shell}, ~{::mainContent})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Phân bổ sinh viên', ${shell}, ~{::mainContent})}">
 <th:block th:fragment="mainContent">
   <div class="alert" role="status" th:if="${notice != null}" th:text="${notice}"></div>
   <div class="alert" role="alert" th:if="${error != null}" th:text="${error}"></div>
@@ -13,7 +13,7 @@
     <p class="muted" th:if="${page.rows.empty}">Lớp chưa có sinh viên.</p>
     <section class="stack border-b pb-3" th:each="r : ${page.rows}">
       <div class="between flex-wrap">
-        <strong th:text="|${page.names.get(r.student)} · #${r.student}|"></strong>
+        <strong th:text="|${page.names.get(r.student)}|"></strong>
         <span th:text="${r.absent ? 'Chưa tham gia' : (r.team ?: 'Chưa có nhóm')}"></span>
         <span th:if="${r.locked}">Đã khóa</span>
         <label th:unless="${closed or r.locked or r.absent or r.status == 'NOT_COMPLETED'}">

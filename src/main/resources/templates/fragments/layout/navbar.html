@@ -1,8 +1,9 @@
 <header class="navbar" th:fragment="render(shell)">
   <button class="drawer-toggle" type="button" data-open-nav aria-label="Mở menu" aria-expanded="false" aria-controls="sidebar">☰</button>
-  <select th:if="${!shell.classes.empty}" data-class-picker aria-label="Lớp học phần">
+  <select th:if="${shell.classes.size() > 1}" data-class-picker aria-label="Lớp học phần">
     <option th:each="item : ${shell.classes}" th:selected="${item.url == shell.selected}" th:value="${item.url}" th:text="${item.label}"></option>
   </select>
+  <strong th:if="${shell.classes.size() == 1}" th:text="${shell.classes[0].label}"></strong>
   <div class="account dropdown">
     <button type="button" class="row" th:disabled="${shell.account.empty}" th:attr="aria-expanded=${shell.account.empty ? null : 'false'},aria-label=${shell.user}">
       <span class="avatar" th:text="${#strings.substring(shell.user,0,1)}"></span>
@@ -10,6 +11,7 @@
     </button>
     <div th:unless="${shell.account.empty}" class="menu" hidden>
       <a th:each="item : ${shell.account}" th:text="${item.label}" th:href="${item.url}"></a>
+      <form method="post" th:action="@{/logout}"><button type="submit">Đăng xuất</button></form>
     </div>
   </div>
 </header>

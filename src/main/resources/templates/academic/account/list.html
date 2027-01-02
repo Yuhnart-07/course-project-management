@@ -15,7 +15,7 @@
 
   <section class="card stack pad">
     <form class="row" method="get" th:action="@{${basePath}}">
-      <input type="search" name="q" th:value="${keyword}" placeholder="Tìm theo tên đăng nhập, họ tên, email, MSSV" aria-label="Tìm tài khoản">
+      <input class="flex-auto w-96" type="search" name="q" th:value="${keyword}" placeholder="Tìm theo tên đăng nhập, họ tên, email, mã sinh viên" aria-label="Tìm tài khoản">
       <select name="type" aria-label="Lọc theo loại tài khoản">
         <option th:each="opt : ${typeOptions}" th:value="${opt.key}" th:selected="${opt.key == selectedType}" th:text="${opt.value}"></option>
       </select>
@@ -40,7 +40,7 @@
       <th scope="col">Họ và tên</th>
       <th scope="col">Email</th>
       <th scope="col">Vai trò</th>
-      <th scope="col">Mã SV</th>
+      <th scope="col">Mã sinh viên</th>
       <th scope="col">Trạng thái</th>
       <th scope="col">Thao tác</th>
     </tr>
@@ -57,9 +57,10 @@
         <span th:if="${acc.enabled and acc.mustChangePassword}" class="badge warning">Mật khẩu tạm</span>
         <span th:if="${acc.enabled and !acc.mustChangePassword}" class="badge success">Đang hoạt động</span>
       </td>
-      <td class="row">
-        <a class="btn" th:href="@{${basePath + '/' + acc.userId + '/edit'}}">Sửa</a>
-        <form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/reset-password'}}">
+      <td><div class="row min-w-40"><a class="btn" th:href="@{${basePath + '/' + acc.userId + '/edit'}}">Sửa</a>
+        <details class="actions" th:if="${acc.userId != currentAdminId}">
+          <summary th:attr="aria-label=|Thao tác khác cho ${acc.username}|">Thao tác khác</summary>
+          <div class="stack"><form th:if="${acc.enabled and acc.userId != currentAdminId}" method="post" th:action="@{${basePath + '/' + acc.userId + '/reset-password'}}">
           <button type="submit" class="btn danger" th:attr="data-confirm=|reset-${acc.userId}|">Cấp lại mật khẩu tạm</button>
           <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'reset-' + acc.userId},'Cấp lại mật khẩu tạm',${acc.username},'Xác nhận cấp lại mật khẩu tạm? Phiên đăng nhập hiện tại của tài khoản sẽ bị vô hiệu hóa.','Cấp lại mật khẩu tạm')}"></th:block>
         </form>
@@ -69,8 +70,9 @@
         </form>
         <form th:if="${!acc.enabled}" method="post" th:action="@{${basePath + '/' + acc.userId + '/unlock'}}">
           <button class="btn" type="submit">Mở khóa</button>
-        </form>
-      </td>
+        </form></div>
+        </details>
+      </div></td>
     </tr>
   </tbody>
 </table>

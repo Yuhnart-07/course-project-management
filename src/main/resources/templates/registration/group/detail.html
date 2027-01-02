@@ -6,14 +6,14 @@
   <th:block th:if="${notice != null}">
     <div th:replace="~{fragments/ui/alert :: render('success', ${notice}, ~{})}"></div>
   </th:block>
-  <div th:unless="${v.open}" class="alert" role="status"
+  <div th:unless="${v.open}" class="alert information" role="status"
        th:text="${v.team != null and v.team.locked ? 'Danh sách thành viên đã khóa. Bạn chỉ có thể xem nhóm.' : 'Hiện ngoài thời gian lập nhóm. Bạn chỉ có thể xem thông tin.'}"></div>
   <th:block th:if="${v.team == null}">
     <section class="card pad stack">
       <h2>Lời mời tham gia</h2>
       <p class="muted" th:if="${v.invitations.empty}">Bạn chưa có lời mời đang chờ.</p>
       <div class="between flex-wrap" th:each="item : ${v.invitations}">
-        <strong class="break-all" th:text="${item.name}"></strong>
+        <strong class="break-words" th:text="${item.name}"></strong>
         <div class="row flex-wrap">
           <form method="post" th:each="op : ${ {'accept','decline'} }" th:action="@{${base + '/' + op}}">
             <input type="hidden" name="target" th:value="${item.id}">
@@ -32,7 +32,7 @@
   <th:block th:if="${v.team != null}">
     <section class="card pad stack">
       <div class="between flex-wrap">
-        <h2 class="break-all" th:text="${v.team.name}"></h2>
+        <h2 class="break-words" th:text="${v.team.name}"></h2>
         <span th:text="|${v.members.size()} / ${v.max} thành viên|"></span>
       </div>
       <div class="between flex-wrap" th:each="student : ${v.members}">
@@ -52,7 +52,7 @@
         </details>
       </div>
     </section>
-    <div th:if="${v.leader}"><a class="btn primary" th:href="@{/registration/classes/{id}/registration-request(id=${classId})}">Đăng ký đề tài</a></div>
+    <div th:if="${v.leader}"><a class="btn" th:classappend="${v.open ? 'primary' : ''}" th:href="@{/registration/classes/{id}/registration-request(id=${classId})}" th:text="${registrationAction}"></a></div>
     <section class="card pad stack" th:if="${v.open and v.leader and v.members.size() < v.max}">
       <h2>Mời thành viên</h2>
       <p class="muted" th:if="${v.candidates.isEmpty()}">Không còn sinh viên đủ điều kiện để mời.</p>

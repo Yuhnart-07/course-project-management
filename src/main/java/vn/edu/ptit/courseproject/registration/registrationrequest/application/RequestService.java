@@ -48,7 +48,20 @@ public class RequestService {
     }
 
     private Page load(long classroom, boolean writing) {
-        var student = students.view(classroom);
+        return load(classroom, students.view(classroom), writing);
+    }
+
+    @Transactional(readOnly = true)
+    public String registrationAction(long classroom, GroupService.View student) {
+        var page = load(classroom, student, false);
+        var request = page.request();
+        if (!page.editable()) return "SUBMITTED".equals(request.status()) ? "Xem hồ sơ đã gửi" : "Xem hồ sơ";
+        if (!"DRAFT".equals(request.status())) return "Sửa và gửi lại";
+        return request.topicId() != null || (request.title() != null && !request.title().isBlank())
+                ? "Tiếp tục chỉnh sửa" : "Đăng ký đề tài";
+    }
+
+    private Page load(long classroom, GroupService.View student, boolean writing) {
         if (!student.leader()) throw new ContractException(ErrorCode.ACCESS_DENIED);
         var r = store.request(student.team().id(),writing);
         var topics = store.topics(classroom,writing);

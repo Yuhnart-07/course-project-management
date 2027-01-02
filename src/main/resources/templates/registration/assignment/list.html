@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đồ án môn học', ${shell}, ~{::mainContent})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Phân công hướng dẫn', ${shell}, ~{::mainContent})}">
 <th:block th:fragment="mainContent">
   <div class="alert" role="status" th:if="${notice != null}" th:text="${notice}"></div>
   <div class="alert" role="alert" th:if="${error != null}" th:text="${error}"></div>
@@ -13,28 +13,45 @@
     </div>
   </section>
   <p class="card pad" th:if="${page.entries.empty}">Chưa có đồ án cần phân công.</p>
-  <section class="card pad stack" th:each="e : ${page.entries}">
-    <h2 th:text="${e.team}"></h2>
-    <p th:each="c : ${page.choices}" th:if="${c.lecturer == e.lecturer}" th:text="|Đang hướng dẫn · ${c.name}|"></p>
-    <p th:if="${e.status == 'GRADED'}">Đã chốt điểm. Phòng Giáo vụ phải trả lại bảng trước khi thay đặc biệt.</p>
-    <form class="stack" th:if="${active and e.status != 'GRADED'}"
-          th:with="retry=${input != null and input.get('project') == e.project.toString()}" method="post"
-          th:action="@{${root+'assignment/'+(e.assignment == null ? 'assign' : 'replace')}}">
-      <input type="hidden" name="project" th:value="${e.project}">
-      <input type="hidden" name="version" th:value="${e.version}">
-      <input type="hidden" name="previous" th:value="${e.assignment}">
-      <label class="field">Giảng viên hướng dẫn
-        <select name="lecturer">
-          <option th:each="c : ${page.choices}" th:if="${c.available and c.lecturer != e.lecturer}" th:value="${c.lecturer}" th:selected="${retry and input.get('lecturer') == c.lecturer.toString()}" th:text="${c.name}"></option>
-        </select>
-      </label>
-      <label class="field" th:if="${e.assignment != null}">Lý do thay<textarea name="reason" required maxlength="2000" th:text="${retry ? input.get('reason') : ''}"></textarea></label>
-      <div th:if="${e.status == 'GRADING'}">
-        <input type="hidden" name="sheet" th:value="${page.grades.get(e.project)}">
-        <label><input type="checkbox" required name="confirmed" value="yes" th:checked="${retry and input.get('confirmed') == 'yes'}"> GVHD hiện tại không thể tiếp tục. Người mới phải rà soát toàn bộ điểm.</label>
-      </div>
-      <div><button class="btn primary" th:text="${e.assignment == null ? 'Phân công' : 'Thay giảng viên'}"></button></div>
-    </form>
-  </section>
+  <div class="card scroll" th:unless="${page.entries.empty}">
+    <table class="table w-full">
+      <thead><tr><th>Nhóm</th><th>Đề tài</th><th>Giảng viên hướng dẫn</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+      <tbody>
+      <tr th:each="e : ${page.entries}" th:with="retry=${input != null and input.get('project') == e.project.toString()}">
+        <th scope="row" th:text="${e.team}"></th>
+        <td class="break-words" th:text="${e.title ?: 'Chưa có tên đề tài'}"></td>
+        <td th:text="${page.advisor(e)}"></td>
+        <td><span class="badge" th:classappend="${e.assignment == null ? 'warning' : 'success'}"
+                  th:text="${e.assignment == null ? 'Chờ phân công' : 'Đã phân công'}"></span></td>
+        <td>
+          <span th:unless="${active}">Chỉ xem</span>
+          <p th:if="${active and e.status != 'GRADED' and !page.canAssign(e)}">Không còn giảng viên khác đủ điều kiện.</p>
+          <details th:if="${active and (e.status == 'GRADED' or page.canAssign(e))}" th:open="${retry}">
+            <summary th:text="${e.status == 'GRADED' ? 'Đã chốt điểm' : (e.assignment == null ? 'Phân công' : 'Thay giảng viên')}"></summary>
+            <p th:if="${e.status == 'GRADED'}">Đã chốt điểm. Phòng Giáo vụ phải trả lại bảng trước khi thay đặc biệt.</p>
+            <form class="stack" th:if="${active and e.status != 'GRADED'}"
+                  method="post"
+                  th:action="@{${root+'assignment/'+(e.assignment == null ? 'assign' : 'replace')}}">
+              <input type="hidden" name="project" th:value="${e.project}">
+              <input type="hidden" name="version" th:value="${e.version}">
+              <input type="hidden" name="previous" th:value="${e.assignment}">
+              <label class="field">Giảng viên hướng dẫn
+                <select th:autofocus="${retry}" name="lecturer">
+                  <option th:each="c : ${page.choices}" th:if="${c.available and c.lecturer != e.lecturer}" th:value="${c.lecturer}" th:selected="${retry and input.get('lecturer') == c.lecturer.toString()}" th:text="${c.name}"></option>
+                </select>
+              </label>
+              <label class="field" th:if="${e.assignment != null}">Lý do thay<textarea name="reason" required maxlength="2000" th:text="${retry ? input.get('reason') : ''}"></textarea></label>
+              <div th:if="${e.status == 'GRADING'}">
+                <input type="hidden" name="sheet" th:value="${page.grades.get(e.project)}">
+                <label><input type="checkbox" required name="confirmed" value="yes" th:checked="${retry and input.get('confirmed') == 'yes'}"> Giảng viên hướng dẫn hiện tại không thể tiếp tục. Người mới phải rà soát toàn bộ điểm.</label>
+              </div>
+              <div><button class="btn primary" th:text="${e.assignment == null ? 'Phân công' : 'Thay giảng viên'}"></button></div>
+            </form>
+          </details>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
 </th:block>
 </html>

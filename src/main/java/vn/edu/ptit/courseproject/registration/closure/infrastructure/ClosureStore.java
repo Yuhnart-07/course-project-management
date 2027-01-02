@@ -12,12 +12,12 @@ public class ClosureStore {
     private final JdbcClient db;
     public ClosureStore(@Lazy JdbcClient db) { this.db=db; }
 
-    public record Case(long project,long groupId,String team,String status,int version,Long revision,
+    public record Case(long project,long groupId,String team,String status,int version,Long revision,Integer revisionNo,
             Long requirement,String reason,Timestamp notified,Timestamp due,boolean enough,boolean blocked) {}
 
     public List<Case> cases(long classroom,boolean lock) {
         return db.sql("""
-                select p.id project,g.id group_id,g.name team,p.status,p.version,r.id revision,
+                select p.id project,g.id group_id,g.name team,p.status,p.version,r.id revision,r.revision_no revision_no,
                     d.id requirement,d.reason,d.notified_at notified,
                     greatest(d.resubmit_due_at,(select max(due_after) from registration_extensions x
                          where x.project_id=p.id and (x.decision_id=d.id or x.decision_id is null))) due,

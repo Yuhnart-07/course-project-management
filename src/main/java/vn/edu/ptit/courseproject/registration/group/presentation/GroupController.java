@@ -1,6 +1,7 @@
 package vn.edu.ptit.courseproject.registration.group.presentation;
 
 import java.util.List;
+import vn.edu.ptit.courseproject.registration.registrationrequest.application.RequestService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -15,7 +16,10 @@ import vn.edu.ptit.courseproject.shared.web.PageShell.Link;
 public class GroupController {
     private final GroupService service;
 
-    public GroupController(GroupService service) {
+    private final RequestService requests;
+
+    public GroupController(GroupService service, RequestService requests) {
+        this.requests = requests;
         this.service = service;
     }
 
@@ -24,6 +28,7 @@ public class GroupController {
         service.requireStudent();
         long classId = StaffAccess.id(rawClassId);
         var view = service.view(classId);
+        if (view.leader()) model.addAttribute("registrationAction", requests.registrationAction(classId, view));
         String url = "/registration/classes/" + classId + "/group";
         var overviewLinks = List.of(
                 new Link("Bảng điều khiển", "/dashboard?classId=" + classId, "\uf201"),

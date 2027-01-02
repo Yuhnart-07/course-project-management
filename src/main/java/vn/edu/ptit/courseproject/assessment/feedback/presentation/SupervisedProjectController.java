@@ -113,7 +113,7 @@ public class SupervisedProjectController {
         java.util.ArrayList<PageShell.Link> tabList = new java.util.ArrayList<>();
         tabList.add(new PageShell.Link("Hồ sơ & nhóm", supervisionPath, null));
         if (subAvailable) {
-            tabList.add(new PageShell.Link("Bài nộp & phản hồi", submissionsPath, null));
+            tabList.add(new PageShell.Link("Bài nộp và phản hồi", submissionsPath, null));
         }
         if (gradingAvailable) {
             tabList.add(new PageShell.Link("Chấm điểm", gradingPath, null));
@@ -131,8 +131,8 @@ public class SupervisedProjectController {
         List<PageShell.Link> navLinks = List.copyOf(navList);
 
         List<PageShell.Link> overviewLinks = List.of(
-                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
-                new PageShell.Link("Kết quả & Xuất CSV", "/reports/results", "\uf080"));
+                new PageShell.Link("Bảng điều khiển", "/dashboard?classId=" + view.project().classId(), "\uf201"),
+                new PageShell.Link("Kết quả đã công bố", "/reports/results?classId=" + view.project().classId(), "\uf080"));
         List<PageShell.Link> accountMenu = List.of(
                 new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
                 new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));

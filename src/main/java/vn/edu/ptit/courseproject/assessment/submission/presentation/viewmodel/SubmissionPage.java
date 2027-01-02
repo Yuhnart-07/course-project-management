@@ -17,5 +17,13 @@ public record SubmissionPage(History history, List<MilestoneRow> milestones, Sub
         return feedbackCounts.getOrDefault(submissionId, 0L);
     }
 
-    public record MilestoneRow(MilestoneHistory history, String window, String requestKey) {}
+    public record MilestoneRow(MilestoneHistory history, String window, String requestKey) {
+        public List<SubmittedVersion> latest() {
+            return history.versions().stream().limit(1).toList();
+        }
+
+        public List<SubmittedVersion> previous() {
+            return history.versions().stream().skip(1).toList();
+        }
+    }
 }

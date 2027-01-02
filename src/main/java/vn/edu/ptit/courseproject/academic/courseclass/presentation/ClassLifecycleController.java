@@ -233,7 +233,7 @@ public class ClassLifecycleController {
                 currentPath,
                 List.of(
                         new PageShell.Link("Lớp " + detail.code(), null, null),
-                        new PageShell.Link("Cấu hình & Vòng đời", null, null))));
+                        new PageShell.Link("Thông tin lớp", null, null))).forClass(detail.id(), true));
         model.addAttribute("courseClass", detail);
         model.addAttribute("policyForm", policyForm);
         model.addAttribute("planForm", planForm);

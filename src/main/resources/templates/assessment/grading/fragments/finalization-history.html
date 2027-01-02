@@ -6,11 +6,11 @@
       <span class="badge success" th:if="${fin.published}">Đã công bố</span>
       <span class="badge information" th:if="${fin.current and !fin.published}">Hiện hành</span>
       <span class="badge warning" th:if="${fin.returnInfo != null}">Đã trả lại</span>
-      <span class="muted" th:text="|${fin.finalizedByName} · ${display.format(fin.finalizedAt)} (UTC+7)|"></span>
+      <span class="muted" th:text="|${fin.finalizedByName} · ${display.format(fin.finalizedAt)} (giờ Việt Nam)|"></span>
     </summary>
     <div class="stack pad">
       <div class="alert warning" th:if="${fin.returnInfo != null}">
-        <strong th:text="|Trả lại bởi ${fin.returnInfo.returnedByName} lúc ${display.format(fin.returnInfo.returnedAt)} (UTC+7):|"></strong>
+        <strong th:text="|Trả lại bởi ${fin.returnInfo.returnedByName} lúc ${display.format(fin.returnInfo.returnedAt)} (giờ Việt Nam):|"></strong>
         <p class="whitespace-pre-wrap break-words" th:text="${fin.returnInfo.reason}"></p>
       </div>
       <div class="scroll" role="region" tabindex="0" th:attr="aria-label=|Chi tiết lần chốt ${fin.sequenceNo}|">

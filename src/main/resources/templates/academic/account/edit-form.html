@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Cập nhật tài khoản',${shell},~{::article})}">
-<article class="stack">
+<article class="stack max-w-3xl mx-auto w-full">
   <th:block th:replace="~{fragments/ui/page-header :: render('Cập nhật tài khoản',${account.username + ' · ' + account.roleLabel()},~{})}"></th:block>
   <form class="card stack pad" method="post" th:action="@{${basePath + '/' + account.userId}}">
     <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>

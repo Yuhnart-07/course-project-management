@@ -1,27 +1,27 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Gia hạn mốc nộp',${shell},~{::article})}">
-<article class="stack">
+<article class="stack max-w-3xl w-full mx-auto">
   <th:block th:replace="~{fragments/ui/page-header :: render(|Gia hạn: ${tracking.milestone.name}|,|Lớp ${classInfo.code} · Chỉ được kéo dài, giữ nguyên phân loại bài đã nộp và hồ sơ đã khóa chấm|,~{})}"></th:block>
 
   <section class="card pad stack">
     <dl class="detail-list">
-      <div><dt>Hạn hiệu lực chung hiện tại</dt><dd th:text="${displayFmt.format(tracking.milestone.effectiveDueAt.atZone(zone))}"></dd></div>
-      <div><dt>Thời điểm đóng chung hiện tại</dt><dd th:text="${displayFmt.format(tracking.milestone.effectiveClosesAt.atZone(zone))}"></dd></div>
+      <div><dt>Hạn nộp hiện tại của lớp</dt><dd th:text="${displayFmt.format(tracking.milestone.effectiveDueAt.atZone(zone))}"></dd></div>
+      <div><dt>Thời điểm ngừng nhận bài của lớp</dt><dd th:text="${displayFmt.format(tracking.milestone.effectiveClosesAt.atZone(zone))}"></dd></div>
     </dl>
   </section>
 
   <form class="card stack pad" method="post" th:action="@{${submitPath}}" data-extension-form>
     <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>
 
-    <th:block th:replace="~{fragments/form/select :: render('projectId','Phạm vi áp dụng',${scopeOptions},${selectedProjectId},false,'Chọn Toàn bộ lớp hoặc một nhóm cụ thể.',${errors['projectId']})}"></th:block>
+    <th:block th:replace="~{fragments/form/select :: render('projectId','Phạm vi áp dụng',${scopeOptions},${selectedProjectId},false,'Gia hạn cho cả lớp vẫn giữ các quyền đã cấp và các bài đã khóa chấm.',${errors['projectId']})}"></th:block>
 
-    <th:block th:replace="~{fragments/form/radio :: render('kind','Hình thức gia hạn',${kindOptions},${selectedKind},true,'Gia hạn nộp đúng hạn cho phép giải quyết ngoại lệ phân công muộn; mở rộng nhận trễ giữ nguyên hạn đúng hạn.',${errors['kind']})}"></th:block>
+    <th:block th:replace="~{fragments/form/radio :: render('kind','Hình thức gia hạn',${kindOptions},${selectedKind},true,'Gia hạn nộp đúng hạn có thể áp dụng khi phân công muộn. Mở rộng thời gian nhận bài trễ giữ nguyên hạn nộp.',${errors['kind']})}"></th:block>
 
     <div data-due-after-group>
-      <th:block th:replace="~{fragments/form/date-time :: render('dueAfter','Hạn nộp đúng hạn mới','datetime-local',${dueAfterText},false,'Bắt buộc khi gia hạn nộp đúng hạn. Phải lớn hơn hạn hiện tại.',${errors['dueAfter']})}"></th:block>
+      <th:block th:replace="~{fragments/form/date-time :: render('dueAfter','Hạn nộp mới','datetime-local',${dueAfterText},false,'Bắt buộc khi gia hạn nộp đúng hạn. Phải lớn hơn hạn hiện tại.',${errors['dueAfter']})}"></th:block>
     </div>
 
-    <th:block th:replace="~{fragments/form/date-time :: render('closesAfter','Thời điểm đóng nhận bài mới','datetime-local',${closesAfterText},false,'Với gia hạn đúng hạn có thể để trống để tự lấy max(đóng hiện tại, hạn mới).',${errors['closesAfter']})}"></th:block>
+    <th:block th:replace="~{fragments/form/date-time :: render('closesAfter','Thời điểm đóng nhận bài mới','datetime-local',${closesAfterText},false,'Khi gia hạn nộp đúng hạn, bạn có thể để trống. Hệ thống sẽ chọn thời điểm muộn hơn giữa giờ ngừng nhận bài hiện tại và hạn nộp mới.',${errors['closesAfter']})}"></th:block>
 
     <th:block th:replace="~{fragments/form/textarea :: render('reason','Lý do gia hạn',${form.reason},true,'Bắt buộc, tối đa 2.000 ký tự.',${errors['reason']})}"></th:block>
 

@@ -35,7 +35,7 @@ async function capture(name,width,height){
   })
   metrics.push({name,...m})
   assert.equal(m.title,'24px',name)
-  assert.equal(m.background,'rgb(244, 246, 248)')
+  assert.equal(m.background,'rgb(243, 244, 247)')
   if(m.card){
     assert.equal(m.card,'rgb(255, 255, 255)')
     assert.equal(m.radius,'12px')
@@ -44,7 +44,7 @@ async function capture(name,width,height){
   assert(m.fonts.includes('Inter'))
   assert.deepEqual(m.overflow,[],name+' '+width)
   if(m.bar){
-    assert.equal(m.navColor,'rgb(17, 24, 39)')
+    assert.equal(m.navColor,'rgb(255, 255, 255)')
     assert.equal(m.bar,56)
     assert.equal(m.sidebar,width>=1024?240:0)
     assert(m.main<=1400)

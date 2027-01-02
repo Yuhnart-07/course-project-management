@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Quản lý môn học',${shell},~{::article})}">
 <article class="stack">
-  <th:block th:replace="~{fragments/ui/page-header :: render('Quản lý môn học','Danh mục môn học đồ án; ngừng sử dụng thay cho xóa cứng.',~{::#add-course})}"></th:block>
+  <th:block th:replace="~{fragments/ui/page-header :: render('Quản lý môn học',null,~{::#add-course})}"></th:block>
   <th:block th:if="${statusMessage != null}">
     <th:block th:replace="~{fragments/ui/alert :: render('success',${statusMessage},~{})}"></th:block>
   </th:block>
@@ -32,16 +32,14 @@
         <span th:if="${course.active}" class="badge success">Đang sử dụng</span>
         <span th:unless="${course.active}" class="badge neutral">Ngừng sử dụng</span>
       </td>
-      <td class="row">
-        <a class="btn" th:href="@{${basePath + '/' + course.id + '/edit'}}">Sửa</a>
+      <td><div class="row min-w-40"><a class="btn" th:href="@{${basePath + '/' + course.id + '/edit'}}">Sửa</a>
         <form th:if="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/deactivate'}}">
           <button type="submit" class="btn danger" th:attr="data-confirm=|stop-${course.id}|">Ngừng sử dụng</button>
-          <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'stop-' + course.id},'Ngừng sử dụng',${course.name},'Xác nhận ngừng sử dụng môn học này?','Ngừng sử dụng')}"></th:block>
+          <th:block th:replace="~{fragments/ui/confirm-dialog :: render(${'stop-' + course.id},'Ngừng sử dụng',${course.name},'Môn học sẽ được chuyển sang trạng thái Ngừng sử dụng. Bạn có thể kích hoạt lại sau.','Ngừng sử dụng')}"></th:block>
         </form>
         <form th:unless="${course.active}" method="post" th:action="@{${basePath + '/' + course.id + '/activate'}}">
           <button class="btn" type="submit">Kích hoạt lại</button>
-        </form>
-      </td>
+        </form></div></td>
     </tr>
   </tbody>
 </table>

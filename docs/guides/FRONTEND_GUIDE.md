@@ -2,7 +2,7 @@
 
 [Tra cứu theo mục](../business/00-OVERVIEW.md) · [Phân công 5.0](../../REQUIREMENTS.md) · [Kiến trúc 1.1](../architecture/PROJECT_ARCHITECTURE.md)
 
-[Trang chủ](../../README.md) · [Bắt đầu](GETTING_STARTED.md) · [Xử lý sự cố](TROUBLESHOOTING.md) · [Base UI 1.0](../../design-system/MASTER.md) · [Thư viện thành phần](UI_COMPONENTS.md) · [Quy tắc giao diện](../rules/domains/frontend-architecture.md)
+[Trang chủ](../../README.md) · [Bắt đầu](GETTING_STARTED.md) · [Xử lý sự cố](TROUBLESHOOTING.md) · [Base UI 1.3](../../design-system/MASTER.md) · [Thư viện thành phần](UI_COMPONENTS.md) · [Quy tắc giao diện](../rules/domains/frontend-architecture.md)
 
 **Căn cứ** · RULE_ver12 §15 · Phân công 5.0
 
@@ -26,7 +26,7 @@ Các màn hình dùng tiếng Việt, hiển thị trạng thái bằng chữ, c
 | UI10 | Phòng Giáo vụ xem lần chốt hợp lệ, lịch sử trả/công bố. GVHD và Giảng viên phụ trách tra cứu kết quả đúng phạm vi. Sinh viên xem kết quả cá nhân sau công bố. | Phòng Giáo vụ kiểm tra, trả lại kèm lý do hoặc công bố toàn bảng có xác nhận. Xuất CSV cho đối tượng có quyền. | FR11–FR12, BM11.3–BM11.5, BM12 |
 | UI11 | Ngoại lệ, lịch trước/sau, hồ sơ bị tác động, đối chiếu Sinh viên và lớp. | Giảng viên phụ trách xác nhận hồ sơ Không hoàn thành hoặc Sinh viên chưa tham gia. Phòng Giáo vụ điều chỉnh kế hoạch hoặc xác nhận kết thúc sau đối chiếu. Cho chọn lớp chưa mở dù chưa có hồ sơ. Chỉ rõ căn cứ chặn theo mục 3.13 và 3.15. | FR14–FR15, BM06.4, BM08, BM13.1–BM13.3 |
 
-## Áp dụng Base UI 1.0 theo phân công 5.0
+## Áp dụng Base UI 1.3 theo phân công 5.0
 
 Ghép mẫu trang dưới đây với điều kiện và mã BM ở bảng trên. Tra [ma trận truy vết](../business/08-TRACEABILITY_MATRIX.md) từ FR tới UC, BR và [ca nghiệm thu](../testing/ACCEPTANCE_MATRIX.md). Khi một trang có nhiều nguồn dữ liệu, chủ trang ghép kết quả theo quyền hiện tại.
 
@@ -52,7 +52,7 @@ Ghép mẫu trang dưới đây với điều kiện và mã BM ở bảng trên
 - Với bản ghi đã cũ, nêu lý do, cho tải lại và tránh tự gửi lại. Khi ghi thất bại, giữ các trường được phép. Nếu mất quyền xem, ưu tiên loại bỏ dữ liệu đã mất quyền kể cả trong hộp thoại.
 - Dùng bàn phím từ menu đến trường, tab, bảng, hộp thoại và nút xác nhận. Kiểm tra thứ tự focus, viền focus, nhãn tiếng Việt, thông báo lỗi và khả năng đọc khi không phân biệt màu. Kiểm tra bố cục theo [MASTER](../../design-system/MASTER.md) và kích thước đã xác nhận trong [NFR05](../business/04-NON_FUNCTIONAL_REQUIREMENTS.md).
 
-## Ghép trang với Base UI 1.0
+## Ghép trang với Base UI 1.3
 
 Từ thư mục dự án chạy `npm ci` lần đầu rồi `npm run build:css`. CLI 4.3.5 quét template chính, JavaScript chính và template dev. Dùng tên lớp đầy đủ trong các tệp này. CSS trong target được Maven đưa vào static/css/app.css kể cả khi dùng -Pdev hoặc -Pdemo. [app.css](../../src/main/frontend/css/app.css)
 
@@ -69,3 +69,9 @@ Inter từ @fontsource-variable/inter 6.0.1 và Solid từ @fortawesome/fontawes
 BM01 dùng model loginState với normal, failed, expired và temporary. Truyền submitPath nội bộ đã xác định ở máy chủ để ghép form POST có CSRF. Mẫu thông thường nhận username và password. Đổi mật khẩu nhận currentPassword, newPassword và confirmPassword. Dùng failed cho cả thông tin sai lẫn tài khoản khóa. Hiển thị expired khi chính sách phiên xác nhận hết hạn. Mẫu bỏ form nếu thiếu điểm nhận. Academic tích hợp kiểm tài khoản, BCrypt, mật khẩu tạm và phiên. [Mẫu đăng nhập](../../src/main/resources/templates/academic/authentication/login.html)
 
 BM02.2 đặt hai template dưới src/dev/resources/templates/examples/semester. Mẫu nhận PageShell, danh sách hoặc Form DTO, thông báo theo ID trường và URL máy chủ cấp. Mở mẫu qua SemesterExampleTest và ảnh trình duyệt. Tên lớp, vị trí và lệnh thử ở [README](../../README.md).
+
+### Nội dung cho người dùng
+
+Áp dụng [phương án giao diện đã duyệt](../../plan/2027-01-01-ke-hoach-dong-bo-giao-dien-ptit.md). Dùng tên sản phẩm, không gắn logo trường hay số đề tài phát triển. Viết rõ vai trò, thời hạn và hiệu quả của từng thao tác. Mã quy tắc, mã ca sử dụng và tên biến chỉ dùng trong tài liệu kỹ thuật. Hiển thị số lần gửi hoặc lần chốt bằng số thứ tự nghiệp vụ. Giữ khóa yêu cầu trong biểu mẫu. Nếu nguồn dữ liệu chỉ có khóa nội bộ, dùng thời điểm công bố để tra cứu và giữ nguyên hợp đồng xuất dữ liệu.
+
+Chỉ đặt một bộ chọn lớp cho mỗi ngữ cảnh. Khi đổi lớp, máy chủ tải lại dữ liệu và quyền. Dùng PageShell.officeGroups sau khi xác minh vai trò Giáo vụ. Giữ liên kết chỉ dành cho lớp ở nhóm riêng. Không suy ra quyền từ nhãn vai trò.

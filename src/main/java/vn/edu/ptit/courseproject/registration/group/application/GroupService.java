@@ -87,17 +87,19 @@ public class GroupService {
                 ? store.pending(classroom, actor, leader ? team.id() : -1) : List.of();
         var ids = new HashSet<>(members);
         if (leader) pending.forEach(i -> ids.add(i.studentId()));
+        var codes = ids.isEmpty() ? Map.<Long,String>of() : accounts.orElseThrow().getStudentCodes(ids);
         Map<Long,String> names = ids.isEmpty() ? Map.of() : accounts.orElseThrow().getAccounts(ids)
                 .stream().filter(a -> ids.contains(a.userId()))
-                .collect(Collectors.toMap(AccountSummary::userId, AccountSummary::fullName));
+                .collect(Collectors.toMap(AccountSummary::userId, a -> studentLabel(a, codes)));
         Map<Long,String> candidates = new java.util.LinkedHashMap<>();
         if (leader && open && members.size() < policy.maxMembers()) {
             var available = new HashSet<>(store.candidates(classroom));
             pending.forEach(i -> available.remove(i.studentId()));
+            var candidateCodes = available.isEmpty() ? Map.<Long,String>of() : accounts.orElseThrow().getStudentCodes(available);
             if (!available.isEmpty()) accounts.orElseThrow().getAccounts(available).stream()
                     .filter(a -> available.contains(a.userId()) && a.enabled() && a.userType() == UserType.STUDENT)
                     .sorted(java.util.Comparator.comparing(AccountSummary::fullName).thenComparing(AccountSummary::userId))
-                    .forEach(a -> candidates.put(a.userId(), a.fullName() + " (#" + a.userId() + ")"));
+                    .forEach(a -> candidates.put(a.userId(), studentLabel(a, candidateCodes)));
         }
         return new View(actor, user.fullName(), info.code(), policy.minMembers(), policy.maxMembers(),
                 open, team, leader, members, names, candidates, pending);
@@ -196,5 +198,9 @@ public class GroupService {
                 "student_groups", team, "DRAFT", action.equals("dissolve") ? "DISSOLVED" : "DRAFT",
                 null, "{\"studentId\":" + subject + ",\"previousLeaderId\":" + v.team().leaderId() + "}"));
         return null;
+    }
+    private static String studentLabel(AccountSummary student, Map<Long, String> codes) {
+        String code = codes.get(student.userId());
+        return code == null ? student.fullName() : student.fullName() + " · " + code;
     }
 }

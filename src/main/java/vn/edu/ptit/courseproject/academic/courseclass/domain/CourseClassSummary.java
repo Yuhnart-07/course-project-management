@@ -38,6 +38,19 @@ public record CourseClassSummary(
         Objects.requireNonNull(updatedAt, "updatedAt");
     }
 
+    public static @Nullable Long preferredId(java.util.List<CourseClassSummary> classes,
+            @Nullable Long remembered) {
+        if (remembered != null && classes.stream().anyMatch(c -> c.id().equals(remembered))) {
+            return remembered;
+        }
+        for (var status : java.util.List.of(ClassStatus.ACTIVE, ClassStatus.PREPARING, ClassStatus.CLOSED)) {
+            for (var item : classes) {
+                if (item.status() == status) return item.id();
+            }
+        }
+        return null;
+    }
+
     public String statusLabel() {
         return switch (status) {
             case PREPARING -> "Chuẩn bị";

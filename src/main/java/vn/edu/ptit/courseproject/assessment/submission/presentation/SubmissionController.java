@@ -122,7 +122,7 @@ public class SubmissionController {
                 : List.of(link);
         var overviewLinks = List.of(
                 new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
-                new PageShell.Link(student ? "Kết quả cá nhân" : "Kết quả & Xuất CSV", "/reports/results", "\uf080"));
+                new PageShell.Link(student ? "Kết quả cá nhân" : "Kết quả đã công bố", "/reports/results", "\uf080"));
         var accountMenu = List.of(
                 new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
                 new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));
@@ -130,7 +130,7 @@ public class SubmissionController {
                 path, List.of(
                         new PageShell.Group("Tổng quan", overviewLinks),
                         new PageShell.Group("Thực hiện đồ án", navLinks)),
-                List.of(), null, accountMenu, List.of(link)));
+                List.of(), null, accountMenu, List.of()).forClass(data.project().classId(), student));
         model.addAttribute("page", new SubmissionPage(data, rows, receipt, student,
                 StatusBadge.project(data.project().status().name()).label(),
                 feedbackAvailable, feedbackCounts));

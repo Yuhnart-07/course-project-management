@@ -3,33 +3,29 @@
 <article class="stack">
   <th:block th:replace="~{fragments/ui/page-header :: render('Kết quả đồ án cá nhân','Chỉ hiển thị điểm cá nhân của chính bạn sau khi Phòng Giáo vụ công bố.',~{})}"></th:block>
 
-  <section class="card stack pad">
-    <form class="row" method="get" th:action="@{/reports/results}" th:if="${classes != null and !classes.empty}">
-      <select name="classId" aria-label="Chọn lớp học phần">
-        <option th:each="c : ${classes}" th:value="${c.id}"
-                th:selected="${selectedClassId != null and c.id == selectedClassId}"
-                th:text="${c.code + ' · ' + c.courseName}"></option>
-      </select>
-      <th:block th:replace="~{fragments/ui/button :: render('Xem kết quả','submit','primary',false,null)}"></th:block>
-    </form>
-    <div class="row">
-      <a class="btn" th:href="@{/dashboard}">Chọn lớp và nhóm của tôi</a>
-    </div>
-  </section>
-
-  <section class="card stack pad" th:if="${personalResult == null}">
-    <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có kết quả được công bố','Chọn lớp trên bảng điều khiển để xem kết quả sau khi Phòng Giáo vụ công bố.',~{})}"></th:block>
+  <section class="card stack pad" th:if="${personalResult == null}" th:switch="${projectStatus}">
+    <h2 th:if="${selectedClassId != null}">Chưa có kết quả được công bố</h2>
+    <p th:if="${selectedClassId == null}">Bạn chưa có lớp học phần để xem kết quả.</p>
+    <th:block th:if="${selectedClassId != null}">
+      <div th:case="''">Bạn chưa có nhóm trong lớp này.</div>
+      <p th:case="'DRAFT'">Nhóm đang chuẩn bị hồ sơ đăng ký.</p>
+      <p th:case="'IN_PROGRESS'">Đồ án đang thực hiện.</p>
+      <p th:case="'NOT_COMPLETED'">Hồ sơ của nhóm được ghi nhận là không hoàn thành.</p>
+      <p th:case="*">Lớp này chưa có kết quả được công bố cho bạn.</p>
+      <div class="row">
+        <a class="btn" th:href="@{/registration/classes/{id}/group(id=${selectedClassId})}">Nhóm của tôi</a>
+        <a class="btn" th:href="@{/dashboard(classId=${selectedClassId})}">Xem tiến độ đồ án</a>
+      </div>
+    </th:block>
   </section>
 
   <section class="card stack pad" th:if="${personalResult != null}">
-    <h2 th:text="${'Hồ sơ đồ án #' + personalResult.projectId}"></h2>
+    <h2>Điểm đồ án của bạn</h2>
     <dl>
       <dt>Điểm tổng kết</dt>
       <dd th:text="${personalResult.total}"></dd>
       <dt>Thời điểm công bố</dt>
       <dd th:text="${fmt.dateTime(personalResult.publishedAt)}"></dd>
-      <dt>Lần chốt công bố</dt>
-      <dd th:text="${'#' + personalResult.finalizationId}"></dd>
     </dl>
     <div class="scroll">
       <table>

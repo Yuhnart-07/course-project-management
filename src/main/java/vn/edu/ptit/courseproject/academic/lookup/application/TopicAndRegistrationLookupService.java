@@ -138,7 +138,11 @@ public class TopicAndRegistrationLookupService {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
         PageResult<HistoryItem> history = projectQuery.getProjectHistory(projectId, page);
-        return new ProjectHistoryResult(context, history);
+        var group = groupQueryProvider.getObject().getGroup(context.groupId());
+        String title = classRepository.findDetailById(context.classId())
+                .map(c -> "Hồ sơ đăng ký · " + (group == null ? "" : group.name() + " · ") + "Lớp " + c.code())
+                .orElse("Hồ sơ đăng ký");
+        return new ProjectHistoryResult(context, history, title);
     }
 
     private boolean canViewClassTopics(AccountRecord actor, Long classId) {
@@ -172,6 +176,6 @@ public class TopicAndRegistrationLookupService {
         return groupQuery != null && groupQuery.isOfficialMember(context.projectId(), actor.userId());
     }
 
-    public record ProjectHistoryResult(ProjectContext project, PageResult<HistoryItem> history) {
+    public record ProjectHistoryResult(ProjectContext project, PageResult<HistoryItem> history, String title) {
     }
 }

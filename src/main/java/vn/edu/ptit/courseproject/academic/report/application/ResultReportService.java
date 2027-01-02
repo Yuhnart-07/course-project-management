@@ -72,7 +72,7 @@ public class ResultReportService {
             List<CourseClassSummary> classes,
             @Nullable Long selectedClassId,
             @Nullable Long projectId,
-            @Nullable PersonalResult personalResult) {
+            @Nullable PersonalResult personalResult, @Nullable ProjectStatus status) {
     }
 
     /** UC-042: Tự động nạp lớp và kết quả cá nhân đã công bố khi Sinh viên mở /reports/results không kèm projectId. */
@@ -80,6 +80,12 @@ public class ResultReportService {
     public StudentPersonalReportView loadStudentPersonalReport(
             @Nullable Long requestedClassId,
             @Nullable Long requestedProjectId) {
+        return loadStudentPersonalReport(requestedClassId, requestedProjectId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public StudentPersonalReportView loadStudentPersonalReport(@Nullable Long requestedClassId,
+            @Nullable Long requestedProjectId, @Nullable Long remembered) {
         AccountRecord actor = requireActiveAccount();
         if (actor.userType() != UserType.STUDENT) {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
@@ -94,48 +100,30 @@ public class ResultReportService {
             throw new ContractException(ErrorCode.ACCESS_DENIED);
         }
         if (requestedProjectId != null) {
+            if (!groupQueryProvider.getObject().isOfficialMember(requestedProjectId, actor.userId())) {
+                throw new ContractException(ErrorCode.ACCESS_DENIED);
+            }
             var project = projects.getObject().getProject(requestedProjectId);
-            if (!classIds.contains(project.classId())
-                    || !groupQueryProvider.getObject().isOfficialMember(requestedProjectId, actor.userId())) {
+            if (!classIds.contains(project.classId())) {
                 throw new ContractException(ErrorCode.ACCESS_DENIED);
             }
             if (requestedClassId != null && !requestedClassId.equals(project.classId())) {
                 throw new ContractException(ErrorCode.VALIDATION_FAILED);
             }
             return new StudentPersonalReportView(classes, project.classId(), requestedProjectId,
-                    project.status() == ProjectStatus.COMPLETED ? publishedPersonalResult(requestedProjectId).orElse(null) : null);
+                    project.status() == ProjectStatus.COMPLETED ? publishedPersonalResult(requestedProjectId).orElse(null) : null, project.status());
         }
 
         if (enrollmentQuery == null || classes.isEmpty()) {
-            return new StudentPersonalReportView(classes, null, null, null);
+            return new StudentPersonalReportView(classes, null, null, null, null);
         }
 
-        if (requestedClassId != null) {
-            Optional<StudentProject> myProject = enrollmentQuery.getMyProject(requestedClassId);
-            Long pid = myProject.map(StudentProject::projectId).orElse(null);
-            PersonalResult personal = myProject.filter(p -> p.status() == ProjectStatus.COMPLETED)
-                    .flatMap(p -> getPersonalResult(p.projectId())).orElse(null);
-            return new StudentPersonalReportView(classes, requestedClassId, pid, personal);
-        }
-
-        Long fallbackClassId = classes.get(0).id();
-        Long fallbackProjectId = null;
-        for (CourseClassSummary cls : classes) {
-            Optional<StudentProject> myProject = enrollmentQuery.getMyProject(cls.id());
-            if (myProject.isEmpty()) {
-                continue;
-            }
-            StudentProject project = myProject.get();
-            if (project.status() == ProjectStatus.COMPLETED) {
-                PersonalResult personal = getPersonalResult(project.projectId()).orElse(null);
-                return new StudentPersonalReportView(classes, cls.id(), project.projectId(), personal);
-            }
-            if (fallbackProjectId == null) {
-                fallbackClassId = cls.id();
-                fallbackProjectId = project.projectId();
-            }
-        }
-        return new StudentPersonalReportView(classes, fallbackClassId, fallbackProjectId, null);
+        Long selected = requestedClassId != null ? requestedClassId : CourseClassSummary.preferredId(classes, remembered);
+        Optional<StudentProject> project = enrollmentQuery.getMyProject(selected);
+        PersonalResult personal = project.filter(p -> p.status() == ProjectStatus.COMPLETED)
+                .flatMap(p -> getPersonalResult(p.projectId())).orElse(null);
+        return new StudentPersonalReportView(classes, selected, project.map(StudentProject::projectId).orElse(null),
+                personal, project.map(StudentProject::status).orElse(null));
     }
 
     @Transactional(readOnly = true)

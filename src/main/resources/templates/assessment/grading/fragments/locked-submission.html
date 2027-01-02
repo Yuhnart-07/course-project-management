@@ -8,9 +8,9 @@
     <div><dt>Phiên bản</dt><dd th:text="|v${sub.versionNo}|"></dd></div>
     <div><dt>Tên tệp</dt><dd class="break-words" th:text="${sub.filename}"></dd></div>
     <div><dt>Người nộp</dt><dd th:text="${sub.submittedByName}"></dd></div>
-    <div><dt>Thời điểm nộp</dt><dd th:text="|${display.format(sub.submittedAt)} (UTC+7)|"></dd></div>
+    <div><dt>Thời điểm nộp</dt><dd th:text="|${display.format(sub.submittedAt)} (giờ Việt Nam)|"></dd></div>
     <div><dt>Phân loại lúc nộp</dt><dd><span class="badge" th:classappend="${sub.late ? 'warning' : 'success'}" th:text="${sub.late ? 'Nộp trễ' : 'Đúng hạn'}"></span></dd></div>
-    <div><dt>Giờ đóng hiệu lực căn cứ</dt><dd th:text="|${display.format(sub.effectiveCloseAt)} (UTC+7)|"></dd></div>
+    <div><dt>Giờ đóng hiệu lực căn cứ</dt><dd th:text="|${display.format(sub.effectiveCloseAt)} (giờ Việt Nam)|"></dd></div>
   </dl>
   <div th:if="${submissionAvailable}">
     <a class="btn secondary"

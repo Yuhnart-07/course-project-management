@@ -2,7 +2,7 @@
   <p th:if="${entries.empty}">Chưa nộp</p>
   <div th:unless="${entries.empty}" class="overflow-x-auto" tabindex="0" aria-label="Lịch sử phiên bản">
     <table class="table w-full">
-      <caption>Lịch sử phiên bản (giờ Việt Nam)</caption>
+      <caption class="sr-only">Lịch sử phiên bản</caption>
       <thead>
         <tr><th scope="col">Phiên bản</th><th scope="col">Người nộp</th><th scope="col">Thời điểm</th>
           <th scope="col">Phân loại</th><th scope="col">Tệp</th><th scope="col" th:if="${page.feedbackAvailable}">Phản hồi</th></tr>
@@ -18,7 +18,8 @@
                    th:text="|Tải ${entry.filename}|"></a></td>
             <td th:if="${page.feedbackAvailable}">
               <a th:href="@{${submissionPath + '/' + entry.receipt.submissionId + '/feedbacks'}}"
-                 th:text="|${page.student ? 'Xem phản hồi' : 'Phản hồi'} (${page.feedbackCount(entry.receipt.submissionId)})|"></a>
+                 th:with="count=${page.feedbackCount(entry.receipt.submissionId)}"
+                 th:text="${count == 0 ? 'Chưa có phản hồi' : (page.student ? 'Xem phản hồi' : 'Phản hồi') + ' (' + count + ')'}"></a>
             </td>
           </tr>
           <tr>

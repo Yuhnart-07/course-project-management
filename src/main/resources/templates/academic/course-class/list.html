@@ -28,7 +28,7 @@
       <th scope="col">Mã lớp</th>
       <th scope="col">Môn học</th>
       <th scope="col">Học kỳ</th>
-      <th scope="col">GV phụ trách</th>
+      <th scope="col">Giảng viên phụ trách</th>
       <th scope="col">Trạng thái</th>
       <th scope="col">Thao tác</th>
     </tr>
@@ -36,17 +36,24 @@
   <tbody>
     <tr id="cls-row" th:each="item : ${classes}" th:attr="id=null">
       <td th:text="${item.code}"></td>
-      <td th:text="${item.courseCode + ' · ' + item.courseName}"></td>
-      <td th:text="${item.semesterCode}"></td>
+      <td th:text="${item.courseName}"></td>
+      <td th:text="${item.semesterName}"></td>
       <td th:text="${item.coordinatorName != null ? item.coordinatorName : 'Chưa chỉ định'}"></td>
       <td><span class="badge" th:classappend="${item.statusTone()}" th:text="${item.statusLabel()}"></span></td>
-      <td class="row">
-        <a th:if="${item.status.name() != 'CLOSED'}" class="btn" th:href="@{${basePath + '/' + item.id + '/edit'}}">Sửa</a>
-        <a class="btn" th:href="@{${basePath + '/' + item.id + '/lecturers'}}">Giảng viên &amp; Phụ trách</a>
+      <td>
+        <div class="row items-start min-w-52">
+          <a class="btn" th:href="@{${'/classes/' + item.id + '/lifecycle'}}">Chi tiết</a>
+          <details class="actions">
+            <summary th:attr="aria-label=|Thao tác khác cho lớp ${item.code}|">Thao tác khác</summary>
+            <div class="stack">
+              <a th:if="${item.status.name() != 'CLOSED'}" class="btn" th:href="@{${basePath + '/' + item.id + '/edit'}}">Sửa</a>
+        <a class="btn" th:href="@{${basePath + '/' + item.id + '/lecturers'}}">Giảng viên phụ trách</a>
         <a class="btn" th:href="@{${'/classes/' + item.id + '/rubric'}}">Tiêu chí</a>
         <a class="btn" th:href="@{/registration/classes/{id}/enrollment(id=${item.id})}">Danh sách sinh viên</a>
-        <a class="btn" th:href="@{${'/classes/' + item.id + '/lifecycle'}}">Vòng đời</a>
-        <a class="btn" th:href="@{/publications(classId=${item.id})}">Công bố điểm</a>
+              <a class="btn" th:href="@{/publications(classId=${item.id})}">Công bố điểm</a>
+            </div>
+          </details>
+        </div>
       </td>
     </tr>
   </tbody>

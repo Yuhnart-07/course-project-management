@@ -7,7 +7,7 @@
       <div class="between flex-wrap gap-2">
         <div>
           <strong th:text="|Lần chốt #${entry.sequenceNo} · ${entry.finalizedByName}|"></strong>
-          <div class="muted" th:text="|Thời điểm chốt: ${display.format(entry.finalizedAt)} (UTC+7)|"></div>
+          <div class="muted" th:text="|Thời điểm chốt: ${display.format(entry.finalizedAt)} (giờ Việt Nam)|"></div>
         </div>
         <div class="row gap-1 flex-wrap">
           <span class="badge success" th:if="${entry.published}">Đã công bố</span>
@@ -18,7 +18,7 @@
 
       <div class="alert warning" th:if="${entry.returnInfo != null}">
         <div>
-          <strong th:text="|Trả lại bởi ${entry.returnInfo.returnedByName} · ${display.format(entry.returnInfo.returnedAt)} (UTC+7)|"></strong>
+          <strong th:text="|Trả lại bởi ${entry.returnInfo.returnedByName} · ${display.format(entry.returnInfo.returnedAt)} (giờ Việt Nam)|"></strong>
           <p class="whitespace-pre-wrap break-words" th:text="${entry.returnInfo.reason}"></p>
         </div>
       </div>

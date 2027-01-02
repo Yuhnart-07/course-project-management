@@ -5,11 +5,8 @@
 
   <section class="card stack pad">
     <form class="row" method="get" th:action="@{/lookup/topics}">
-      <select name="classId" aria-label="Chọn lớp học phần">
-        <option th:each="c : ${classes}" th:value="${c.id}" th:selected="${c.id == selectedClassId}"
-                th:text="${c.code + ' · ' + c.courseName}"></option>
-      </select>
-      <input type="search" name="q" th:value="${keyword}" placeholder="Tìm theo tên hoặc mô tả đề tài" aria-label="Tìm đề tài">
+      <input type="hidden" name="classId" th:value="${selectedClassId}">
+      <input class="flex-auto w-80" type="search" name="q" th:value="${keyword}" placeholder="Tìm theo tên hoặc mô tả đề tài" aria-label="Tìm đề tài">
       <th:block th:replace="~{fragments/ui/button :: render('Xem đề tài','submit','primary',false,null)}"></th:block>
     </form>
 

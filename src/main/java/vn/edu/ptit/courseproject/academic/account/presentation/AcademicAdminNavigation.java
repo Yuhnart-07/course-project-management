@@ -26,9 +26,17 @@ public final class AcademicAdminNavigation {
     public static PageShell classShell(AccountRecord actor, String path, String title,
             List<vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary> classes,
             @Nullable Long selectedId) {
-        var links = classes.stream().map(c -> new PageShell.Link(c.code(), path + "?classId=" + c.id(), null)).toList();
+        return classShell(actor, path, title, classes, selectedId, true);
+    }
+
+    public static PageShell classShell(AccountRecord actor, String path, String title,
+            List<vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary> classes,
+            @Nullable Long selectedId, boolean allowResults) {
+        var links = classes.stream().map(c -> new PageShell.Link(c.courseName() + " · Lớp " + c.code() + " · " + c.semesterName(), path + "?classId=" + c.id(), null)).toList();
         return shellFor(actor, path, List.of(new PageShell.Link(title, null, null)), links,
-                selectedId == null ? null : path + "?classId=" + selectedId);
+                selectedId == null ? null : path + "?classId=" + selectedId).forClass(selectedId,
+                        actor.userType() != UserType.LECTURER || classes.stream().anyMatch(c ->
+                                c.id().equals(selectedId) && actor.userId().equals(c.coordinatorId())), allowResults);
     }
 
     public static PageShell shellFor(AccountRecord account, String currentPath, List<PageShell.Link> crumbs) {
@@ -76,27 +84,11 @@ public final class AcademicAdminNavigation {
             List<PageShell.Link> crumbs,
             List<PageShell.Link> classLinks,
             @Nullable String selectedUrl) {
-        var overviewGroup = new PageShell.Group(
-                null,
-                List.of(
-                        new PageShell.Link("Bảng điều khiển", DASHBOARD_PATH, "\uf201"),
-                        new PageShell.Link("Kiểm tra & công bố điểm", PUBLICATIONS_PATH, "\uf058"),
-                        new PageShell.Link("Kết quả & Lịch sử", RESULTS_PATH, "\uf080")));
-        var managementGroup = new PageShell.Group(
-                "Quản lý đào tạo",
-                List.of(
-                        new PageShell.Link("Tài khoản", ACCOUNTS_PATH, "\uf0c0"),
-                        new PageShell.Link("Học kỳ", SEMESTERS_PATH, "\uf073"),
-                        new PageShell.Link("Môn học", COURSES_PATH, "\uf02d"),
-                        new PageShell.Link("Lớp học phần", CLASSES_PATH, "\uf19d")));
-        var coordinationGroup = new PageShell.Group(
-                "Điều phối",
-                List.of(new PageShell.Link("Nguồn lực hướng dẫn", COORDINATION_PATH, "\uf0ae")));
         return new PageShell(
                 fullName,
                 "Phòng Giáo vụ",
                 normalizeSidebarPath(currentPath),
-                List.of(overviewGroup, managementGroup, coordinationGroup),
+                PageShell.officeGroups(null, List.of()),
                 classLinks,
                 selectedUrl,
                 accountMenu(),
@@ -114,7 +106,7 @@ public final class AcademicAdminNavigation {
                 List.of(
                         new PageShell.Link("Bảng điều khiển", DASHBOARD_PATH, "\uf201"),
                         new PageShell.Link("Tra cứu đề tài", TOPICS_LOOKUP_PATH, "\uf02d"),
-                        new PageShell.Link("Kết quả & Xuất CSV", RESULTS_PATH, "\uf080")));
+                        new PageShell.Link("Kết quả đã công bố", RESULTS_PATH, "\uf080")));
         return new PageShell(
                 fullName,
                 "Giảng viên",

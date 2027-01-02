@@ -204,7 +204,7 @@ public final class PublicationPolicy {
                 "Lần chốt hiện hành hợp lệ và chưa bị trả lại",
                 finalizationOk,
                 finalizationOk
-                        ? "Lần chốt #" + targetFinalizationId + " đang là bản chốt hiện hành và chưa có bản ghi trả lại."
+                        ? "Đây là bảng điểm mới nhất và chưa bị trả lại."
                         : "Lần chốt không khớp bản hiện hành của bảng điểm hoặc đã được trả lại trước đó."));
 
         // 3. Danh sách thành viên đã khóa (> 0) và bộ tiêu chí đã khóa hợp lệ (tổng 100%).
@@ -310,7 +310,7 @@ public final class PublicationPolicy {
                 "Phiên bản báo cáo cuối kỳ đã khóa làm căn cứ chấm",
                 submissionOk,
                 submissionOk
-                        ? "Bài cuối kỳ #" + lockedSubmission.submissionId() + " nộp trước hoặc đúng giờ đóng hiệu lực, bắt đầu chấm sau giờ đóng."
+                        ? "Báo cáo cuối kỳ đã khóa được nộp trước hoặc đúng giờ đóng hiệu lực, bắt đầu chấm sau giờ đóng."
                         : "Bài cuối kỳ khóa không tồn tại, sai mốc FINAL hoặc vi phạm mốc giờ đóng/bắt đầu chấm."));
 
         boolean allPassed = checks.stream().allMatch(CheckItem::passed);

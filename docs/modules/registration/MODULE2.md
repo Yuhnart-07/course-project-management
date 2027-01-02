@@ -169,3 +169,55 @@
 - `.\mvnw.cmd -B -ntp -Pdev "-Duser.timezone=Asia/Ho_Chi_Minh" "-Dtest=GroupFlowTest#at19_11MandatoryTransferRechecksStudentAfterFormWasOpened+at19_11OutsiderAndLecturerCannotForceTransfer+at04_3RejectedProposalCannotChangeAfterDeadline" test` đạt 2/3, ca tài khoản bị khóa trả 302 sai. Sau sửa chạy riêng at19_11MandatoryTransferRechecksStudentAfterFormWasOpened đạt 1/1, gồm cả thử lại khi mở khóa. `.\mvnw.cmd -B -ntp -DskipTests package` thành công, bytecode RosterService trong JAR khớp bản biên dịch.
 - Sau M4 chạy riêng `.\mvnw.cmd -B -ntp -Pdev "-Duser.timezone=Asia/Ho_Chi_Minh" "-Dtest=ThreeModuleProjectFlowTest#at14_2BrokenUploadAndAt09_2At22_3At06_4AfterGrading,GroupFlowTest#at22_2MissingFinalReleasesOneSlotAtCapacity" test`. M1 đạt 1, M2 lỗi thiết lập Mockito gọi đồng hồ trong khi khai báo mock. Tách thời điểm và chạy riêng GroupFlowTest#at22_2MissingFinalReleasesOneSlotAtCapacity đạt 1/1. Không bỏ qua.
 - Không đổi hợp đồng, migration, stub hay vùng dùng chung sản xuất trong đợt nghiệm thu. Có dùng kiểm thử tích hợp chung. Dùng lại báo cáo 480/480 prod của Huy trước các ca mới, không chạy lại toàn bộ. Không cần phối hợp thêm cho các lỗi đã sửa. Giữ nguyên checkbox.
+
+## 02/01/2027 01:18 (Asia/Ho_Chi_Minh) · Trần Huy / Huy · Giao diện máy tính
+
+- Chỉnh nhãn đề tài, nhóm, lịch sử đăng ký, xét duyệt và số lần sửa. Thêm proposal.js cho trang đề xuất. Giữ nguyên điều kiện xác nhận giảng viên hướng dẫn.
+- Phạm vi đối chiếu UC-010, FR02–07, FR15, BR04–08, BR20, BR23, AT04.1/3/5, AT06.10, AT19.1/3/11, AT20.7/11, AT22.2.
+- Người dùng đã duyệt phối hợp cả ba module và phần chung, sau đó giới hạn nghiệm thu trên máy tính. Giữ bản gốc 1.3 trong plan/. Danh sách dùng chung ghi ở MODULE1.md. Không thay đổi hợp đồng, migration, stub hoặc xác thực.
+- Tệp thay đổi trong đợt này, không xóa tệp
+  - src/main/java/vn/edu/ptit/courseproject/registration/assignment/application/AssignmentService.java
+  - src/main/java/vn/edu/ptit/courseproject/registration/closure/infrastructure/ClosureStore.java
+  - src/main/java/vn/edu/ptit/courseproject/registration/closure/presentation/ClosureController.java
+  - src/main/java/vn/edu/ptit/courseproject/registration/enrollment/application/RosterService.java
+  - src/main/java/vn/edu/ptit/courseproject/registration/review/presentation/StaffPages.java
+  - src/main/resources/static/js/registration/proposal.js
+  - src/main/resources/templates/registration/assignment/list.html
+  - src/main/resources/templates/registration/closure/list.html
+  - src/main/resources/templates/registration/enrollment/list.html
+  - src/main/resources/templates/registration/group/detail.html
+  - src/main/resources/templates/registration/registration-request/form.html
+  - src/main/resources/templates/registration/review/list.html
+  - src/main/resources/templates/registration/topic/list.html
+
+- Kiểm tra chung trên môi trường thử riêng. npm.cmd run build:css thành công, npm.cmd run test:ui đạt 160 kiểm tra. Maven theo nhóm có giao nhau, nhóm web và tích hợp đạt 151/151, sau đó các nhóm liên quan đạt 44/44 và 42/42, không bỏ qua.
+- .\mvnw.cmd -B -ntp -Pdev -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=MilestoneSchedulePolicyTest,MilestoneWebMvcTest,GradingWebMvcTest,PublicationWebMvcTest,GroupFlowTest,AccountManagementIntegrationTest,LookupReportDashboardIntegrationTest test đạt 78/79, lỗi câu thông báo xác nhận. Sau khi chỉnh, chạy lại với -Dtest=GroupFlowTest#at06_10_verifiedScheduleAndSpecialTransferRollback đạt 1/1, không lỗi, không bỏ qua.
+- Chrome qua Playwright ở 1024, 1280, 1366, 1440 và 1920 px. 290 lượt kiểm tra bố cục và 20 thao tác bàn phím đạt. Truy cập trực tiếp lớp ngoài quyền trả 403. Kiểm tra bổ sung bằng sinh viên đúng lớp đạt 65/65, hiển thị hạn riêng của nhóm.
+- Chưa chạy toàn bộ bộ kiểm thử hoặc triển khai lên phiên đang dùng. Tiếp theo đối chiếu trực quan trên máy tính khi nghiệm thu cùng nhóm.
+
+## 02/01/2027 11:09 (Asia/Ho_Chi_Minh) · Trần Huy / Huy · Giao diện máy tính
+
+Kế hoạch plan/2027-01-02-ke-hoach-khac-phuc-18-van-de-giao-dien.md · UC-013, UC-015, UC-023, UC-026–027 · FR03, FR05, FR07 · BR03–10, BR24 · AT02–06, AT19–20
+
+- Mục 2, 3, 17. Sinh viên vào hồ sơ từ lớp đang chọn. L03 còn biểu mẫu, L06 chỉ đọc bản đã gửi và có liên kết lịch sử. Kiểm tra quyền và hạn gửi lại theo trạng thái. GroupFlowTest, ThreeModuleProjectFlowTest.
+- Mục 10. Trưởng nhóm L03 mở danh sách mời. Người có thể mời và lời mời đang chờ đều có họ tên và mã sinh viên, lần lượt SV56 và SV55. GroupFlowTest.
+- Mục 15. Giảng viên L05 vào Phân công thấy định mức, số nhóm đang nhận, đề tài, trạng thái và thao tác đổi giảng viên trên từng hàng. ThreeModuleProjectFlowTest.
+
+Tệp sửa trong đợt này (phần dùng chung và dữ liệu mẫu liệt kê tại MODULE1.md)
+
+- src/main/java/vn/edu/ptit/courseproject/registration/assignment/application/AssignmentService.java
+- src/main/java/vn/edu/ptit/courseproject/registration/assignment/infrastructure/AssignmentStore.java
+- src/main/java/vn/edu/ptit/courseproject/registration/group/application/GroupService.java
+- src/main/java/vn/edu/ptit/courseproject/registration/group/presentation/GroupController.java
+- src/main/java/vn/edu/ptit/courseproject/registration/registrationrequest/application/RequestService.java
+- src/main/java/vn/edu/ptit/courseproject/registration/registrationrequest/infrastructure/RequestStore.java
+- src/main/java/vn/edu/ptit/courseproject/registration/registrationrequest/presentation/RequestController.java
+- src/main/java/vn/edu/ptit/courseproject/registration/review/presentation/StaffPages.java
+- src/main/resources/templates/registration/assignment/list.html
+- src/main/resources/templates/registration/group/detail.html
+- src/main/resources/templates/registration/registration-request/form.html
+
+- Phối hợp cả ba module và phần giao diện dùng chung theo phê duyệt của Huy. Không đổi contracts, migration, schema, cơ chế xác thực hay stub.
+- Kết quả chung, chỉ tính một lần cho cả ba module. .\mvnw.cmd -B -ntp -Pdev -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=<nhóm liên quan> test. Đợt đầu 118/122, đã sửa bốn lỗi và kiểm tra lại nhóm liên quan 37/37. Đợt cuối 97/97. Tổng hợp báo cáo mới nhất của từng lớp trong target/dev/surefire-reports từ 01:43 có 25 lớp, 184 đạt, 0 lỗi, 0 bỏ qua. Chưa chạy toàn bộ bộ kiểm thử.
+- npm.cmd run build:css thành công, npm.cmd run test:ui đạt 160 lượt. Chrome với dữ liệu tách biệt ghi nhận 143 lượt mở trang trên 6 tài khoản, không tràn ngang. Sáu màn hình mẫu kiểm tra thêm ở 125% và 150% với giảm chuyển động, 12/12 không tràn ngang.
+- Còn nghiệm thu trực quan trên dữ liệu máy hiện tại. Chưa kiểm tra mọi tổ hợp dữ liệu và mức phóng trên từng trang thật. Chỉ thay dữ liệu cũ khi được duyệt riêng.

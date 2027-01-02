@@ -29,7 +29,7 @@ public class RequestController {
                 new Link("Tra cứu đề tài", "/lookup/topics?classId=" + classId, "\uf02d"),
                 new Link("Bộ tiêu chí", "/classes/" + classId + "/rubric", "\uf0ae"),
                 new Link("Kết quả cá nhân", "/reports/results?classId=" + classId, "\uf080"));
-        var link = new Link("Đăng ký đề tài", url, "\uf02d");
+        var link = new Link("Hồ sơ đăng ký", url, "\uf02d");
         var group = new Link("Nhóm của tôi", root+"/group","\uf0c0");
         var accountMenu = List.of(
                 new Link("Thông tin cá nhân", "/profile", "\uf007"),

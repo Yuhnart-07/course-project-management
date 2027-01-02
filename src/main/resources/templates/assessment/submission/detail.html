@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Bài nộp',${shell},~{::article})}">
 <article class="stack">
-  <th:block th:replace="~{fragments/ui/page-header :: render('Bài nộp',${page.history.groupName},~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/page-header :: render('Bài nộp',${page.history.groupName + ' · Lớp ' + page.history.classCode},~{})}"></th:block>
   <nav th:replace="~{fragments/ui/tabs :: render(${submissionTabs},${submissionPath})}"></nav>
   <div class="alert success" th:if="${page.received != null}" role="status">
     <th:block th:each="row : ${page.milestones}" th:if="${row.history.schedule.milestoneId == page.received.receipt.milestoneId}">
@@ -9,16 +9,24 @@
       <span th:if="${page.received.receipt.version != row.history.currentVersion}" th:text="|Phiên bản mới nhất của mốc là v${row.history.currentVersion}.|"></span>
     </th:block>
   </div>
-  <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+  <p class="muted">Thời gian hiển thị theo giờ Việt Nam.</p>
+  <div class="columns">
     <div class="stack">
       <th:block th:if="${page.milestones.empty}">
         <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có mốc nộp',null,~{})}"></th:block>
       </th:block>
-      <section class="card stack pad" th:each="row : ${page.milestones}">
+      <section class="card stack pad" th:each="row : ${page.milestones}" th:id="|moc-${row.history.schedule.milestoneId}|">
         <h2 th:text="${row.history.name}"></h2>
-        <p th:text="${row.history.schedule.milestoneType.name() == 'FINAL' ? 'Cuối kỳ' : 'Tiến độ'}"></p>
-        <p class="badge information" th:text="${row.window}"></p>
-        <th:block th:replace="~{assessment/submission/fragments/version-history :: versions(${row.history.versions})}"></th:block>
+        <div class="between"><span class="badge information" th:text="${row.window}"></span>
+          <span th:text="|Hạn nộp ${display.format(row.history.schedule.dueAt)}|"></span>
+        </div>
+        <th:block th:with="versions=${row.history.versions}">
+          <th:block th:replace="~{assessment/submission/fragments/version-history :: versions(${row.latest()})}"></th:block>
+          <details th:if="${versions.size() > 1}">
+            <summary th:text="|Phiên bản trước (${versions.size() - 1})|"></summary>
+            <th:block th:replace="~{assessment/submission/fragments/version-history :: versions(${row.previous()})}"></th:block>
+          </details>
+        </th:block>
         <th:block th:if="${row.requestKey != null}">
           <th:block th:replace="~{assessment/submission/fragments/submission-form :: form(${row})}"></th:block>
         </th:block>
@@ -36,12 +44,11 @@
       </section>
       <section class="card stack pad" th:unless="${page.milestones.empty}">
         <h2>Lịch hiệu lực</h2>
-        <p>Giờ Việt Nam (UTC+7)</p>
         <div th:each="row : ${page.milestones}">
           <h3 th:text="${row.history.name}"></h3>
           <dl>
             <div><dt>Mở nộp</dt><dd th:text="${display.format(row.history.schedule.opensAt)}"></dd></div>
-            <div><dt>Hạn đúng hạn</dt><dd th:text="${display.format(row.history.schedule.dueAt)}"></dd></div>
+            <div><dt>Hạn nộp</dt><dd th:text="${display.format(row.history.schedule.dueAt)}"></dd></div>
             <div><dt>Đóng nhận</dt><dd th:text="${display.format(row.history.schedule.closesAt)}"></dd></div>
           </dl>
         </div>
@@ -51,7 +58,7 @@
         <details th:each="extension : ${page.history.extensions}">
           <summary th:text="|${extension.milestoneName} · ${display.format(extension.changedAt)}|"></summary>
           <p th:text="|${extension.classWide ? 'Toàn lớp' : 'Riêng nhóm'} · ${extension.author}|"></p>
-          <p th:text="|Hạn đúng hạn ${display.format(extension.dueBefore)} → ${display.format(extension.dueAfter)}|"></p>
+          <p th:text="|Hạn nộp ${display.format(extension.dueBefore)} → ${display.format(extension.dueAfter)}|"></p>
           <p th:text="|Đóng nhận ${display.format(extension.closesBefore)} → ${display.format(extension.closesAfter)}|"></p>
           <p class="break-words" th:text="${extension.reason}"></p>
         </details>

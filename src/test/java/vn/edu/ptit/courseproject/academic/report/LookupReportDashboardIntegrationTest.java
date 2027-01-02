@@ -260,6 +260,10 @@ class LookupReportDashboardIntegrationTest {
                 new BigDecimal("8.60"),
                 Instant.parse("2026-12-30T02:00:00Z"))));
 
+        when(enrollmentQuery.getMyClassIds()).thenReturn(List.of(classId));
+        when(projectQuery.getProject(projectId)).thenReturn(new ProjectContext(
+                projectId, classId, 1L, 1L, ProjectStatus.COMPLETED, 1, null, null));
+
         // UC-042 & AT13.2: Member sees own published result; other student denied
         mvc.perform(get("/reports/results/personal/" + projectId).session(studentIn))
                 .andExpect(status().isOk())
@@ -362,7 +366,7 @@ class LookupReportDashboardIntegrationTest {
 
         mvc.perform(get("/dashboard").param("classId", classId.toString()).session(studentIn))
                 .andExpect(status().isOk())
-                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Mốc 11"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("4 đã nộp"))))
                 .andExpect(content().string(containsString("Lớp L01")));
 
         jdbc.update("""
@@ -372,7 +376,9 @@ class LookupReportDashboardIntegrationTest {
                 FROM course_classes CROSS JOIN generate_series(1, 200) n WHERE id = ?
                 """, classId);
         var dashboard = mvc.perform(get("/dashboard").param("classId", classId.toString()).session(adminSession))
-                .andExpect(content().string(containsString("Mốc 11")))
+                .andExpect(content().string(containsString("4 đã nộp")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Mốc 11"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("aria-label=\"Chọn lớp học phần\""))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("3 chờ chấm · 1 chờ công bố")))
                 .andExpect(content().string(containsString("4 hồ sơ · 12 sinh viên"))).andReturn();

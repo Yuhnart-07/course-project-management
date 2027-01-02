@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đồ án môn học', ${shell}, ~{::mainContent})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đề tài của lớp', ${shell}, ~{::mainContent})}">
 <th:block th:fragment="mainContent">
   <div class="alert" role="status" th:if="${notice != null}" th:text="${notice}"></div>
   <div class="alert" role="alert" th:if="${error != null}" th:text="${error}"></div>
@@ -12,9 +12,9 @@
   </form>
   <p th:if="${topics.empty}" class="card pad">Lớp chưa có đề tài.</p>
   <section class="card pad stack" th:each="t : ${topics}">
-    <h2 class="break-all" th:text="${t.title}"></h2>
+    <h2 class="break-words" th:text="${t.title}"></h2>
     <p class="muted" th:text="${t.approved ? 'Đã duyệt · Đã khóa' : (t.active ? 'Đang sử dụng' : 'Ngừng sử dụng')}"></p>
-    <p class="break-all" th:text="${t.description}"></p>
+    <p class="break-words" th:text="${t.description}"></p>
     <details th:if="${!closed and t.active and !t.approved}" th:with="retry=${input != null and input.get('topic') == t.id.toString()}" th:open="${retry}">
       <summary>Chỉnh sửa đề tài</summary>
       <form class="stack" th:action="@{${root+'topic/save'}}" method="post">

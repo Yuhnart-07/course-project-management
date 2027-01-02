@@ -69,7 +69,7 @@ const menus = [
 ]
 const icons = 'f007 f02d f19d f0c0 f51c f073 f071 f0ae f11e f013 f02d f46c f0c0 f073 f03a f080 f15c f007 f07b f086 f044 f080'.split(' ')
 const icon = code => `<i class="icon" aria-hidden="true">&#x${code};</i>`
-const logo = '<img src="/images/brand/logo.svg" alt="" width="36">Đồ án môn học'
+const logo = 'Đồ án môn học'
 const badge = (label,tone='information') => `<span class="badge ${tone}">${label}</span>`
 const alertBox = (message,tone='warning') => `<p role="alert" class="alert ${tone}">${message}</p>`
 const stats = data => `<div class="stats">${data.map(([label,value],i)=>`
@@ -214,8 +214,8 @@ function list(view) {
 }
 
 function auth(){
-  document.body.innerHTML=`<main class="card stack">
-    <div class="row"><strong class="row">${logo}</strong></div>${sampleSelect()}
+  document.body.innerHTML=`<div class="auth-intro"><strong>Quản lý đồ án môn học</strong></div><main class="card stack">
+    ${sampleSelect()}
     <h1>Đăng nhập</h1>
     ${select('Tình huống',['Thông tin không đúng','Phiên hết hạn','Đổi mật khẩu tạm'],'scenario')}
     <div id="message"></div><p class="muted">Bản minh họa · Không nhập thông tin thật</p>

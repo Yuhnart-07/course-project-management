@@ -313,3 +313,86 @@
 - Chrome headless qua Playwright trên ứng dụng localhost và DB tạm, `node browser.cjs A C B` đạt A, B. C bị ngắt khi Playwright mở tab phụ. Dùng cùng tab chạy phần còn thiếu và kiểm tra bổ sung bằng `node browser.cjs C D`, đạt cả hai. Trang nháp và lớp chưa có điểm trả 200, lớp ngoài quyền hoặc hồ sơ người khác trả 403, hai ID hợp lệ ghép sai trả 400. L05 chỉ hiện nhóm của GVHD kiêm nhiệm, mất liên kết và URL cũ trả 403 sau khi thay. L03 nhóm 2 kết thúc từ nháp ẩn hai liên kết, L06 nhóm 6 đã khóa vẫn đọc được lịch sử và bài nộp 200. Dùng dữ liệu thử mô phỏng trạng thái kết thúc và thay phân công trong DB riêng. Không thực hiện lại vòng đời đầy đủ.
 - `.\mvnw.cmd -B -ntp "-Duser.timezone=Asia/Ho_Chi_Minh" -DskipTests package` thành công. Bốn lớp và template trong JAR khớp dữ liệu biên dịch. `git diff --check` đạt. Không đổi mã sản xuất M1/M2, hợp đồng, migration, stub, cấu hình chung hay checkbox.
 - Giới hạn cần theo dõi là lượt đọc tăng theo số phân công ở lớp kiêm nhiệm. Đo ở ranh giới hợp đồng với 10 phân công cho thấy 10 lần gọi getProject, mỗi hồ sơ một lần. Đây không phải tổng số câu SQL. Nếu cần tối ưu theo lô, phối hợp M2 và Huy trước khi đổi hợp đồng.
+
+## 02/01/2027 01:18 (Asia/Ho_Chi_Minh) · Trần Huy / Huy · Giao diện máy tính
+
+- Đồng bộ đăng nhập, quản lý lớp, tài khoản, báo cáo và bảng điều khiển theo vai trò. Hiển thị lịch riêng của nhóm, lọc liên kết theo quyền, cải thiện thao tác bàn phím trong bảng.
+- Phạm vi đối chiếu UC-047, UC-059, UC-042/053/054/068, FR04–06, FR12, FR15, BR08, BR20, BR24–25, AT04.1/5, AT18.7, AT21.1, AT22.9–11.
+- Người dùng đã duyệt phối hợp cả ba module và phần chung, sau đó giới hạn nghiệm thu trên máy tính. Giữ bản gốc 1.3 trong plan/. Danh sách dùng chung ghi ở MODULE1.md. Không thay đổi hợp đồng, migration, stub hoặc xác thực.
+- Tệp thay đổi trong đợt này, không xóa tệp
+  - src/main/java/vn/edu/ptit/courseproject/academic/account/presentation/AcademicAdminNavigation.java
+  - src/main/java/vn/edu/ptit/courseproject/academic/account/presentation/AcademicFormatters.java
+  - src/main/java/vn/edu/ptit/courseproject/academic/dashboard/presentation/DashboardController.java
+  - src/main/java/vn/edu/ptit/courseproject/academic/lookup/presentation/LookupController.java
+  - src/main/java/vn/edu/ptit/courseproject/academic/report/presentation/ReportController.java
+  - src/main/resources/templates/academic/account/create-form.html
+  - src/main/resources/templates/academic/account/edit-form.html
+  - src/main/resources/templates/academic/account/list.html
+  - src/main/resources/templates/academic/authentication/change-password.html
+  - src/main/resources/templates/academic/authentication/profile.html
+  - src/main/resources/templates/academic/course-class/form.html
+  - src/main/resources/templates/academic/course-class/lifecycle.html
+  - src/main/resources/templates/academic/course-class/list.html
+  - src/main/resources/templates/academic/course/form.html
+  - src/main/resources/templates/academic/course/list.html
+  - src/main/resources/templates/academic/dashboard/index.html
+  - src/main/resources/templates/academic/lecturer/class-lecturers.html
+  - src/main/resources/templates/academic/lecturer/coordination.html
+  - src/main/resources/templates/academic/lookup/project-history.html
+  - src/main/resources/templates/academic/lookup/topics.html
+  - src/main/resources/templates/academic/report/personal-result.html
+  - src/main/resources/templates/academic/report/results.html
+  - src/main/resources/templates/academic/semester/form.html
+  - src/test/java/vn/edu/ptit/courseproject/academic/report/LookupReportDashboardIntegrationTest.java
+
+- Kiểm tra chung trên môi trường thử riêng. npm.cmd run build:css thành công, npm.cmd run test:ui đạt 160 kiểm tra. Maven theo nhóm có giao nhau, nhóm web và tích hợp đạt 151/151, sau đó các nhóm liên quan đạt 44/44 và 42/42, không bỏ qua.
+- .\mvnw.cmd -B -ntp -Pdev -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=MilestoneSchedulePolicyTest,MilestoneWebMvcTest,GradingWebMvcTest,PublicationWebMvcTest,GroupFlowTest,AccountManagementIntegrationTest,LookupReportDashboardIntegrationTest test đạt 78/79, lỗi câu thông báo xác nhận. Sau khi chỉnh, chạy lại với -Dtest=GroupFlowTest#at06_10_verifiedScheduleAndSpecialTransferRollback đạt 1/1, không lỗi, không bỏ qua.
+- Chrome qua Playwright ở 1024, 1280, 1366, 1440 và 1920 px. 290 lượt kiểm tra bố cục và 20 thao tác bàn phím đạt. Truy cập trực tiếp lớp ngoài quyền trả 403. Kiểm tra bổ sung bằng sinh viên đúng lớp đạt 65/65, hiển thị hạn riêng của nhóm.
+- Chưa chạy toàn bộ bộ kiểm thử hoặc triển khai lên phiên đang dùng. Tiếp theo đối chiếu trực quan trên máy tính khi nghiệm thu cùng nhóm.
+
+## 02/01/2027 01:27 (Asia/Ho_Chi_Minh) · Trần Huy / Huy · Điều hướng sau đăng nhập
+
+- UC-001–UC-003, FR01, BM01, UI01, AT01, AT17. Đăng nhập thành công đi tới Bảng điều khiển theo vai trò. Tài khoản tạm hoàn tất đổi mật khẩu trước khi vào Bảng điều khiển. Mở Thông tin cá nhân từ menu tài khoản hiện có.
+- Tệp sửa
+  - src/main/java/vn/edu/ptit/courseproject/academic/authentication/presentation/AuthenticationController.java — đổi đích sau đăng nhập và sau bước đổi mật khẩu tạm, chuyển thông báo thành công qua flash attribute.
+  - src/main/resources/templates/academic/dashboard/index.html — hiển thị thông báo đổi mật khẩu thành công.
+  - src/test/java/vn/edu/ptit/courseproject/academic/authentication/AuthenticationIntegrationTest.java — xác minh chuyển hướng, ràng buộc mật khẩu tạm và thông báo.
+  - src/test/java/vn/edu/ptit/courseproject/integration/ThreeModuleContextTest.java — xác minh menu tài khoản của Giáo vụ, Giảng viên phụ trách, Giảng viên hướng dẫn và Sinh viên. Cập nhật kỳ vọng cũ về mã hồ sơ tại trang kết quả theo giao diện đã duyệt.
+- Không sửa hợp đồng, migration, stub hoặc vùng dùng chung. Thay đổi đích chuyển hướng trong module Academic áp dụng cho mọi tác nhân.
+- Kiểm thử .\mvnw.cmd -B -ntp -Pdev -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=AuthenticationIntegrationTest,ThreeModuleContextTest test đạt 15/16, không bỏ qua. Ca duy nhất lỗi do kỳ vọng cũ về mã hồ sơ, sau khi cập nhật chạy lại với -Dtest=ThreeModuleContextTest#rootRouteNavigationAndPreBindingGuardsWorkAcrossThreeModules đạt 1/1.
+- Đã khởi động lại ứng dụng trên 127.0.0.1:8080 với PostgreSQL hiện có. Trang đăng nhập trả HTTP 200. Sẵn sàng kiểm tra trực quan.
+
+## 02/01/2027 11:09 (Asia/Ho_Chi_Minh) · Trần Huy / Huy · Giao diện máy tính
+
+Kế hoạch plan/2027-01-02-ke-hoach-khac-phuc-18-van-de-giao-dien.md · UC-001–004, UC-021, UC-042–047, UC-053–054, UC-068 · FR01–03, FR11–12 · BR17, BR19, BR24 · AT01, AT11–13, AT15, AT17–18, AT21
+
+- Mục 1, 2, 17. Giáo vụ đăng nhập vào bảng điều khiển L05, chuyển L06 qua bộ chọn lớp. Hồ sơ cá nhân nằm trong menu tài khoản. AuthenticationIntegrationTest, ThreeModuleContextTest.
+- Mục 4–6, 14. Giáo vụ L05 thấy hai bảng điểm chờ kiểm tra và thống kê theo mốc. Áp dụng rồi đặt lại bộ lọc. Giảng viên và sinh viên có tác vụ tương ứng. LookupReportDashboardIntegrationTest.
+- Mục 7, 12. Giáo vụ mở bộ tiêu chí L05 thấy ba trọng số đã khóa 30/40/30. Danh sách môn dùng nút Ngừng sử dụng. RubricIntegrationTest, CatalogAndClassIntegrationTest.
+- Mục 9, 18. Sinh viên L05 xem lịch sử có Nhóm 1, lớp và đề tài của lần gửi. Sinh viên L06 mở kết quả cá nhân thấy điểm 8.63. ResultReportServiceTest, LookupReportDashboardIntegrationTest.
+
+Tệp sửa trong đợt này (phần dùng chung và dữ liệu mẫu liệt kê tại MODULE1.md)
+
+- src/main/java/vn/edu/ptit/courseproject/academic/account/presentation/AcademicAdminNavigation.java
+- src/main/java/vn/edu/ptit/courseproject/academic/courseclass/domain/CourseClassSummary.java
+- src/main/java/vn/edu/ptit/courseproject/academic/courseclass/presentation/ClassLifecycleController.java
+- src/main/java/vn/edu/ptit/courseproject/academic/dashboard/application/DashboardService.java
+- src/main/java/vn/edu/ptit/courseproject/academic/dashboard/presentation/DashboardController.java
+- src/main/java/vn/edu/ptit/courseproject/academic/lecturer/presentation/LecturerAllocationController.java
+- src/main/java/vn/edu/ptit/courseproject/academic/lookup/application/TopicAndRegistrationLookupService.java
+- src/main/java/vn/edu/ptit/courseproject/academic/lookup/presentation/LookupController.java
+- src/main/java/vn/edu/ptit/courseproject/academic/report/application/ResultReportService.java
+- src/main/java/vn/edu/ptit/courseproject/academic/report/presentation/ReportController.java
+- src/main/java/vn/edu/ptit/courseproject/academic/rubric/presentation/RubricController.java
+- src/main/resources/templates/academic/course/list.html
+- src/main/resources/templates/academic/dashboard/index.html
+- src/main/resources/templates/academic/lookup/project-history.html
+- src/main/resources/templates/academic/lookup/topics.html
+- src/main/resources/templates/academic/report/personal-result.html
+- src/main/resources/templates/academic/rubric/view.html
+- src/test/java/vn/edu/ptit/courseproject/academic/report/LookupReportDashboardIntegrationTest.java
+
+- Phối hợp cả ba module và phần giao diện dùng chung theo phê duyệt của Huy. Không đổi contracts, migration, schema, cơ chế xác thực hay stub.
+- Kết quả chung, chỉ tính một lần cho cả ba module. .\mvnw.cmd -B -ntp -Pdev -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=<nhóm liên quan> test. Đợt đầu 118/122, đã sửa bốn lỗi và kiểm tra lại nhóm liên quan 37/37. Đợt cuối 97/97. Tổng hợp báo cáo mới nhất của từng lớp trong target/dev/surefire-reports từ 01:43 có 25 lớp, 184 đạt, 0 lỗi, 0 bỏ qua. Chưa chạy toàn bộ bộ kiểm thử.
+- npm.cmd run build:css thành công, npm.cmd run test:ui đạt 160 lượt. Chrome với dữ liệu tách biệt ghi nhận 143 lượt mở trang trên 6 tài khoản, không tràn ngang. Sáu màn hình mẫu kiểm tra thêm ở 125% và 150% với giảm chuyển động, 12/12 không tràn ngang.
+- Còn nghiệm thu trực quan trên dữ liệu máy hiện tại. Chưa kiểm tra mọi tổ hợp dữ liệu và mức phóng trên từng trang thật. Chỉ thay dữ liệu cũ khi được duyệt riêng.

@@ -8,7 +8,7 @@
         <strong th:text="${item.lecturerName}"></strong>
         <span class="badge warning" th:if="${item.formerSupervisor}">Giảng viên hướng dẫn trước đó</span>
       </div>
-      <span class="muted" th:text="|${display.format(item.createdAt)} (UTC+7)|"></span>
+      <span class="muted" th:text="|${display.format(item.createdAt)} (giờ Việt Nam)|"></span>
     </header>
     <p class="whitespace-pre-wrap break-words" th:text="${item.content}"></p>
   </article>

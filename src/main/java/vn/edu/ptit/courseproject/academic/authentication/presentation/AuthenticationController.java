@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.edu.ptit.courseproject.academic.account.presentation.AcademicAdminNavigation;
 import vn.edu.ptit.courseproject.academic.authentication.application.AuthenticationService;
 import vn.edu.ptit.courseproject.academic.authentication.application.dto.InvalidPasswordChangeException;
@@ -81,7 +82,9 @@ public class AuthenticationController {
         if (currentUser.userId().isPresent()) {
             try {
                 AccountRecord account = authenticationService.requireActiveAccount();
-                return "redirect:" + (account.mustChangePassword() ? CHANGE_PASSWORD_PATH : PROFILE_PATH);
+                return "redirect:" + (account.mustChangePassword()
+                        ? CHANGE_PASSWORD_PATH
+                        : AcademicAdminNavigation.DASHBOARD_PATH);
             } catch (ContractException ignored) {
                 clearSession(request);
             }
@@ -110,7 +113,9 @@ public class AuthenticationController {
             return "academic/authentication/login";
         }
         establishSession(outcome.principal(), request, response, true, true);
-        return "redirect:" + (outcome.mustChangePassword() ? CHANGE_PASSWORD_PATH : PROFILE_PATH);
+        return "redirect:" + (outcome.mustChangePassword()
+                ? CHANGE_PASSWORD_PATH
+                : AcademicAdminNavigation.DASHBOARD_PATH);
     }
 
     @GetMapping(CHANGE_PASSWORD_PATH)
@@ -130,7 +135,8 @@ public class AuthenticationController {
             BindingResult binding,
             HttpServletRequest request,
             HttpServletResponse response,
-            Model model) {
+            Model model,
+            RedirectAttributes redirectAttributes) {
         AccountRecord account = authenticationService.requireActiveAccount();
         try {
             AcademicPrincipal updatedPrincipal = authenticationService.changePassword(
@@ -138,6 +144,10 @@ public class AuthenticationController {
                     form.newPassword(),
                     form.confirmPassword());
             establishSession(updatedPrincipal, request, response, true, false);
+            if (account.mustChangePassword()) {
+                redirectAttributes.addFlashAttribute("statusMessage", "Đổi mật khẩu thành công.");
+                return "redirect:" + AcademicAdminNavigation.DASHBOARD_PATH;
+            }
             return "redirect:" + PROFILE_PATH + "?passwordChanged=1";
         } catch (InvalidPasswordChangeException ex) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

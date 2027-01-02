@@ -55,7 +55,7 @@ public class LecturerAllocationController {
                 AcademicAdminNavigation.CLASSES_PATH,
                 List.of(
                         new PageShell.Link("Lớp học phần", AcademicAdminNavigation.CLASSES_PATH, null),
-                        new PageShell.Link(overview.courseClass().code() + " · Giảng viên", null, null))));
+                        new PageShell.Link(overview.courseClass().code() + " · Giảng viên", null, null))).forClass(classId, true));
         model.addAttribute("overview", overview);
         model.addAttribute("availableOptions", availableOptions);
         model.addAttribute("coordinatorOptions", coordinatorOptions);

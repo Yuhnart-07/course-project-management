@@ -98,9 +98,9 @@ public final class SeedImporter {
         db.execute("create temporary table seed_clock(t timestamptz) on commit drop");
         db.update("insert into seed_clock values (?)", Timestamp.from(settings.time()));
         db.execute("create temporary table seed_people(login text,label text,role text,hash text) on commit drop");
-        people("admin","Giáo vụ","ADMIN",2,settings);
-        people("gv","Giảng viên","LECTURER",10,settings);
-        people("sv","Sinh viên","STUDENT",90,settings);
+        people("admin","ADMIN",2,settings);
+        people("gv","LECTURER",10,settings);
+        people("sv","STUDENT",90,settings);
         db.execute("create temporary table seed_files(class_no int,team int,kind text,rev int,key text,filename text,mime text,bytes int,sha text) on commit drop");
         for (var f : plan.files()) {
             db.update("insert into seed_files values (?,?,?,?,?,?,?,?,?)", f.course(),f.team(),f.kind(),f.rev(),
@@ -108,10 +108,19 @@ public final class SeedImporter {
         }
     }
 
-    private void people(String prefix,String label,String role,int count,SeedSettings settings) {
+    private void people(String prefix,String role,int count,SeedSettings settings) {
         for (int i=1;i<=count;i++) {
             db.update("insert into seed_people values (?,?,?,?)",prefix+String.format(Locale.ROOT,"%02d",i),
-                    label,role,encoder.encode(settings.password()));
+                    demoName(prefix, i),role,encoder.encode(settings.password()));
         }
+    }
+    private static String demoName(String prefix, int index) {
+        if (prefix.equals("admin")) return index == 1 ? "Trần Minh Anh" : "Nguyễn Quốc Huy";
+        String[] families = {"Nguyễn", "Trần", "Phạm", "Lê", "Võ", "Đặng", "Bùi", "Đỗ", "Hoàng", "Phan"};
+        String[] names = {"Hà My", "Minh Khang", "Ngọc Lan", "Quang Vinh", "Bảo Ngọc",
+                "Đức Anh", "Thanh Tú", "Khánh Linh", "Gia Bảo", "Thu Hà"};
+        int row = prefix.equals("gv") ? 9 : (index - 1) / families.length;
+        int column = (index - 1) % families.length;
+        return families[column] + " " + names[(column + row) % names.length];
     }
 }

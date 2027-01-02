@@ -4,11 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Yêu cầu chưa hợp lệ</title>
+    <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
-<main>
+<body class="auth">
+<main class="card stack border-t-4 border-t-[var(--primary)]">
     <h1><span th:text="${status}">400</span> · Yêu cầu chưa hợp lệ</h1>
     <p th:text="${message}"></p>
+    <a class="btn" href="/">Về trang chủ</a>
 </main>
 </body>
 </html>

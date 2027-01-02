@@ -6,12 +6,12 @@
       <thead>
         <tr>
           <th scope="col">Mốc</th><th scope="col">Mở nộp</th>
-          <th scope="col">Hạn đúng hạn</th><th scope="col">Đóng nhận bài</th>
+          <th scope="col">Hạn nộp</th><th scope="col">Đóng nhận bài</th>
         </tr>
       </thead>
       <tbody>
         <tr th:each="s : ${review.schedules}">
-          <th scope="row" th:text="|${s.milestoneType.name() == 'FINAL' ? 'Cuối kỳ' : 'Tiến độ'} #${s.milestoneId}|"></th>
+          <th scope="row" th:text="|${s.milestoneType.name() == 'FINAL' ? 'Cuối kỳ' : 'Tiến độ'}|"></th>
           <td th:text="${displayFmt.format(s.opensAt.atZone(zone))}"></td>
           <td th:text="${displayFmt.format(s.dueAt.atZone(zone))}"></td>
           <td th:text="${displayFmt.format(s.closesAt.atZone(zone))}"></td>

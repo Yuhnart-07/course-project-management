@@ -348,7 +348,7 @@ public final class MilestoneSchedulePolicy {
         for (ScheduleChange change : proposedPlan.changes()) {
             MilestoneEntity target = milestoneMap.get(change.milestoneId());
             if (target == null) {
-                blockers.add("Mốc nộp ID " + change.milestoneId() + " không thuộc lớp.");
+                blockers.add("Mốc nộp đã chọn không thuộc lớp.");
                 affectedMilestoneIds.add(change.milestoneId());
                 continue;
             }
@@ -365,7 +365,7 @@ public final class MilestoneSchedulePolicy {
                 affectedProjectIds.add(pid);
                 affectedMilestoneIds.add(change.milestoneId());
                 if (locksByProject.containsKey(pid)) {
-                    blockers.add("Hồ sơ ID " + pid + " đã khóa chấm, không thể thay đổi lịch nộp.");
+                    blockers.add("Hồ sơ có mã " + pid + " đã khóa chấm, không thể thay đổi lịch nộp.");
                 }
                 projectChanges.computeIfAbsent(pid, k -> new LinkedHashMap<>()).put(change.milestoneId(), change);
             }
@@ -450,7 +450,7 @@ public final class MilestoneSchedulePolicy {
                     if (override != null) {
                         if (!override.opensAt().equals(opens) || override.opensAt().isAfter(override.dueAt())
                                 || override.dueAt().isAfter(override.closesAt())) {
-                            blockers.add("Lịch đề xuất của hồ sơ ID " + pid + " không hợp lệ.");
+                            blockers.add("Lịch đề xuất của hồ sơ có mã " + pid + " không hợp lệ.");
                         }
                         due = max(due, override.dueAt());
                         closes = max(closes, override.closesAt());
@@ -462,17 +462,17 @@ public final class MilestoneSchedulePolicy {
 
                 if (lock.isEmpty()) {
                     if (w.opensAt().isAfter(w.dueAt()) || w.dueAt().isAfter(w.closesAt())) {
-                        blockers.add("Lịch riêng hồ sơ ID " + pid + " mốc \"" + m.getName() + "\" sai thứ tự mở ≤ hạn ≤ đóng.");
+                        blockers.add("Lịch riêng của hồ sơ có mã " + pid + " mốc \"" + m.getName() + "\" sai thứ tự mở ≤ hạn ≤ đóng.");
                         affectedProjectIds.add(pid);
                         affectedMilestoneIds.add(m.getId());
                     }
                     if (planStarts != null && w.opensAt().isBefore(planStarts)) {
-                        blockers.add("Lịch riêng hồ sơ ID " + pid + " mốc \"" + m.getName() + "\" mở trước kế hoạch lớp.");
+                        blockers.add("Lịch riêng của hồ sơ có mã " + pid + " mốc \"" + m.getName() + "\" mở trước kế hoạch lớp.");
                         affectedProjectIds.add(pid);
                         affectedMilestoneIds.add(m.getId());
                     }
                     if (planEnds != null && w.closesAt().isAfter(planEnds)) {
-                        blockers.add("Lịch riêng hồ sơ ID " + pid + " mốc \"" + m.getName() + "\" đóng sau kế hoạch lớp.");
+                        blockers.add("Lịch riêng của hồ sơ có mã " + pid + " mốc \"" + m.getName() + "\" đóng sau kế hoạch lớp.");
                         affectedProjectIds.add(pid);
                         affectedMilestoneIds.add(m.getId());
                     }
@@ -488,12 +488,12 @@ public final class MilestoneSchedulePolicy {
                     if (m.getType() == MilestoneType.PROGRESS) {
                         ScheduleWindow pw = effectiveByMilestone.get(m.getId());
                         if (pw.dueAt().isAfter(finalProjWindow.dueAt())) {
-                            blockers.add("Hồ sơ ID " + pid + ": hạn tiến độ \"" + m.getName() + "\" vượt hạn cuối kỳ hiệu lực.");
+                            blockers.add("Hồ sơ có mã " + pid + ": hạn tiến độ \"" + m.getName() + "\" vượt hạn cuối kỳ hiệu lực.");
                             affectedProjectIds.add(pid);
                             affectedMilestoneIds.add(m.getId());
                         }
                         if (pw.closesAt().isAfter(finalProjWindow.closesAt())) {
-                            blockers.add("Hồ sơ ID " + pid + ": đóng tiến độ \"" + m.getName() + "\" vượt đóng cuối kỳ hiệu lực.");
+                            blockers.add("Hồ sơ có mã " + pid + ": đóng tiến độ \"" + m.getName() + "\" vượt đóng cuối kỳ hiệu lực.");
                             affectedProjectIds.add(pid);
                             affectedMilestoneIds.add(m.getId());
                         }

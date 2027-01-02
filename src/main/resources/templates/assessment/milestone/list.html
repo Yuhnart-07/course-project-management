@@ -2,10 +2,10 @@
 <html lang="vi" th:replace="~{layouts/main :: page('Lịch nộp và gia hạn',${shell},~{::article})}">
 <article class="stack">
   <th:block th:if="${classClosed}">
-    <th:block th:replace="~{fragments/ui/page-header :: render('Lịch nộp và gia hạn',|Lớp ${classInfo.code} · Múi giờ Việt Nam (UTC+7)|,~{})}"></th:block>
+    <th:block th:replace="~{fragments/ui/page-header :: render('Lịch nộp và gia hạn',|Lớp ${classInfo.code} · Giờ Việt Nam|,~{})}"></th:block>
   </th:block>
   <th:block th:unless="${classClosed}">
-    <th:block th:replace="~{fragments/ui/page-header :: render('Lịch nộp và gia hạn',|Lớp ${classInfo.code} · Múi giờ Việt Nam (UTC+7)|,~{::#create-btn})}"></th:block>
+    <th:block th:replace="~{fragments/ui/page-header :: render('Lịch nộp và gia hạn',|Lớp ${classInfo.code} · Giờ Việt Nam|,~{::#create-btn})}"></th:block>
   </th:block>
 
   <th:block th:if="${structureWarning}">
@@ -63,14 +63,16 @@
         <span class="badge" th:if="${!m.hasSubmissions && m.hasExtensions}" th:classappend="'warning'">Đã gia hạn</span>
         <span class="badge" th:if="${!m.hasSubmissions && !m.hasExtensions}" th:classappend="'neutral'">Chưa có bài nộp</span>
       </td>
-      <td class="row">
-        <a class="btn" th:href="@{${basePath + '/' + m.id}}">Theo dõi</a>
-        <a class="btn" th:if="${!classClosed}" th:href="@{${basePath + '/' + m.id + '/edit'}}">Sửa</a>
-        <a class="btn" th:if="${!classClosed}" th:href="@{${basePath + '/' + m.id + '/extend'}}">Gia hạn</a>
-        <form method="post" th:if="${!classClosed && !m.hasSubmissions && !m.hasExtensions}"
-              th:action="@{${basePath + '/' + m.id + '/delete'}}">
-          <button type="submit" class="btn danger" th:attr="data-confirm=|del-${m.id}|">Xóa</button>
-        </form>
+      <td>
+        <div class="row flex-wrap gap-2 min-w-48">
+          <a class="btn" th:href="@{${basePath + '/' + m.id}}">Theo dõi</a>
+          <a class="btn" th:if="${!classClosed}" th:href="@{${basePath + '/' + m.id + '/edit'}}">Sửa</a>
+          <a class="btn" th:if="${!classClosed}" th:href="@{${basePath + '/' + m.id + '/extend'}}">Gia hạn</a>
+          <form method="post" th:if="${!classClosed && !m.hasSubmissions && !m.hasExtensions}"
+                th:action="@{${basePath + '/' + m.id + '/delete'}}">
+            <button type="submit" class="btn danger" th:attr="data-confirm=|del-${m.id}|">Xóa</button>
+          </form>
+        </div>
       </td>
     </tr>
   </tbody>

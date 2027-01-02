@@ -99,8 +99,10 @@ public class PublicationController {
                         "/publications?tab=all" + baseClassParam, null));
         String activeTabUrl = "/publications?tab=" + view.tab() + baseClassParam;
 
+        String origin = view.tab() + ":" + (view.selectedClassId() == null ? "" : view.selectedClassId())
+                + ":" + view.page() + ":" + view.size();
         List<QueueRowModel> rows = view.items().stream()
-                .map(PublicationController::toQueueRow)
+                .map(item -> toQueueRow(item, origin))
                 .toList();
 
         long from = view.totalItems() == 0 ? 0 : (long) view.page() * view.size() + 1;
@@ -124,8 +126,19 @@ public class PublicationController {
         return "assessment/publication/list";
     }
 
+    private static String queueUrl(String origin, Long classId) {
+        if (origin == null || !origin.matches("(pending|published|returned|all):[0-9]{0,19}:[0-9]{1,10}:[0-9]{1,3}")) {
+            return "/publications?classId=" + classId;
+        }
+        String[] parts = origin.split(":");
+        if (!parts[1].isEmpty() && !parts[1].equals(classId.toString())) return "/publications?classId=" + classId;
+        return "/publications?tab=" + parts[0] + (parts[1].isEmpty() ? "" : "&classId=" + classId)
+                + "&page=" + parts[2] + "&size=" + parts[3];
+    }
+
     @GetMapping("/projects/{projectId}/publication")
     public String detail(@PathVariable String projectId,
+                         HttpServletRequest request,
                          @RequestParam(required = false) String returned,
                          @RequestParam(required = false) String published,
                          HttpServletResponse response,
@@ -134,6 +147,12 @@ public class PublicationController {
         Long pid = parsePositiveId(projectId);
         PublicationDetailView view = viewService.detail(pid);
 
+        var session = request.getSession();
+        String key = "publicationQueue." + pid;
+        if (returned == null && published == null) {
+            session.setAttribute(key, queueUrl(request.getParameter("origin"), view.classInfo().classId()));
+        }
+        model.addAttribute("queueUrl", session.getAttribute(key));
         String success = null;
         if ("1".equals(returned) && view.returnedDraftOnly()) {
             success = "Đã trả lại bảng điểm cho Giảng viên hướng dẫn. Phiên bản bài cuối kỳ đã khóa và phân công hướng dẫn vẫn được giữ nguyên.";
@@ -185,6 +204,7 @@ public class PublicationController {
                 throw ex;
             }
             PublicationDetailView view = viewService.detail(pid);
+            model.addAttribute("queueUrl", request.getSession().getAttribute("publicationQueue." + pid));
             boolean validation = ex.code() == ErrorCode.VALIDATION_FAILED;
             Map<String, String> fieldErrors = reasonError
                     ? Map.of("return-reason", "Vui lòng nhập lý do trả lại (bắt buộc, không chứa ký tự điều khiển NUL, tối đa 2.000 ký tự).")
@@ -232,6 +252,7 @@ public class PublicationController {
                 throw ex;
             }
             PublicationDetailView view = viewService.detail(pid);
+            model.addAttribute("queueUrl", request.getSession().getAttribute("publicationQueue." + pid));
             boolean validation = ex.code() == ErrorCode.VALIDATION_FAILED;
             String errorBanner = validation
                     ? "Yêu cầu công bố không hợp lệ. Hệ thống chỉ cho phép công bố toàn bộ bảng điểm đồ án."
@@ -269,24 +290,26 @@ public class PublicationController {
         details.put("Lớp học phần", view.classInfo().code() + " (" + classStatusLabel + ")");
         details.put("Nhóm", view.group().name());
         details.put("Thành viên đã khóa", view.lockedMembers().size() + " sinh viên");
-        details.put("GVHD", view.supervisorName() == null ? "Chưa có phân công" : view.supervisorName());
+        details.put("Giảng viên hướng dẫn", view.supervisorName() == null ? "Chưa có phân công" : view.supervisorName());
         details.put("Lần chốt đang xem", view.activeSequenceNo() == null
-                ? "Đang chờ GVHD chốt lại"
+                ? "Đang chờ giảng viên hướng dẫn chốt lại"
                 : "#" + view.activeSequenceNo());
         details.put("Phiên bản bảng điểm", "v" + view.sheetVersion());
         if (view.finalizedAt() != null) {
-            details.put("Thời điểm chốt", DISPLAY.format(view.finalizedAt()) + " (UTC+7)");
+            details.put("Thời điểm chốt", DISPLAY.format(view.finalizedAt()) + " (giờ Việt Nam)");
         }
         if (view.publishedAt() != null) {
-            details.put("Thời điểm công bố", DISPLAY.format(view.publishedAt()) + " (UTC+7)");
+            details.put("Thời điểm công bố", DISPLAY.format(view.publishedAt()) + " (giờ Việt Nam)");
             if (view.publishedByName() != null) {
                 details.put("Người công bố", view.publishedByName());
             }
         }
 
+        String back = model.getAttribute("queueUrl") instanceof String url ? url : "/publications?classId=" + view.classInfo().classId();
+        model.addAttribute("queueUrl", back);
         PageShell shell = buildShell(actorName, view.classInfo().classId(), "/publications",
                 List.of(
-                        new PageShell.Link("Kiểm tra và công bố điểm", "/publications", null),
+                        new PageShell.Link("Kiểm tra và công bố điểm", back, null),
                         new PageShell.Link(view.classInfo().code() + " · " + view.group().name(), detailPath, null)));
 
         model.addAttribute("shell", shell);
@@ -307,7 +330,7 @@ public class PublicationController {
                 reasonInvalid));
     }
 
-    private static QueueRowModel toQueueRow(PublicationQueueItem item) {
+    private static QueueRowModel toQueueRow(PublicationQueueItem item, String origin) {
         String actionLabel = item.pendingAction() ? "Kiểm tra & xử lý" : "Xem chi tiết";
         return new QueueRowModel(
                 item.projectId(),
@@ -324,26 +347,19 @@ public class PublicationController {
                 item.publishedByName(),
                 item.hasReturnHistory(),
                 actionLabel,
-                "/projects/" + item.projectId() + "/publication");
+                "/projects/" + item.projectId() + "/publication?origin=" + origin);
     }
 
     private static PageShell buildShell(String userName,
                                         @Nullable Long classId,
                                         String current,
                                         List<PageShell.Link> crumbs) {
-        List<PageShell.Link> overviewLinks = List.of(
-                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
-                new PageShell.Link("Lớp học phần", "/admin/classes", "\uf19d"),
-                new PageShell.Link("Kết quả & Lịch sử", "/reports/results", "\uf080"));
         List<PageShell.Link> pubLinks = new java.util.ArrayList<>();
-        pubLinks.add(new PageShell.Link("Kiểm tra và công bố điểm", "/publications", "\uf058"));
         if (classId != null) {
             pubLinks.add(new PageShell.Link("Phân bổ sinh viên",
                     "/registration/classes/" + classId + "/enrollment", "\uf0c0"));
         }
-        List<PageShell.Group> groups = List.of(
-                new PageShell.Group("Tổng quan", overviewLinks),
-                new PageShell.Group("Kết quả", List.copyOf(pubLinks)));
+        List<PageShell.Group> groups = PageShell.officeGroups(classId, List.copyOf(pubLinks));
         List<PageShell.Link> accountMenu = List.of(
                 new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
                 new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));

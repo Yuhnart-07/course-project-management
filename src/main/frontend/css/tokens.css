@@ -1,10 +1,10 @@
 :root {
- --primary:#0088ff; --primary-hover:#0070e0; --primary-active:#005cbd; --primary-light:#ebf5ff;
- --sidebar:#111827; --sidebar-brand:#0b1320; --background:#f4f6f8; --surface:#fff;
- --text-main:#1e293b; --text-muted:#64748b; --border:#e2e8f0; --surface-hover:#f8fafc;
- --shadow:0 1px 3px #0f172a0a;
+ --primary:#bc2626; --primary-hover:#9e1e1e; --primary-active:#801a1a; --primary-light:#fde6e6;
+ --sidebar:#ffffff; --sidebar-brand:#ffffff; --background:#f3f4f7; --surface:#fff;
+ --text-main:#373d4e; --text-muted:#475569; --border:#e2e8f0; --surface-hover:#f8fafc;
+ --heading:#051a53; --control:#64748b; --shadow:0 3px 14px #14213d08;
 }
-.neutral {--accent:#64748b;--ink:#475569;--wash:#f1f5f9}
+.neutral {--accent:#475569;--ink:#475569;--wash:#f1f5f9}
 .information {--accent:#2563eb;--ink:#1e40af;--wash:#eff6ff}
 .warning {--accent:#d97706;--ink:#92400e;--wash:#fffbeb}
 .danger {--accent:#dc2626;--ink:#991b1b;--wash:#fef2f2}

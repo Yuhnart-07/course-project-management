@@ -1,6 +1,8 @@
 package vn.edu.ptit.courseproject.academic.dashboard.application;
 
 import java.util.List;
+import vn.edu.ptit.courseproject.assessment.contracts.dto.SubmissionSummary;
+import vn.edu.ptit.courseproject.shared.pagination.PageRequest;
 import vn.edu.ptit.courseproject.registration.contracts.dto.AssignmentOption;
 import vn.edu.ptit.courseproject.registration.contracts.query.GroupQuery;
 import java.util.Locale;
@@ -22,7 +24,6 @@ import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary;
 import vn.edu.ptit.courseproject.academic.dashboard.application.dto.DashboardView;
 import vn.edu.ptit.courseproject.academic.lecturer.domain.LecturerAllocationRepository;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.ClassSubmissionSummary;
-import vn.edu.ptit.courseproject.assessment.contracts.dto.GradeSheetStatus;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.GradingSummary;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.PublishedSummary;
 import vn.edu.ptit.courseproject.assessment.contracts.query.GradingQuery;
@@ -89,11 +90,15 @@ public class DashboardService {
 
     /** UC-043 (GVPT), UC-045 (GVHD), UC-047 (SV), UC-068 (Phòng Giáo vụ): Bảng điều khiển theo quyền. */
     public DashboardView buildDashboard(@Nullable Long requestedClassId, ReportFilter filter) {
+        return buildDashboard(requestedClassId, filter, null);
+    }
+
+    public DashboardView buildDashboard(@Nullable Long requestedClassId, ReportFilter filter,
+            @Nullable Long remembered) {
         AccountRecord actor = requireActiveAccount();
         List<CourseClassSummary> classes = accessibleClasses(actor);
-        Long targetClassId = requestedClassId != null
-                ? requestedClassId
-                : (classes.isEmpty() ? null : classes.get(0).id());
+        Long targetClassId = requestedClassId != null ? requestedClassId
+                : CourseClassSummary.preferredId(classes, remembered);
 
         if (targetClassId == null) {
             return new DashboardView(actor.userType(), false, false, classes, null, null, null, null, null, null, null, List.of(), null, false);
@@ -125,10 +130,7 @@ public class DashboardService {
                 isProjectStatus(normalizedStatus) ? normalizedStatus : null,
                 null,
                 filter.assignmentId());
-        ReportFilter gradingFilter = new ReportFilter(
-                isGradeSheetStatus(normalizedStatus) ? normalizedStatus : null,
-                null,
-                filter.assignmentId());
+        ReportFilter gradingFilter = new ReportFilter(null, null, filter.assignmentId());
         ReportFilter publishedFilter = new ReportFilter(null, null, filter.assignmentId());
 
         boolean classLevelViewer = actor.userType() == UserType.ADMIN || isCoordinator;
@@ -184,6 +186,28 @@ public class DashboardService {
                 openExceptions, null, false);
     }
 
+    public @Nullable SubmissionSummary groupSubmissions(Long projectId) {
+        var query = submissionQueryProvider.getIfAvailable();
+        return query == null ? null : safeCall(() -> query.getSubmissionSummary(projectId));
+    }
+
+    public @Nullable ProjectSummary classTotals(DashboardView dashboard, @Nullable String status) {
+        if (dashboard.selectedClass() == null || dashboard.projectSummary() == null
+                || status == null || status.isBlank()) return dashboard.projectSummary();
+        return safeCall(() -> projectQueryProvider.getObject().getClassProjectSummary(
+                dashboard.selectedClass().id(), new ReportFilter(null, null, null)));
+    }
+
+    public record GroupInfo(@Nullable String title, @Nullable Long supervisorId) {}
+
+    public GroupInfo groupInfo(Long projectId) {
+        var projects = projectQueryProvider.getObject();
+        var project = projects.getProject(projectId);
+        var history = projects.getProjectHistory(projectId, new PageRequest(0, 1, "revisionNo", true));
+        return new GroupInfo(history.items().isEmpty() ? null : history.items().get(0).snapshot().title(),
+                project.supervisorId());
+    }
+
     public List<AssignmentOption> supervisedProjects(AccountRecord actor, DashboardView dashboard) {
         var selected = dashboard.selectedClass();
         if (actor.userType() != UserType.LECTURER || selected == null) return List.of();
@@ -236,15 +260,4 @@ public class DashboardService {
         }
     }
 
-    private static boolean isGradeSheetStatus(@Nullable String status) {
-        if (status == null) {
-            return false;
-        }
-        try {
-            GradeSheetStatus.valueOf(status);
-            return true;
-        } catch (IllegalArgumentException ignored) {
-            return false;
-        }
-    }
 }

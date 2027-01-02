@@ -26,6 +26,10 @@ public record ClosureController(StaffAccess access,ClosureStore store,RosterStor
         var ids=students.stream().map(RosterStore.Row::student).collect(java.util.stream.Collectors.toSet());
         Map<Long,String> names=new java.util.HashMap<>();
         if (!ids.isEmpty()) access.accounts().orElseThrow().getAccounts(ids).forEach(a -> names.put(a.userId(),a.fullName()));
+        if (!ids.isEmpty()) {
+            var codes = access.accounts().orElseThrow().getStudentCodes(ids);
+            names.replaceAll((studentId, name) -> codes.containsKey(studentId) ? name + " · Mã sinh viên " + codes.get(studentId) : name);
+        }
         model.addAttribute("names",names);
         model.addAttribute("active",staff.course().status().name().equals("ACTIVE"));
         return "registration/closure/list";

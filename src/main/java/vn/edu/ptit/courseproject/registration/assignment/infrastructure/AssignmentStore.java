@@ -12,12 +12,14 @@ import static vn.edu.ptit.courseproject.registration.review.application.StaffAcc
 public class AssignmentStore {
     private final JdbcClient db;
     public AssignmentStore(@Lazy JdbcClient db) { this.db=db; }
-    public record Entry(long project,String team,String status,int version,Long assignment,Long lecturer) {}
+    public record Entry(long project,String team,String status,int version,Long assignment,Long lecturer,String title) {}
 
     public List<Entry> list(long classroom,boolean lock) {
         if (lock) lockClass(db,classroom);
         return db.sql("""
-                select p.id project,g.name team,p.status,p.version,a.id assignment,a.lecturer_id lecturer
+                select p.id project,g.name team,p.status,p.version,a.id assignment,a.lecturer_id lecturer,
+                    (select r.title_snapshot from registrations r where r.project_id=p.id
+                     order by r.revision_no desc limit 1) title
                 from projects p join student_groups g on p.group_id=g.id
                 left join supervisor_assignments a on a.project_id=p.id and a.ended_at is null
                 where g.class_id=? and g.dissolved_at is null

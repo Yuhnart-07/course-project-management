@@ -21,7 +21,6 @@
         <table>
           <thead>
             <tr>
-              <th scope="col">Mã tiêu chí</th>
               <th scope="col">Tên tiêu chí</th>
               <th scope="col">Trọng số (%)</th>
               <th scope="col">Trạng thái</th>
@@ -29,7 +28,6 @@
           </thead>
           <tbody>
             <tr th:each="c : ${rubric.criteria}">
-              <td th:text="${c.code.name()}"></td>
               <td th:text="${c.name}"></td>
               <td th:text="${c.weightPercent.stripTrailingZeros().toPlainString() + '%'}"></td>
               <td>

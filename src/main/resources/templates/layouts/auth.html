@@ -2,8 +2,9 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="page(pageTitle,pageContent)">
 <head th:replace="~{fragments/layout/head :: render(${pageTitle})}"></head>
 <body class="auth">
+  <div class="auth-intro"><strong>Quản lý đồ án môn học</strong></div>
   <main class="card stack">
-    <div class="row"><img width="36" th:src="@{/images/brand/logo.svg}" alt=""><strong>Đồ án môn học</strong></div>
+
     <h1 th:text="${pageTitle}"></h1>
     <th:block th:replace="${pageContent}"></th:block>
   </main>

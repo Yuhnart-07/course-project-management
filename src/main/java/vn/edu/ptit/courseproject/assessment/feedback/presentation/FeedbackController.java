@@ -192,7 +192,7 @@ public class FeedbackController {
                 : (subAvailable
                         ? List.of(
                                 new PageShell.Link("Hồ sơ & nhóm", supervisionPath, null),
-                                new PageShell.Link("Bài nộp & phản hồi", submissionsPath, null))
+                                new PageShell.Link("Bài nộp và phản hồi", submissionsPath, null))
                         : List.of(
                                 new PageShell.Link("Hồ sơ & nhóm", supervisionPath, null),
                                 new PageShell.Link("Phản hồi", feedbackPath, null)));
@@ -224,8 +224,8 @@ public class FeedbackController {
 
         StatusBadge badge = StatusBadge.project(view.project().status().name());
         List<PageShell.Link> overviewLinks = List.of(
-                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
-                new PageShell.Link(view.student() ? "Kết quả cá nhân" : "Kết quả & Xuất CSV", "/reports/results", "\uf080"));
+                new PageShell.Link("Bảng điều khiển", "/dashboard?classId=" + view.project().classId(), "\uf201"),
+                new PageShell.Link(view.student() ? "Kết quả cá nhân" : "Kết quả đã công bố", "/reports/results?classId=" + view.project().classId(), "\uf080"));
         List<PageShell.Link> accountMenu = List.of(
                 new PageShell.Link("Thông tin cá nhân", "/profile", "\uf007"),
                 new PageShell.Link("Đổi mật khẩu", "/change-password", "\uf084"));

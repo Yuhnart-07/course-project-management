@@ -3,6 +3,37 @@ for (const form of document.querySelectorAll('[data-submission-form]')) {
   const status = form.querySelector('[data-submission-status]')
   const fields = ['file', 'description', 'repositoryUrl']
   let inFlight = false
+  const zone = form.querySelector('[data-drop-zone]')
+  const file = zone.querySelector('input[type=file]')
+  zone.addEventListener('dragover', event => {
+    event.preventDefault()
+    if (!inFlight) zone.dataset.over = ''
+  })
+  zone.addEventListener('dragleave', event => {
+    if (!zone.contains(event.relatedTarget)) delete zone.dataset.over
+  })
+  zone.addEventListener('drop', event => {
+    event.preventDefault()
+    delete zone.dataset.over
+    if (inFlight) return
+    const files = event.dataTransfer.files
+    if (files.length !== 1) {
+      file.value = ''
+      file.dispatchEvent(new Event('change', { bubbles: true }))
+      showError('Vui lòng chọn một tệp báo cáo.')
+      return
+    }
+    file.files = files
+    file.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  file.addEventListener('change', () => {
+    const selected = file.files[0]
+    const invalid = selected && (!/\.(pdf|zip)$/i.test(selected.name) || selected.size > 20 * 1024 * 1024)
+    file.setCustomValidity(invalid ? 'Chọn tệp PDF hoặc ZIP không quá 20 MiB.' : '')
+    file.setAttribute('aria-invalid', String(Boolean(invalid)))
+    if (invalid) showError(file.validationMessage)
+    else error.hidden = true
+  })
 
   function resetState() {
     inFlight = false

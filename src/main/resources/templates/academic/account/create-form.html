@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Tạo tài khoản',${shell},~{::article})}">
-<article class="stack">
+<article class="stack max-w-3xl mx-auto w-full">
   <th:block th:replace="~{fragments/ui/page-header :: render('Tạo tài khoản','Hệ thống sẽ tự sinh mật khẩu tạm một lần cho tài khoản mới.',~{})}"></th:block>
   <form class="card stack pad" method="post" th:action="@{${basePath}}">
     <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>

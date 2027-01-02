@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Xác minh lịch hiện hành',${shell},~{::article})}">
-<article class="stack">
+<article class="stack max-w-3xl w-full mx-auto">
   <th:block th:replace="~{fragments/ui/page-header :: render('Xác minh lịch hiện hành',${groupName},~{})}"></th:block>
   <section class="card stack pad">
     <th:block th:replace="~{assessment/milestone/fragments/opportunity-evidence :: render(${review},${displayFmt},${zone})}"></th:block>
@@ -13,7 +13,7 @@
     <th:block th:replace="~{fragments/form/textarea :: render('reason','Căn cứ xác minh',${reason},true,'Nêu rõ vì sao lịch hiện hành bảo đảm đủ thời gian thực hiện và nộp đúng hạn.',${errors['reason']})}"></th:block>
     <button type="submit" class="btn primary">Xác nhận đủ cơ hội nộp</button>
   </form>
-  <p th:unless="${review.canResolve}">Ngoại lệ còn mở. Kiểm tra các mốc trong bảng và gia hạn riêng nếu cần.</p>
+  <p th:unless="${review.canResolve}">Chưa thể xác nhận nhóm có đủ thời gian nộp bài. Hãy kiểm tra lịch trong bảng và gia hạn riêng nếu cần.</p>
   <a class="btn" th:href="@{${backPath}}">Quay lại theo dõi</a>
 </article>
 </html>

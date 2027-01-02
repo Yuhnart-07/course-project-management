@@ -353,14 +353,14 @@ public class MilestoneController {
                 new PageShell.Link("Gia hạn", submitPath, null)));
 
         Map<String, String> scopeOptions = new LinkedHashMap<>();
-        scopeOptions.put("", "Toàn bộ lớp (giữ quyền đã cấp và khóa chấm)");
+        scopeOptions.put("", "Toàn bộ lớp");
         for (ProjectBrief p : projects) {
-            scopeOptions.put(String.valueOf(p.projectId()), p.groupName() + " (#" + p.projectId() + ")");
+            scopeOptions.put(String.valueOf(p.projectId()), p.groupName());
         }
 
         Map<String, String> kindOptions = new LinkedHashMap<>();
-        kindOptions.put(ExtensionKind.ON_TIME.name(), "Gia hạn nộp đúng hạn (ON_TIME)");
-        kindOptions.put(ExtensionKind.LATE_WINDOW.name(), "Mở rộng thời gian nhận bài trễ (LATE_WINDOW)");
+        kindOptions.put(ExtensionKind.ON_TIME.name(), "Gia hạn nộp đúng hạn");
+        kindOptions.put(ExtensionKind.LATE_WINDOW.name(), "Mở rộng thời gian nhận bài trễ");
 
         model.addAttribute("classInfo", classInfo);
         model.addAttribute("tracking", tracking);
@@ -389,12 +389,12 @@ public class MilestoneController {
         String regRoot = "/registration/classes/" + cid + "/";
         var overviewLinks = List.of(
                 new PageShell.Link("Bảng điều khiển", "/dashboard?classId=" + cid, "\uf201"),
-                new PageShell.Link("Vòng đời lớp", "/classes/" + cid + "/lifecycle", "\uf013"),
+                new PageShell.Link("Thông tin lớp", "/classes/" + cid + "/lifecycle", "\uf013"),
                 new PageShell.Link("Bộ tiêu chí", "/classes/" + cid + "/rubric", "\uf0ae"),
-                new PageShell.Link("Kết quả & Xuất CSV", "/reports/results?classId=" + cid, "\uf080"));
+                new PageShell.Link("Kết quả đã công bố", "/reports/results?classId=" + cid, "\uf080"));
         var scheduleLink = new PageShell.Link("Lịch nộp", basePath(cid), "\uf073");
         var registrationLinks = List.of(
-                new PageShell.Link("Đề tài", regRoot + "topic", "\uf02d"),
+                new PageShell.Link("Quản lý đề tài", regRoot + "topic", "\uf02d"),
                 new PageShell.Link("Xét duyệt", regRoot + "review/queue", "\uf46d"),
                 new PageShell.Link("Phân công", regRoot + "assignment", "\uf0c0"),
                 new PageShell.Link("Đối chiếu", regRoot + "closure", "\uf00c"));

@@ -2,7 +2,6 @@ package vn.edu.ptit.courseproject.academic.report.presentation;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Optional;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Conditional;
@@ -23,7 +22,6 @@ import vn.edu.ptit.courseproject.academic.authentication.domain.AccountRecord;
 import vn.edu.ptit.courseproject.academic.contracts.dto.UserType;
 import vn.edu.ptit.courseproject.academic.courseclass.domain.CourseClassSummary;
 import vn.edu.ptit.courseproject.academic.report.application.ResultReportService;
-import vn.edu.ptit.courseproject.assessment.contracts.dto.PersonalResult;
 import vn.edu.ptit.courseproject.assessment.contracts.dto.PublishedRow;
 import vn.edu.ptit.courseproject.shared.pagination.PageRequest;
 import vn.edu.ptit.courseproject.shared.pagination.PageResult;
@@ -50,6 +48,7 @@ public class ReportController {
 
     @GetMapping
     public String results(
+            jakarta.servlet.http.HttpSession session,
             @RequestParam(name = "classId", required = false) @Nullable Long classId,
             @RequestParam(name = "projectId", required = false) @Nullable Long projectId,
             @RequestParam(name = "assignmentId", required = false) @Nullable Long assignmentId,
@@ -57,8 +56,11 @@ public class ReportController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             Model model) {
         AccountRecord actor = service.requireActiveAccount();
+        Long remembered = (Long) session.getAttribute("selectedClass");
         if (actor.userType() == UserType.STUDENT) {
-            ResultReportService.StudentPersonalReportView report = service.loadStudentPersonalReport(classId, projectId);
+            ResultReportService.StudentPersonalReportView report = service.loadStudentPersonalReport(classId, projectId, remembered);
+            if (report.selectedClassId() != null) session.setAttribute("selectedClass", report.selectedClassId());
+            model.addAttribute("projectStatus", report.status() == null ? "" : report.status().name());
             model.addAttribute("shell", report.classes().isEmpty()
                     ? AcademicAdminNavigation.shellFor(
                             actor,
@@ -78,17 +80,23 @@ public class ReportController {
             return "academic/report/personal-result";
         }
 
+        var query = assignments.getIfAvailable();
         List<CourseClassSummary> classes = service.listReportClasses(actor);
-        Long targetClassId = classId != null ? classId : (classes.isEmpty() ? null : classes.get(0).id());
+        // Chỉ đưa lớp có phạm vi kết quả vào bộ chọn. Truy cập trực tiếp vẫn do dịch vụ kiểm tra.
+        if (actor.userType() == UserType.LECTURER && query != null) {
+            classes = classes.stream().filter(c -> actor.userId().equals(c.coordinatorId())
+                    || !query.getVisibleAssignments(c.id()).isEmpty()).toList();
+        }
+        Long targetClassId = classId != null ? classId : CourseClassSummary.preferredId(classes, remembered);
         PageRequest pageRequest = new PageRequest(Math.max(page, 0), PAGE_SIZE, null, true);
         PageResult<PublishedRow> result = targetClassId == null
                 ? new PageResult<>(List.of(), 0L)
                 : service.searchPublishedResults(targetClassId, new ReportFilter(null, milestoneId, assignmentId), pageRequest);
 
+        if (targetClassId != null) session.setAttribute("selectedClass", targetClassId);
         model.addAttribute("shell", AcademicAdminNavigation.classShell(actor,
                 AcademicAdminNavigation.RESULTS_PATH, "Kết quả đã công bố", classes, targetClassId));
         model.addAttribute("milestoneId", milestoneId);
-        var query = assignments.getIfAvailable();
         model.addAttribute("assignmentOptions", targetClassId == null || query == null ? List.of()
                 : query.getVisibleAssignments(targetClassId).stream()
                         .filter(a -> a.status() == vn.edu.ptit.courseproject.registration.contracts.dto.ProjectStatus.COMPLETED)
@@ -107,17 +115,8 @@ public class ReportController {
     }
 
     @GetMapping("/personal/{projectId}")
-    public String personalResult(@PathVariable Long projectId, Model model) {
-        AccountRecord actor = service.requireActiveAccount();
-        Optional<PersonalResult> personal = service.getPersonalResult(projectId);
-        model.addAttribute("shell", AcademicAdminNavigation.shellFor(
-                actor,
-                AcademicAdminNavigation.RESULTS_PATH,
-                List.of(new PageShell.Link("Kết quả cá nhân", null, null))));
-        model.addAttribute("projectId", projectId);
-        model.addAttribute("personalResult", personal.orElse(null));
-        model.addAttribute("fmt", AcademicFormatters.INSTANCE);
-        return "academic/report/personal-result";
+    public String personalResult(@PathVariable Long projectId, jakarta.servlet.http.HttpSession session, Model model) {
+        return results(session, null, projectId, null, null, 0, model);
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/export")

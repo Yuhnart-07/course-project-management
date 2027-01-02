@@ -57,8 +57,8 @@ public class ProjectMilestoneController {
                 path,
                 List.of(
                         new PageShell.Group("Tổng quan", List.of(
-                                new PageShell.Link("Bảng điều khiển", "/dashboard", "\uf201"),
-                                new PageShell.Link("Kết quả cá nhân", "/reports/results", "\uf080"))),
+                                new PageShell.Link("Bảng điều khiển", "/dashboard?classId=" + view.classId(), "\uf201"),
+                                new PageShell.Link("Kết quả cá nhân", "/reports/results?classId=" + view.classId(), "\uf080"))),
                         new PageShell.Group("Thực hiện đồ án",
                                 List.of(new PageShell.Link("Mốc nộp của nhóm", path, "\uf073")))),
                 List.of(),

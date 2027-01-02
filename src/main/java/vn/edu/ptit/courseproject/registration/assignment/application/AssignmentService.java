@@ -36,7 +36,17 @@ public class AssignmentService {
     public record Choice(long lecturer,String name,long load,boolean eligible,int limit) {
         public boolean available() { return eligible && load<limit; }
     }
-    public record Page(List<Entry> entries,List<Choice> choices,Map<Long,Integer> grades) {}
+    public record Page(List<Entry> entries,List<Choice> choices,Map<Long,Integer> grades) {
+        public boolean canAssign(Entry entry) {
+            return choices.stream().anyMatch(c -> c.available() && !Long.valueOf(c.lecturer()).equals(entry.lecturer()));
+        }
+
+        public String advisor(Entry entry) {
+            if (entry.lecturer() == null) return "Chưa phân công";
+            return choices.stream().filter(c -> entry.lecturer().equals(c.lecturer()))
+                    .map(Choice::name).findFirst().orElse("Ngoài danh sách hiện hành");
+        }
+    }
 
     @Transactional(readOnly=true)
     public Page page(long classroom) {
@@ -104,7 +114,7 @@ public class AssignmentService {
         long lecturer=selected.lecturer();
         boolean special=e.status().equals("GRADING");
         if (special && (!"yes".equals(form.get("confirmed")) || grading.isEmpty() || transfer.isEmpty()))
-            return new Result("Cần xác nhận GVHD không thể tiếp tục và kiểm tra bảng điểm Nháp.",null);
+            return new Result("Cần xác nhận giảng viên hướng dẫn không thể tiếp tục và kiểm tra bảng điểm nháp.",null);
         if (!replace && milestones.isEmpty()) return new Result("Chưa thể kiểm tra lịch nộp. Chưa ghi phân công.",null);
         Integer sheetVersion=null;
         if (special) {

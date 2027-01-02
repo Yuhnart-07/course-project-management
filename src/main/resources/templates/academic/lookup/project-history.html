@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page('Lịch sử hồ sơ đăng ký',${shell},~{::article})}">
 <article class="stack">
-  <th:block th:replace="~{fragments/ui/page-header :: render(${'Hồ sơ đăng ký #' + project.projectId},${'Trạng thái hiện tại: ' + fmt.projectStatus(project.status)},~{})}"></th:block>
+  <th:block th:replace="~{fragments/ui/page-header :: render(${historyTitle},${'Trạng thái hiện tại: ' + fmt.projectStatus(project.status)},~{})}"></th:block>
 
   <section class="card stack pad">
     <th:block th:if="${items.empty}">
@@ -24,7 +24,7 @@
   </thead>
   <tbody>
     <tr id="hist-row" th:each="item : ${items}" th:attr="id=null">
-      <td th:text="${'#' + item.revisionNo}"></td>
+      <td th:text="${item.revisionNo}"></td>
       <td>
         <strong th:text="${item.snapshot.title}"></strong>
         <p class="muted" th:text="${'Mô tả: ' + item.snapshot.description}"></p>

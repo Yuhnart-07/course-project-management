@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi" th:replace="~{layouts/main :: page(${heading},${shell},~{::article})}">
-<article class="stack">
+<article class="stack max-w-3xl mx-auto w-full">
   <th:block th:replace="~{fragments/ui/page-header :: render(${heading},'Quản lý lớp học phần',~{})}"></th:block>
   <form class="card stack pad" method="post" th:action="@{${submitPath}}">
     <th:block th:replace="~{fragments/form/error-summary :: render(${errors})}"></th:block>

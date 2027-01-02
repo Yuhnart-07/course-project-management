@@ -1,4 +1,4 @@
-# Base UI 1.0 · Quản lý đồ án môn học
+# Base UI 1.3 · Quản lý đồ án môn học
 
 **Đã chốt ở bước 4** · Giao diện sáng theo QLVT · Huy phụ trách phần dùng chung
 
@@ -13,9 +13,9 @@ Các đường dẫn sau tính từ thư mục QLVT, dùng để so sánh giao d
 | Nguồn tham chiếu | Đặc điểm giữ lại | Áp dụng cho đồ án |
 | --- | --- | --- |
 | `client/views/layouts/main.ejs` | Inter, Font Awesome Free, khung nội dung cuộn riêng | Thymeleaf dựng HTML, Tailwind CSS 4 biên dịch qua CLI, JavaScript thuần |
-| `client/views/components/sidebar.ejs` | Nền navy, nhóm menu, vạch xanh ở mục hiện tại | Mũ tốt nghiệp và chữ “Đồ án môn học”, nhóm chức năng theo quyền |
+| `client/views/components/sidebar.ejs` | Nền navy, nhóm menu, vạch xanh ở mục hiện tại | Tên “Đồ án môn học” và nhóm chức năng theo quyền |
 | `client/views/components/navbar.ejs` | Thanh trắng bám trên, avatar và tên | Vùng trái ưu tiên lớp học phần, tìm kiếm nằm ở danh sách |
-| `client/public/css/style.css` | Màu nền, màu thương hiệu, viền, thẻ, bảng | Dùng bộ màu trạng thái Base UI 1.0 ở mục 2 |
+| `client/public/css/style.css` | Màu nền, màu thương hiệu, viền, thẻ, bảng | Dùng bộ màu trạng thái Base UI 1.3 ở mục 2 |
 | `client/views/materials/index.ejs` | Tiêu đề, thống kê, tab, bộ lọc, bảng và phân trang | Mẫu hàng chờ UI06 ở mục 5 |
 | `client/views/auth/login.ejs` | Thẻ trắng căn giữa, nhãn trên ô | Đăng nhập và đổi mật khẩu bắt buộc theo BM01 |
 
@@ -25,20 +25,20 @@ Các đường dẫn sau tính từ thư mục QLVT, dùng để so sánh giao d
 
 | Token | Giá trị | Cách dùng |
 | --- | --- | --- |
-| `primary` | `#0088FF` | Điểm nhấn, biểu tượng, chỉ báo tab, vạch chọn |
-| `primary-hover` | `#0070E0` | Phản hồi khi trỏ chuột |
-| `primary-active` | `#005CBD` | Nhấn, liên kết trên nền sáng, nền nút cần tương phản với chữ trắng |
-| `primary-light` | `#EBF5FF` | Dòng được chọn, nền xanh nhạt |
-| `sidebar` / `sidebar-brand` | `#111827` / `#0B1320` | Điều hướng và vùng nhận diện |
-| `background` / `surface` | `#F4F6F8` / `#FFFFFF` | Nền ứng dụng và thẻ, thanh trên, hộp thoại |
-| `text-main` / `text-muted` | `#1E293B` / `#64748B` | Nội dung chính và phụ |
+| `primary` | `#BC2626` | Nút chính, biểu tượng, chỉ báo tab, vạch chọn |
+| `primary-hover` | `#9E1E1E` | Phản hồi khi trỏ chuột |
+| `primary-active` | `#801A1A` | Nhấn và liên kết trên nền sáng |
+| `primary-light` | `#FDE6E6` | Dòng được chọn, nền đỏ nhạt |
+| `sidebar` / `sidebar-brand` | `#FFFFFF` / `#FFFFFF` | Điều hướng và vùng nhận diện |
+| `background` / `surface` | `#F3F4F7` / `#FFFFFF` | Nền ứng dụng và thẻ, thanh trên, hộp thoại |
+| `text-main` / `text-muted` | `#373D4E` / `#475569` | Nội dung chính và phụ |
 | `border` / `surface-hover` | `#E2E8F0` / `#F8FAFC` | Đường chia, dòng khi trỏ chuột |
 
 Dùng màu nhấn cho biểu tượng và viền. Cặp chữ/nền dưới đây là hướng dẫn phối màu cho nhãn nhỏ. Luôn hiện đủ tên trạng thái bằng tiếng Việt theo [vòng đời hồ sơ và bảng điểm](../docs/business/05-STATE_MACHINES.md).
 
 | Kiểu | Màu nhấn | Chữ / nền gợi ý | Hồ sơ đồ án | Bảng điểm |
 | --- | --- | --- | --- | --- |
-| neutral | #64748B | #475569 / #F1F5F9 | Nháp (`DRAFT`) | Nháp (`DRAFT`) |
+| neutral | #475569 | #475569 / #F1F5F9 | Nháp (`DRAFT`) | Nháp (`DRAFT`) |
 | information | #2563EB | #1E40AF / #EFF6FF | Đã gửi đăng ký (`SUBMITTED`), Đã nộp cuối kỳ (`FINAL_SUBMITTED`), Đã chốt điểm (`GRADED`) | Đã chốt (`FINALIZED`) |
 | warning | #D97706 | #92400E / #FFFBEB | Yêu cầu sửa (`REVISION_REQUIRED`) | — |
 | danger | #DC2626 | #991B1B / #FEF2F2 | Từ chối (`REJECTED`), Không hoàn thành (`NOT_COMPLETED`) | — |
@@ -64,11 +64,11 @@ Dùng Inter hỗ trợ tiếng Việt, dự phòng Segoe UI và sans-serif. Bi�
 
 ## 3. Hai layout
 
-**Main** · Sidebar cố định rộng 240px. Vùng logo cao 56px thẳng hàng với navbar trắng cao 56px, có viền dưới. Nhãn nhóm menu viết hoa, chữ menu xám sáng. Mục hiện tại có nền xanh phủ 15%, vạch xanh trái 2px và dấu hiệu lựa chọn cho trình đọc màn hình. Menu dài cuộn được.
+**Main** · Thanh bên nền trắng rộng 240px. Tên hệ thống và thanh trên cao 56px, có đường nhấn đỏ. Tiêu đề và mục điều hướng dùng xanh đậm `#051A53`. Mục đang xem có nền đỏ nhạt, chữ đậm, viền trái đỏ và `aria-current`. Menu dài cuộn được.
 
 Navbar trái hiển thị lớp hiện hành trên trang theo lớp. Chỉ liệt kê lớp được phép chọn. Phải có avatar, họ tên, vai trò và menu thông tin cá nhân, đổi mật khẩu, đăng xuất. Nội dung cuộn riêng, căn giữa rộng tối đa 1400px, đệm 24px. Khi đổi lớp, lấy lại menu, quyền, bộ lọc và số liệu đúng phạm vi. Không mang lựa chọn hồ sơ của lớp cũ sang lớp mới.
 
-**Auth** · Nền xám nhạt, thẻ trắng căn giữa rộng tối đa khoảng 448px, thu theo màn hình. Từ trên xuống gồm biểu tượng, tên hệ thống, tiêu đề thao tác, thông báo, trường BM01 và nút chính toàn chiều rộng. Không có sidebar, đăng ký tự do hay khôi phục qua email.
+**Auth** · Tên hệ thống trên nền xanh đậm, thẻ đăng nhập trắng rộng tối đa 448px. Dưới 821px, vùng tên hệ thống nằm trên biểu mẫu. Nút chính màu đỏ toàn chiều rộng. Không có sidebar, đăng ký tự do hay khôi phục qua email.
 
 ### Thích ứng màn hình
 

@@ -476,3 +476,140 @@
 - Sau M4 thêm ca ThreeModuleProjectFlowTest kiểm tra lỗi luồng tệp, từ chối nộp sau khóa, chặn đóng khi chấm, đã chốt và đã công bố, chặn đổi GVHD sau công bố.
 - Sau M4 chạy riêng `.\mvnw.cmd -B -ntp -Pdev "-Duser.timezone=Asia/Ho_Chi_Minh" "-Dtest=ThreeModuleProjectFlowTest#at14_2BrokenUploadAndAt09_2At22_3At06_4AfterGrading,GroupFlowTest#at22_2MissingFinalReleasesOneSlotAtCapacity" test`. M1 đạt 1, M2 lỗi thiết lập Mockito gọi đồng hồ trong khi khai báo mock. Tách thời điểm và chạy riêng GroupFlowTest#at22_2MissingFinalReleasesOneSlotAtCapacity đạt 1/1. Không bỏ qua.
 - Không đổi hợp đồng, migration, stub hay vùng dùng chung sản xuất trong đợt nghiệm thu. Có dùng kiểm thử tích hợp chung. Dùng lại báo cáo 480/480 prod của Huy trước các ca mới, không chạy lại toàn bộ. Không cần phối hợp thêm cho các lỗi đã sửa. Giữ nguyên checkbox.
+
+## 02/01/2027 00:13 +07:00 · Trần Huy · Huy · Giao diện Đánh giá theo kế hoạch 1.3
+
+- UC-028–041, UC-048, UC-055, UC-056, UC-064, UC-069. FR07–FR12, BR11–BR17, BR24. Đối chiếu AT07.1–2, AT09.1, nhóm AT10, AT11 và AT12.
+- Sửa hiển thị lần chốt theo số thứ tự và thêm kiểm thử khi chốt lại. Giữ nguyên khóa giao dịch. Tách cụm nút khỏi ô bảng, dùng ba thẻ thống kê, trình bày lịch nhóm theo từng mốc, cập nhật nội dung và bố cục biểu mẫu, phản hồi, chấm điểm và công bố. Hỗ trợ kéo thả một tệp, giữ nút chọn và kiểm tra ở máy chủ.
+- Các tệp sửa trong module (không thêm hoặc xóa tệp nguồn), cùng mục ghi nối này trong docs/modules/assessment/MODULE1.md
+  - src/main/java/vn/edu/ptit/courseproject/assessment/grading/presentation/GradingController.java
+  - src/main/java/vn/edu/ptit/courseproject/assessment/milestone/presentation/MilestoneController.java
+  - src/main/java/vn/edu/ptit/courseproject/assessment/publication/domain/PublicationPolicy.java
+  - src/main/java/vn/edu/ptit/courseproject/assessment/publication/presentation/PublicationController.java
+  - src/main/resources/static/js/assessment/submission-form.js
+  - src/main/resources/templates/assessment/feedback/fragments/feedback-list.html
+  - src/main/resources/templates/assessment/feedback/fragments/registration-history.html
+  - src/main/resources/templates/assessment/feedback/project-detail.html
+  - src/main/resources/templates/assessment/feedback/version-feedbacks.html
+  - src/main/resources/templates/assessment/grading/detail.html
+  - src/main/resources/templates/assessment/grading/fragments/finalization-history.html
+  - src/main/resources/templates/assessment/grading/fragments/grade-matrix.html
+  - src/main/resources/templates/assessment/grading/fragments/locked-submission.html
+  - src/main/resources/templates/assessment/milestone/detail.html
+  - src/main/resources/templates/assessment/milestone/extend.html
+  - src/main/resources/templates/assessment/milestone/form.html
+  - src/main/resources/templates/assessment/milestone/fragments/opportunity-evidence.html
+  - src/main/resources/templates/assessment/milestone/list.html
+  - src/main/resources/templates/assessment/milestone/project-schedule.html
+  - src/main/resources/templates/assessment/milestone/verify-opportunity.html
+  - src/main/resources/templates/assessment/publication/detail.html
+  - src/main/resources/templates/assessment/publication/fragments/decision-forms.html
+  - src/main/resources/templates/assessment/publication/fragments/publication-history.html
+  - src/main/resources/templates/assessment/publication/fragments/verification-summary.html
+  - src/main/resources/templates/assessment/publication/list.html
+  - src/main/resources/templates/assessment/submission/detail.html
+  - src/main/resources/templates/assessment/submission/fragments/submission-form.html
+  - src/test/java/vn/edu/ptit/courseproject/assessment/publication/presentation/PublicationWebMvcTest.java
+
+- Ảnh hưởng liên module không có. Không đổi vùng chung, hợp đồng, migration hay stub.
+- npm.cmd run build:css đạt. Lần đầu Maven bị giới hạn tải thư viện, chạy lại ngoài sandbox với Docker Linux WSL2. .\mvnw.cmd -B -ntp -Pdev -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=PublicationPolicyTest,PublicationWebMvcTest,GradingWebMvcTest,MilestoneWebMvcTest test đạt 19/19. Thay danh sách bằng SubmissionWebMvcTest,FeedbackWebMvcTest,PublicationWebMvcTest,GradingWebMvcTest,MilestoneWebMvcTest đạt 22/22 và chạy lại sau khi sửa bảng, bố cục đạt 22/22. Không lỗi hoặc bỏ qua trong các lần hoàn tất. Tổng 27 ca riêng biệt.
+- Chrome headless trên thành phần cô lập với Playwright, 5 ca thả tệp và kiểm tra 3 dòng lịch nộp có đủ 4 nút ở 320, 390, 768, 1024, 1280, 1440 px đều đạt. Chưa nghiệm thu trên toàn ứng dụng hoặc chạy toàn bộ kiểm thử.
+- Tiếp theo cần phối hợp vùng chung và hai module còn lại trước khi áp dụng màu và khung đồng bộ, kiểm tra lại giao diện thật theo vai trò, đối chiếu ảnh và nghiệm thu liên module.
+
+## 02/01/2027 01:18 (Asia/Ho_Chi_Minh) · Trần Huy / Huy · Giao diện máy tính
+
+- Đồng bộ màu đỏ, nền, bố cục, điều hướng, trang lỗi và hướng dẫn dùng chung. Chỉnh lịch nộp, nộp tệp, chấm và công bố. Hiển thị thời điểm công bố thay mã nội bộ, giữ nguyên định danh khi gửi.
+- Phạm vi đối chiếu UC-028–041, UC-048, UC-055–056, UC-064, UC-069, FR07–12, BR11–17, BR24, AT07.1–2, AT09.1, AT10–12.
+- Người dùng đã duyệt phối hợp cả ba module và phần chung, sau đó giới hạn nghiệm thu trên máy tính. Giữ bản gốc 1.3 trong plan/. Danh sách dùng chung ghi ở MODULE1.md. Không thay đổi hợp đồng, migration, stub hoặc xác thực.
+- Tệp thay đổi trong đợt này, không xóa tệp
+  - design-system/assets/preview.js
+  - design-system/check.mjs
+  - design-system/MASTER.md
+  - docs/guides/FRONTEND_GUIDE.md
+  - docs/guides/UI_COMPONENTS.md
+  - src/main/frontend/css/base.css
+  - src/main/frontend/css/components.css
+  - src/main/frontend/css/layout.css
+  - src/main/frontend/css/tokens.css
+  - src/main/java/vn/edu/ptit/courseproject/assessment/grading/presentation/GradingController.java
+  - src/main/java/vn/edu/ptit/courseproject/assessment/milestone/domain/MilestoneSchedulePolicy.java
+  - src/main/java/vn/edu/ptit/courseproject/assessment/milestone/presentation/MilestoneController.java
+  - src/main/java/vn/edu/ptit/courseproject/assessment/publication/domain/PublicationPolicy.java
+  - src/main/java/vn/edu/ptit/courseproject/assessment/publication/presentation/PublicationController.java
+  - src/main/java/vn/edu/ptit/courseproject/shared/web/PageShell.java
+  - src/main/resources/static/js/assessment/submission-form.js
+  - src/main/resources/static/js/shared/sidebar.js
+  - src/main/resources/templates/assessment/feedback/fragments/feedback-list.html
+  - src/main/resources/templates/assessment/feedback/fragments/registration-history.html
+  - src/main/resources/templates/assessment/feedback/project-detail.html
+  - src/main/resources/templates/assessment/feedback/version-feedbacks.html
+  - src/main/resources/templates/assessment/grading/detail.html
+  - src/main/resources/templates/assessment/grading/fragments/finalization-history.html
+  - src/main/resources/templates/assessment/grading/fragments/grade-matrix.html
+  - src/main/resources/templates/assessment/grading/fragments/locked-submission.html
+  - src/main/resources/templates/assessment/milestone/detail.html
+  - src/main/resources/templates/assessment/milestone/extend.html
+  - src/main/resources/templates/assessment/milestone/form.html
+  - src/main/resources/templates/assessment/milestone/fragments/opportunity-evidence.html
+  - src/main/resources/templates/assessment/milestone/list.html
+  - src/main/resources/templates/assessment/milestone/project-schedule.html
+  - src/main/resources/templates/assessment/milestone/verify-opportunity.html
+  - src/main/resources/templates/assessment/publication/detail.html
+  - src/main/resources/templates/assessment/publication/fragments/decision-forms.html
+  - src/main/resources/templates/assessment/publication/fragments/publication-history.html
+  - src/main/resources/templates/assessment/publication/fragments/verification-summary.html
+  - src/main/resources/templates/assessment/publication/list.html
+  - src/main/resources/templates/assessment/submission/detail.html
+  - src/main/resources/templates/assessment/submission/fragments/submission-form.html
+  - src/main/resources/templates/error/400.html
+  - src/main/resources/templates/error/403.html
+  - src/main/resources/templates/error/404.html
+  - src/main/resources/templates/error/409.html
+  - src/main/resources/templates/error/500.html
+  - src/main/resources/templates/fragments/layout/navbar.html
+  - src/main/resources/templates/fragments/layout/sidebar.html
+  - src/main/resources/templates/layouts/auth.html
+  - src/test/java/vn/edu/ptit/courseproject/assessment/publication/presentation/PublicationWebMvcTest.java
+
+- Kiểm tra chung trên môi trường thử riêng. npm.cmd run build:css thành công, npm.cmd run test:ui đạt 160 kiểm tra. Maven theo nhóm có giao nhau, nhóm web và tích hợp đạt 151/151, sau đó các nhóm liên quan đạt 44/44 và 42/42, không bỏ qua.
+- .\mvnw.cmd -B -ntp -Pdev -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=MilestoneSchedulePolicyTest,MilestoneWebMvcTest,GradingWebMvcTest,PublicationWebMvcTest,GroupFlowTest,AccountManagementIntegrationTest,LookupReportDashboardIntegrationTest test đạt 78/79, lỗi câu thông báo xác nhận. Sau khi chỉnh, chạy lại với -Dtest=GroupFlowTest#at06_10_verifiedScheduleAndSpecialTransferRollback đạt 1/1, không lỗi, không bỏ qua.
+- Chrome qua Playwright ở 1024, 1280, 1366, 1440 và 1920 px. 290 lượt kiểm tra bố cục và 20 thao tác bàn phím đạt. Truy cập trực tiếp lớp ngoài quyền trả 403. Kiểm tra bổ sung bằng sinh viên đúng lớp đạt 65/65, hiển thị hạn riêng của nhóm.
+- Chưa chạy toàn bộ bộ kiểm thử hoặc triển khai lên phiên đang dùng. Tiếp theo đối chiếu trực quan trên máy tính khi nghiệm thu cùng nhóm.
+
+## 02/01/2027 11:09 (Asia/Ho_Chi_Minh) · Trần Huy / Huy · Giao diện máy tính
+
+Kế hoạch plan/2027-01-02-ke-hoach-khac-phuc-18-van-de-giao-dien.md · UC-028–041, UC-048, UC-055–056, UC-064, UC-069 · FR08–12 · BR11–17, BR24 · AT07, AT09–13, AT21, AT23
+
+- Mục 4, 16. Sinh viên L05 mở Bài nộp từ mốc cuối kỳ. Mốc tiến độ đã đóng vẫn ghi v1 đúng hạn và một phản hồi. Mốc cuối kỳ ghi chưa nộp và có biểu mẫu. SubmissionNavigationIntegrationTest, SubmissionWebMvcTest, FeedbackWebMvcTest.
+- Mục 8, 11. Giáo vụ L05 mở Nhóm 7 từ hàng chờ, xem lần chốt thứ hai, tệp L5-N7-1.zip và lời giải thích làm tròn hai chữ số. Giảng viên L05 thấy v2 nộp trễ khi chấm Nhóm 3. Không sửa công thức. PublicationWebMvcTest, GradingWebMvcTest.
+- Mục 2, 17. Quay lại hàng chờ giữ lớp, tab và phân trang. Bổ sung ngữ cảnh lớp cho các liên kết chung. ThreeModuleContextTest.
+- Mục 13. Chỉ cập nhật bộ mẫu mới, hồ sơ admin01 hiển thị Trần Minh Anh. SeedDataTest. Tên cũ trên cơ sở dữ liệu đang dùng được giữ nguyên.
+
+Tệp sửa trong đợt này (phần dùng chung và dữ liệu mẫu liệt kê tại MODULE1.md)
+
+- src/dev/java/vn/edu/ptit/courseproject/support/seed/SeedImporter.java
+- src/dev/resources/db/seed/01_accounts.sql
+- src/dev/resources/db/seed/10_submissions_and_feedbacks.sql
+- src/main/frontend/css/components.css
+- src/main/java/vn/edu/ptit/courseproject/assessment/feedback/presentation/FeedbackController.java
+- src/main/java/vn/edu/ptit/courseproject/assessment/feedback/presentation/SupervisedProjectController.java
+- src/main/java/vn/edu/ptit/courseproject/assessment/grading/presentation/GradingController.java
+- src/main/java/vn/edu/ptit/courseproject/assessment/milestone/presentation/MilestoneController.java
+- src/main/java/vn/edu/ptit/courseproject/assessment/milestone/presentation/ProjectMilestoneController.java
+- src/main/java/vn/edu/ptit/courseproject/assessment/publication/domain/PublicationPolicy.java
+- src/main/java/vn/edu/ptit/courseproject/assessment/publication/presentation/PublicationController.java
+- src/main/java/vn/edu/ptit/courseproject/assessment/submission/presentation/SubmissionController.java
+- src/main/java/vn/edu/ptit/courseproject/assessment/submission/presentation/viewmodel/SubmissionPage.java
+- src/main/java/vn/edu/ptit/courseproject/shared/web/PageShell.java
+- src/main/resources/templates/assessment/publication/detail.html
+- src/main/resources/templates/assessment/publication/fragments/finalization-matrix.html
+- src/main/resources/templates/assessment/publication/list.html
+- src/main/resources/templates/assessment/submission/detail.html
+- src/main/resources/templates/assessment/submission/fragments/version-history.html
+- src/test/java/vn/edu/ptit/courseproject/assessment/submission/presentation/SubmissionNavigationIntegrationTest.java
+- src/test/java/vn/edu/ptit/courseproject/integration/ThreeModuleContextTest.java
+
+- Phối hợp cả ba module và phần giao diện dùng chung theo phê duyệt của Huy. Không đổi contracts, migration, schema, cơ chế xác thực hay stub.
+- Kết quả chung, chỉ tính một lần cho cả ba module. .\mvnw.cmd -B -ntp -Pdev -Duser.timezone=Asia/Ho_Chi_Minh -Dtest=<nhóm liên quan> test. Đợt đầu 118/122, đã sửa bốn lỗi và kiểm tra lại nhóm liên quan 37/37. Đợt cuối 97/97. Tổng hợp báo cáo mới nhất của từng lớp trong target/dev/surefire-reports từ 01:43 có 25 lớp, 184 đạt, 0 lỗi, 0 bỏ qua. Chưa chạy toàn bộ bộ kiểm thử.
+- npm.cmd run build:css thành công, npm.cmd run test:ui đạt 160 lượt. Chrome với dữ liệu tách biệt ghi nhận 143 lượt mở trang trên 6 tài khoản, không tràn ngang. Sáu màn hình mẫu kiểm tra thêm ở 125% và 150% với giảm chuyển động, 12/12 không tràn ngang.
+- Còn nghiệm thu trực quan trên dữ liệu máy hiện tại. Chưa kiểm tra mọi tổ hợp dữ liệu và mức phóng trên từng trang thật. Chỉ thay dữ liệu cũ khi được duyệt riêng.

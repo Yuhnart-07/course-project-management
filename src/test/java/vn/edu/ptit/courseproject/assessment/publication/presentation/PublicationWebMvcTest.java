@@ -45,6 +45,7 @@ class PublicationWebMvcTest extends PublicationTestSupport {
                         .with(securityContext(TestSessions.forUser(ADMIN_ID))))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Lịch sử bàn giao chấm hoặc trả lại bảng điểm")))
+                .andExpect(content().string(containsString("Lần chốt #2 đang có hiệu lực và chưa bị trả lại.")))
                 .andExpect(content().string(containsString("Công bố toàn bộ 2 sinh viên thuộc lần chốt #2")));
     }
 

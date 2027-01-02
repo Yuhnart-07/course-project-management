@@ -4,6 +4,7 @@
 @font-face {font-family:Solid;src:url("../icons/solid.woff2");font-weight:900;font-display:block}
 .icon {font:900 16px Solid;display:inline-block;text-align:center;width:20px;flex:none}
 body {background:var(--background);color:var(--text-main);font:14px/1.5 Inter,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+h1,h2,h3 {color:var(--heading)}
 h1 {font-size:24px;font-weight:700;line-height:1.35;letter-spacing:-.025em}
 h2 {font-size:16px;font-weight:600}
 h3, strong, dt {font-weight:600}
@@ -13,6 +14,6 @@ a,.link {color:var(--primary-active);font-weight:500}
 a:hover,.link:hover {text-decoration:underline}
 button,select,summary {cursor:pointer}
 :disabled,[aria-disabled=true] {cursor:default;opacity:.6}
-:focus-visible {outline:3px solid var(--primary);outline-offset:2px}
+:focus-visible {outline:3px solid var(--heading);outline-offset:2px;box-shadow:0 0 0 2px white}
 [hidden] {display:none!important}
 body:has(dialog[open]) {overflow:hidden}

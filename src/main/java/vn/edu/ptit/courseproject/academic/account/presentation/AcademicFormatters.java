@@ -41,6 +41,19 @@ public final class AcademicFormatters {
         return exceptionTypeLabel(type);
     }
 
+    public String aggregateLabel(String key) {
+        return switch (key) {
+            case "averageTotal" -> "Điểm trung bình";
+            case "medianTotal" -> "Điểm trung vị";
+            case "minTotal" -> "Điểm thấp nhất";
+            case "maxTotal" -> "Điểm cao nhất";
+            case "averageProgress" -> "Điểm tiến độ trung bình";
+            case "averageProduct" -> "Điểm sản phẩm trung bình";
+            case "averageReport" -> "Điểm báo cáo trung bình";
+            default -> "Thống kê khác";
+        };
+    }
+
     public String gradeSheetStatus(GradeSheetStatus status) {
         return gradeSheetStatusLabel(status);
     }

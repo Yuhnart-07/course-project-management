@@ -12,22 +12,15 @@ public final class StaffPages {
     public static void shell(Model model, Staff staff, String path, boolean office) {
         long classId = staff.course().classId();
         String root = "/registration/classes/" + classId + "/";
-        var overviewLinks = office
-                ? List.of(
+        var overviewLinks = List.of(
                         new Link("Bảng điều khiển", "/dashboard?classId=" + classId, "\uf201"),
-                        new Link("Lớp học phần", "/admin/classes", "\uf19d"),
-                        new Link("Vòng đời lớp", "/classes/" + classId + "/lifecycle", "\uf013"),
+                        new Link("Thông tin lớp", "/classes/" + classId + "/lifecycle", "\uf013"),
                         new Link("Bộ tiêu chí", "/classes/" + classId + "/rubric", "\uf0ae"),
-                        new Link("Kết quả & Lịch sử", "/reports/results?classId=" + classId, "\uf080"))
-                : List.of(
-                        new Link("Bảng điều khiển", "/dashboard?classId=" + classId, "\uf201"),
-                        new Link("Vòng đời lớp", "/classes/" + classId + "/lifecycle", "\uf013"),
-                        new Link("Bộ tiêu chí", "/classes/" + classId + "/rubric", "\uf0ae"),
-                        new Link("Kết quả & Xuất CSV", "/reports/results?classId=" + classId, "\uf080"));
+                        new Link("Kết quả đã công bố", "/reports/results?classId=" + classId, "\uf080"));
         var links = office ? List.of(
                         new Link("Phân bổ sinh viên",root+"enrollment","\uf0c0"),
                         new Link("Công bố điểm","/publications","\uf058"))
-                : List.of(new Link("Đề tài",root+"topic","\uf02d"),
+                : List.of(new Link("Quản lý đề tài",root+"topic","\uf02d"),
                         new Link("Xét duyệt",root+"review/queue","\uf46d"),
                         new Link("Phân công",root+"assignment","\uf0c0"),
                         new Link("Đối chiếu",root+"closure","\uf00c"),
@@ -40,7 +33,8 @@ public final class StaffPages {
         model.addAttribute("displayTime",java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm")
                 .withZone(vn.edu.ptit.courseproject.shared.time.ServerTime.DISPLAY_ZONE));
         model.addAttribute("shell",new PageShell(staff.name(),office ? "Phòng Giáo vụ" : "Giảng viên phụ trách",
-                root+path,List.of(
+                root+path,office ? PageShell.officeGroups(classId, List.of(
+                        links.get(0), overviewLinks.get(1), overviewLinks.get(2))) : List.of(
                         new PageShell.Group("Tổng quan",overviewLinks),
                         new PageShell.Group("Đồ án",links)),
                 List.of(course),root+path,accountMenu,

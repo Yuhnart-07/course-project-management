@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đồ án môn học', ${shell}, ~{::mainContent})}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:replace="~{layouts/main :: page('Đối chiếu cuối đợt', ${shell}, ~{::mainContent})}">
 <th:block th:fragment="mainContent">
   <div class="alert" role="status" th:if="${notice != null}" th:text="${notice}"></div>
   <div class="alert" role="alert" th:if="${error != null}" th:text="${error}"></div>
   <header th:replace="~{fragments/ui/page-header :: render('Đối chiếu cuối đợt','Xác nhận theo từng hồ sơ hoặc từng sinh viên. Không tự gán điểm.',~{})}"></header>
-  <h2>Hồ sơ cần đối chiếu</h2>
+  <nav class="tabs" aria-label="Đối chiếu"><a href="#projects">Hồ sơ nhóm</a><a href="#students">Sinh viên chưa có nhóm</a></nav>
+  <h2 id="projects">Hồ sơ cần đối chiếu</h2>
   <p class="card pad" th:if="${cases.empty}">Không có hồ sơ cần đối chiếu.</p>
   <section class="card pad stack" th:each="c : ${cases}">
-    <h3 th:text="|${c.team} · Hồ sơ ${c.project}|"></h3>
+    <h3 th:text="|${c.team}|"></h3>
     <p th:if="${c.blocked}">Còn ngoại lệ cần giải quyết.</p>
     <p th:if="${c.reason != null}" th:text="|Yêu cầu đã thông báo · ${c.reason} · Hạn ${c.due == null ? 'Chưa có hạn' : displayTime.format(c.due.toInstant())}|"></p>
     <form th:if="${active and !c.blocked}" class="stack" method="post" th:action="@{${root+'closure/project'}}">
@@ -18,11 +19,11 @@
       <label class="field" th:if="${c.status == 'APPROVED' or c.status == 'IN_PROGRESS'}">Căn cứ
         <select required name="basis">
           <option value="">Chọn căn cứ đã xác minh</option>
-          <option value="stopped">Nhóm không thể tiếp tục, không phải do thiếu GVHD</option>
+          <option value="stopped">Nhóm không thể tiếp tục, không phải do thiếu giảng viên hướng dẫn</option>
           <option th:if="${c.status == 'IN_PROGRESS'}" value="missing">Đã đóng nhận bài, không có bài cuối kỳ hợp lệ</option>
         </select>
       </label>
-      <p th:if="${c.status == 'SUBMITTED'}">Đối chiếu lần gửi #<span th:text="${c.revision}"></span> với yêu cầu trước. Chỉ xác nhận nếu vẫn chưa đạt và nhóm đã có đủ cơ hội sửa, không bị chậm do tổ chức.</p>
+      <p th:if="${c.status == 'SUBMITTED'}">Đối chiếu lần gửi <span th:text="${c.revisionNo}"></span> với yêu cầu trước. Chỉ xác nhận nếu vẫn chưa đạt và nhóm đã có đủ cơ hội sửa, không bị chậm do tổ chức.</p>
       <div class="stack" th:if="${c.status == 'SUBMITTED'}">
         <label><input type="checkbox" name="sameRequirement" value="yes" required> Lần gửi lại vẫn chưa đáp ứng đúng yêu cầu đã thông báo, không phát sinh yêu cầu mới.</label>
         <label><input type="checkbox" name="opportunityConfirmed" value="yes" required> Nhóm có đủ thời gian sửa, không bị mất cơ hội vì chậm xét duyệt.</label>
@@ -32,10 +33,10 @@
       <div><button class="btn danger">Xác nhận không hoàn thành</button></div>
     </form>
   </section>
-  <h2>Sinh viên chưa có nhóm</h2>
+  <h2 id="students">Sinh viên chưa có nhóm</h2>
   <p class="card pad" th:if="${students.empty}">Không còn sinh viên cần đối chiếu riêng.</p>
   <form th:each="s : ${students}" class="card pad stack" method="post" th:action="@{${root+'closure/student'}}">
-    <h3 th:text="|${names.get(s.student) ?: 'Sinh viên'} · #${s.student}|"></h3>
+    <h3 th:text="|${names.get(s.student) ?: 'Sinh viên'}|"></h3>
     <input type="hidden" name="student" th:value="${s.student}">
     <input type="hidden" name="stamp" th:value="${s.stamp}">
     <label class="field">Lý do<textarea name="reason" required maxlength="2000" th:text="${input != null and input.get('student') == s.student.toString() ? input.get('reason') : ''}"></textarea></label>

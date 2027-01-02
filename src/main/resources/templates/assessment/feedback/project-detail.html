@@ -11,7 +11,7 @@
     <span>Lớp học phần đã kết thúc — chỉ tra cứu lịch sử.</span>
   </div>
 
-  <div class="grid gap-4 lg:grid-cols-[2fr_1fr]">
+  <div class="columns">
     <div class="stack">
       <section class="card pad stack">
         <th:block th:replace="~{fragments/ui/section-header :: render('Đề tài và hồ sơ hiện hành',null,~{})}"></th:block>
@@ -40,7 +40,7 @@
 
       <section class="card stack">
         <div class="pad">
-          <th:block th:replace="~{fragments/ui/section-header :: render('Tóm tắt tiến độ bài nộp và phản hồi','Giờ Việt Nam (UTC+7)',~{})}"></th:block>
+          <th:block th:replace="~{fragments/ui/section-header :: render('Tóm tắt tiến độ bài nộp và phản hồi','Giờ Việt Nam (giờ Việt Nam)',~{})}"></th:block>
         </div>
         <th:block th:if="${page.view.milestones.empty}">
           <th:block th:replace="~{fragments/ui/empty-state :: render('Chưa có mốc nộp','Lớp học phần chưa cấu hình mốc nộp báo cáo.',~{})}"></th:block>
@@ -72,8 +72,8 @@
         <h2>Tình trạng khóa chấm</h2>
         <dl class="stack">
           <div><dt>Trạng thái bảng điểm</dt><dd><th:block th:replace="~{fragments/ui/badge :: render(${page.sheetBadge})}"></th:block></dd></div>
-          <div><dt>Bắt đầu chấm lúc</dt><dd th:text="|${display.format(page.view.gradingLock.gradingStartedAt)} (UTC+7)|"></dd></div>
-          <div><dt>Đóng nhận cuối kỳ đã khóa</dt><dd th:text="|${display.format(page.view.gradingLock.finalEffectiveClosesAt)} (UTC+7)|"></dd></div>
+          <div><dt>Bắt đầu chấm lúc</dt><dd th:text="|${display.format(page.view.gradingLock.gradingStartedAt)} (giờ Việt Nam)|"></dd></div>
+          <div><dt>Đóng nhận cuối kỳ đã khóa</dt><dd th:text="|${display.format(page.view.gradingLock.finalEffectiveClosesAt)} (giờ Việt Nam)|"></dd></div>
         </dl>
       </section>
 
@@ -82,7 +82,7 @@
         <details th:each="ext : ${page.view.extensions}">
           <summary th:text="|${ext.milestoneName} · ${display.format(ext.changedAt)}|"></summary>
           <p th:text="|${ext.classWide ? 'Toàn lớp' : 'Riêng nhóm'} · ${ext.author}|"></p>
-          <p th:text="|Hạn đúng hạn: ${display.format(ext.dueBefore)} → ${display.format(ext.dueAfter)}|"></p>
+          <p th:text="|Hạn nộp: ${display.format(ext.dueBefore)} → ${display.format(ext.dueAfter)}|"></p>
           <p th:text="|Đóng nhận: ${display.format(ext.closesBefore)} → ${display.format(ext.closesAfter)}|"></p>
           <p class="break-words" th:text="${ext.reason}"></p>
         </details>

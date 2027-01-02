@@ -1,4 +1,4 @@
-# Thư viện thành phần Base UI 1.0
+# Thư viện thành phần Base UI 1.3
 
 [Trang chủ](../../README.md) · [Bắt đầu](GETTING_STARTED.md) · [Thiết kế và màu sắc](../../design-system/MASTER.md) · [Trang theo quyền](FRONTEND_GUIDE.md) · [Cây thư mục](../architecture/ARCHITECTURE_MAP.md) · [Quy tắc frontend](../rules/domains/frontend-architecture.md) · [Thymeleaf và Tailwind](../rules/profiles/frontend-thymeleaf-tailwind.md)
 
@@ -47,7 +47,7 @@ Mỗi trường có nhãn gắn đúng định danh. Nêu rõ trường bắt bu
 
 | Thành phần | Đầu vào | Cách hiển thị |
 | --- | --- | --- |
-| `ui/tabs` | Danh sách mục, mục đang xem | Gạch xanh dưới mục hiện tại. Dùng liên kết cho chuyển trang, hỗ trợ bàn phím khi đổi nội dung tại chỗ |
+| `ui/tabs` | Danh sách mục, mục đang xem | Gạch đỏ dưới mục hiện tại. Dùng liên kết cho chuyển trang, hỗ trợ bàn phím khi đổi nội dung tại chỗ |
 | `ui/toolbar` | Vùng tìm, lọc, sắp xếp, thao tác | Biến thể table-toolbar. Giữ thứ tự đọc khi xuống hàng |
 | `form/search`, `form/filter` | Từ khóa, lựa chọn, điều kiện hiện hành | search-box có nhãn mô tả đối tượng tìm. Đổi bộ lọc về trang đầu, giữ bộ lọc khi phân trang |
 | `ui/table` | Tiêu đề cột, dòng, vùng rỗng, chân bảng | Khung data-table dùng bảng HTML có tiêu đề cột. Trang sở hữu định nghĩa ô. Chỉ hiển thị sắp xếp được hỗ trợ |
@@ -112,3 +112,9 @@ Mỗi tệp trong [fragments](../../src/main/resources/templates/fragments/) có
 Fragment `form/input :: withAutocomplete(id,label,type,value,required,hint,error,autocomplete)` cho phép chỉ rõ autocomplete. BM01 dùng username, current-password và new-password. Biến thể render cũ giữ cùng tham số. Với type password, giá trị đầu vào bị bỏ khi dựng HTML.
 
 Mẫu học kỳ dùng layout main, page-header, table, empty-state, input, date-time, error-summary và form-actions. Trong MVC thử, service kiểm lại quyền trước khi dựng lỗi. Giữ giá trị được phép xem và đánh dấu lỗi ngày sai kiểu theo ID trường. [Biểu mẫu học kỳ](../../src/dev/resources/templates/examples/semester/form.html)
+
+### Kiểm tra bố cục và tương tác
+
+- Giữ ô bảng ở dạng ô. Đặt nhóm nút trong phần tử con có lớp `row`. Khi có nhiều thao tác, dùng `details.actions` và ghi tên đối tượng cho trình đọc màn hình. Thử mở dòng đầu và cuối bằng bàn phím.
+- Cung cấp nhãn văn bản bên cạnh trạng thái màu và thanh tiến độ. Chỉ áp dụng hiệu ứng khi người dùng không yêu cầu giảm chuyển động.
+- Trang lỗi có thể được kết xuất ngoài ngữ cảnh web. Dùng đường dẫn tĩnh tới CSS ở gốc ứng dụng và chỉ trình bày thông báo đã được xử lý.

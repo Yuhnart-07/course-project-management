@@ -11,8 +11,8 @@
   </th:block>
 
   <section class="card stack pad">
-    <h2>Tổng quan năng lực hướng dẫn (UC-057)</h2>
-    <p>Số giảng viên đang hoạt động: <strong th:text="${overview.activeLecturerCount}"></strong> · Tổng định mức tối đa (10 đồ án/GV): <strong th:text="${overview.totalMaxCapacity}"></strong></p>
+    <h2>Tổng quan năng lực hướng dẫn</h2>
+    <p>Số giảng viên đang hoạt động: <strong th:text="${overview.activeLecturerCount}"></strong> · Tổng định mức tối đa (10 đồ án mỗi giảng viên): <strong th:text="${overview.totalMaxCapacity}"></strong></p>
     <th:block th:if="${overview.capacitySummary.present}" th:with="cap=${overview.capacitySummary.get()}">
       <p>
         Nhóm dự kiến: <strong th:text="${cap.minGroups + ' – ' + cap.maxGroups}"></strong> ·
@@ -86,8 +86,8 @@
       <td th:text="${lec.email}"></td>
       <td th:text="${lec.maxSupervisedGroups}"></td>
       <td>
-        <span th:if="${lec.currentCoordinator}" class="badge information">GV phụ trách lớp</span>
-        <span th:unless="${lec.currentCoordinator}" class="badge neutral">GV lớp</span>
+        <span th:if="${lec.currentCoordinator}" class="badge information">Giảng viên phụ trách lớp</span>
+        <span th:unless="${lec.currentCoordinator}" class="badge neutral">Giảng viên lớp</span>
       </td>
       <td>
         <span th:if="${lec.isActive and lec.accountEnabled}" class="badge success">Đang hoạt động</span>
